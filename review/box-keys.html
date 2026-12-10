@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="fuji" data-scheme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>囗 vs 口 on the keys</title>
+<script src="../tokens.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Noto+Serif+JP:wght@700..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* Dev-only mockup: em sizes here would become tokens in the game. */
+  body { padding: var(--spacing-lg); background: var(--color-bg-page); color: var(--color-text-primary); font-family: var(--font-family-ui, 'Noto Sans JP', sans-serif); }
+  .cols { display: flex; gap: var(--spacing-2xl); flex-wrap: wrap; }
+  .col { padding: var(--spacing-lg); border-radius: var(--radius-lg); background: var(--color-bg-page); }
+  .opt { display: grid; grid-template-columns: 140px auto; align-items: center; gap: var(--spacing-md); margin-bottom: var(--spacing-lg); }
+  .opt h3 { margin: 0; font-size: var(--font-size-sm); font-weight: 600; }
+  .opt p { margin: var(--spacing-2xs) 0 0; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  .row { display: flex; gap: var(--spacing-xs); }
+  .row .tile { width: 48px; height: 48px; position: relative; }
+  .gap { width: var(--spacing-md); }
+
+  /* B: 口 drawn smaller, about its size inside a kanji. */
+  .small-mouth .m { font-size: 0.78em; }
+
+  /* C: 囗 with an empty place inside, dashed like the guide's places. */
+  .g { position: relative; display: inline-block; }
+  .hole .g::after {
+    content: ''; position: absolute; left: 50%; top: 52%;
+    width: 0.44em; height: 0.48em; transform: translate(-50%, -50%);
+    border: 2px dashed currentColor; border-radius: 2px; opacity: 0.6;
+  }
+  /* D: 囗 with the guide's hidden-part dot inside. */
+  .dot .g::after {
+    content: ''; position: absolute; left: 50%; top: 52%;
+    width: 0.2em; height: 0.2em; transform: translate(-50%, -50%);
+    border-radius: 50%; background: currentColor; opacity: 0.6;
+  }
+  .ex .palette-variant { font-family: var(--font-family-kanji); }
+</style>
+</head>
+<body>
+<div class="cols" id="cols"></div>
+<script>
+  var OPTIONS = [
+    ['', 'Today', 'Same glyphs as now.'],
+    ['small-mouth', 'B. Smaller 口', '口 at its size inside a kanji.'],
+    ['hole', 'C. Dashed place in 囗', 'The guide’s empty place: something goes inside.'],
+    ['dot', 'D. Dot in 囗', 'The guide’s hidden-part dot.'],
+    ['ex', 'E. 国 in the corner', 'An example kanji where the corner form goes.'],
+    ['small-mouth hole', 'F. B + C', 'Smaller 口 and a dashed place in 囗.']
+  ];
+  function keys(cls, scheme) {
+    // Keys as in the game: 口 and 囗 side by side, then board tiles as in
+    // the screenshot (口 yellow, 囗 grey).
+    var mouth = '<span class="m">口</span>';
+    var box = '<span class="g">囗</span>';
+    var corner = cls === 'ex' ? '<span class="palette-variant">国</span>' : '';
+    return '<div class="row ' + cls + '">' +
+      '<button class="tile is-cell palette-tile" lang="ja">' + mouth + '</button>' +
+      '<button class="tile is-cell palette-tile" lang="ja">' + box + corner + '</button>' +
+      '<button class="tile is-cell palette-tile" lang="ja">土</button>' +
+      '<span class="gap"></span>' +
+      '<span class="tile is-near" lang="ja">' + mouth + '</span>' +
+      '<span class="tile is-miss" lang="ja">' + box + '</span>' +
+      '<span class="tile is-hit" lang="ja">貝</span>' +
+      '</div>';
+  }
+  var q = new URLSearchParams(location.search);
+  var LOOK = [q.get('theme') || 'fuji', q.get('scheme') || 'dark'];
+  document.documentElement.dataset.theme = LOOK[0];
+  document.documentElement.dataset.scheme = LOOK[1];
+  [LOOK].forEach(function (look) {
+    var col = document.createElement('div');
+    col.className = 'col';
+    col.innerHTML = OPTIONS.map(function (o) {
+      return '<div class="opt"><div><h3>' + o[1] + '</h3><p>' + o[2] + '</p></div>' + keys(o[0]) + '</div>';
+    }).join('');
+    document.getElementById('cols').append(col);
+  });
+  window.TOKENS && TOKENS.applyLook && TOKENS.applyLook(LOOK[0], LOOK[1]);
+</script>
+</body>
+</html>
