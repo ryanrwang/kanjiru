@@ -1699,6 +1699,28 @@ a.btn { text-decoration: none; }
   vector-effect: non-scaling-stroke;
 }
 
+/* A part drawn with a dot in its middle (rules.js dotInside: 囗), so it
+   never passes for a lookalike (口). The dot is in the glyph's own colour
+   and scales with it, like the guide's dot for a hidden part. */
+.glyph-dot {
+  position: relative;
+  display: inline-block;
+}
+
+.glyph-dot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 0.2em;
+  height: 0.2em;
+  transform: translate(-50%, -50%);
+  border-radius: var(--radius-full);
+  background: currentColor;
+  opacity: var(--opacity-soft);
+  pointer-events: none;
+}
+
 .glyph-svg.is-outline path {
   fill: currentColor;
   stroke: none;
