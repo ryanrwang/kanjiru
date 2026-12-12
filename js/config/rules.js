@@ -31,6 +31,13 @@ export const RULES = {
     corner: { minUses: 5, skip: ['匸', '巳', '㔾', '母', '毌', '⺷', '夾', '氺'] }
   },
 
+  // Parts drawn with a dot in the middle wherever they show as a part
+  // (keys, board, the guide's frames, hint cards, result, history), so they
+  // never pass for a lookalike tile: 囗 for 口 (2026-12-12, the user played
+  // 囗 meaning 口). The dot is the guide's dot for a hidden part: something
+  // goes inside. Never in a whole kanji (国 stays 国). js/play/glyph.js.
+  dotInside: ['囗'],
+
   // A guess must be built only from the palette's parts.
   guessFromPalette: true,
 

@@ -32,7 +32,7 @@
  * (history.state.depth), so 漢 goes back to the play page's own entry and
  * Close goes back one, and the phone's Back does the same.
  */
-import { MODES, MODE, LEVEL, ECONOMY, settingsLevel, validate } from './js/registry.js';
+import { MODES, MODE, LEVEL, ECONOMY, RULES, settingsLevel, validate } from './js/registry.js';
 import { t, tIn, setLang, lang, detect, LANGUAGES } from './js/i18n.js';
 import { el, switchRow, motion, smoothFold, shrinkOut, crossfade } from './js/dom.js';
 import * as store from './js/store.js';
@@ -392,7 +392,7 @@ const ready = loadData().then((data) => {
   game.moved = store.useEpoch(data.epoch);
   game.data = data;
   game.engine = createEngine(data);
-  game.glyph = glyphMaker(data.tiles);
+  game.glyph = glyphMaker(data.tiles, { dotInside: RULES.dotInside });
 }).catch((e) => {
   console.error('[kanjiru] the game data didn’t load', e);
   game.error = true;
