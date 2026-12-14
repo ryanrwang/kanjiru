@@ -15,7 +15,8 @@
  *   Start over  reset achievements (one ask), or delete everything (three
  *               asks, the last one typed): js/confirm.js
  *   Debug       for testing: the answer on the game's keys and every hint
- *               free in a game (js/play/screen.js). Hidden until About's
+ *               free in a game (js/play/screen.js), and, while it's on, a
+ *               box to add any number of points. Hidden until About's
  *               title is tapped quickly enough times (rules.js debugTaps),
  *               which turns it on; the same taps again turn it off and hide
  *               it (2026-11-10)
@@ -62,6 +63,7 @@ const ui = {
   ask: null,                         // { section, run(how) } while Merge / Replace shows
   open: {},                          // fold id → unfolded (fold())
   debugShown: false,                 // About's title tapped enough this visit
+  debugPoints: '',                   // the number typed in debug's Add points
   status: {}                         // section → { kind: 'ok' | 'error', text }
 };
 
@@ -314,8 +316,9 @@ async function resetAll() {
 
 // ── Debug ────────────────────────────────────────────────────────────
 
-// No Add points: every hint is free in a game in debug mode (the user
-// took the button out, 2026-11-10).
+// Add points, while debug is on: any number typed, as a ledger entry
+// ('debug'), to try buying looks and hints (the fixed button went
+// 2026-11-10; the user asked for it back as a box, 2026-12-14).
 function renderDebug() {
   const on = !!store.get().settings.debug;
   return el('section', { class: 'sheet-section', 'aria-labelledby': 'debug-title' },
@@ -324,9 +327,34 @@ function renderDebug() {
       id: 'debug', name: t('settings.debug.name'), note: t('settings.debug.body'), on,
       onChange: (value) => {
         store.update((s) => { s.settings.debug = value; });
+        ui.status.debug = null;
         changed();
       }
-    }));
+    }),
+    on ? el('div', { class: 'field-row' },
+      el('input', {
+        class: 'code-input', type: 'number', 'data-id': 'debug-points', value: ui.debugPoints,
+        min: '1', step: '1', inputmode: 'numeric', enterkeyhint: 'done',
+        placeholder: t('settings.debug.placeholder'), 'aria-label': t('settings.debug.pointsLabel'),
+        oninput: (event) => { ui.debugPoints = event.target.value; },
+        onkeydown: (event) => { if (event.key === 'Enter' && !event.isComposing) addPoints(); }
+      }),
+      el('button', { class: 'btn btn-secondary', type: 'button', 'data-id': 'debug-add', onclick: addPoints },
+        t('settings.debug.add'))) : null,
+    on ? renderStatus('debug') : null);
+}
+
+function addPoints() {
+  const n = Number(ui.debugPoints);
+  if (!Number.isInteger(n) || n < 1) {
+    ui.status.debug = { kind: 'error', text: t('settings.debug.badPoints') };
+    render();
+    return;
+  }
+  store.update((s) => store.enter(s, 'debug', { pts: n }));
+  ui.debugPoints = '';
+  ui.status.debug = { kind: 'ok', text: t('settings.debug.added', { n, total: store.points() }) };
+  changed();
 }
 
 // ── Moving devices ───────────────────────────────────────────────────

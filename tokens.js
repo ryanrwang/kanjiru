@@ -420,6 +420,7 @@
       press:    primitives.duration[100],   // a button, key or cell pressed in
       toggle:   primitives.duration[200],   // a switch's knob
       fold:     primitives.duration[200],   // a fold opening or shutting
+      shift:    primitives.duration[200],   // Hard's rows sliding left to make room for their kanji
       page:     primitives.duration[300],   // a page sliding in or out: it crosses the screen
       look:     primitives.duration[200],   // light/dark, a skin or the language changing
       sheetIn:  primitives.duration[200],   // a modal opening
