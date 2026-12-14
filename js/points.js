@@ -470,7 +470,8 @@ export function openPoints(root, ctx) {
     else if ('atLeast' in a.test) state = el('span', { class: 'offer-progress' }, meter(now), t('achievements.progress', { n: now.value, goal: now.goal }));
     else if (now.value !== null) state = t('achievements.best', { n: now.value });
     return el('div', { class: `card achievement${date ? ' is-earned' : ''}` },
-      el('span', { class: 'achievement-icon', 'aria-hidden': 'true' }, date ? ECONOMY.rewardIcons.achievement : '○'),
+      // Not earned yet: the same icon as a silhouette (styles.css).
+      el('span', { class: 'achievement-icon', 'aria-hidden': 'true' }, ECONOMY.rewardIcons.achievement),
       el('div', { class: 'achievement-body' },
         el('p', { class: 'achievement-name' }, t(`achievement.${a.id}.name`)),
         el('p', { class: 'achievement-desc' }, t(`achievement.${a.id}.desc`)),

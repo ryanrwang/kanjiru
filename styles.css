@@ -4713,6 +4713,16 @@ button.clue-chip {
 }
 
 .achievement-icon { color: var(--color-text-muted); }
+/* Not earned yet: the medal as a flat silhouette in the muted text colour
+   (the emoji drawn transparent, its unblurred shadow showing its shape),
+   faded like a disabled control,
+   so it reads as locked, not as a radio button (2026-12-14, the user
+   asked; it was a ○). */
+.achievement:not(.is-earned) .achievement-icon {
+  color: transparent;
+  text-shadow: 0 0 0 var(--color-text-muted);
+  opacity: var(--opacity-disabled);
+}
 
 .achievement-body {
   flex: 1;
