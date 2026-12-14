@@ -364,8 +364,10 @@ export function openGame(root, ctx) {
     return g.word ? t('game.rowLabel', { n: i + 1, word: g.word, parts: list }) : t('game.rowLabelParts', { n: i + 1, parts: list });
   }
 
-  // Hard: the kanji a row's parts make, hanging off its right edge, so the
-  // cells stay centred (fitBoard leaves room for it on both sides).
+  // Hard: the kanji a row's parts make, hanging off its right edge. The
+  // cells stay centred when there's room for it on both sides; else they
+  // sit a little left (fitBoard, data-centred), once the first guess has
+  // revealed (renderShift()).
   const madeColumn = (word) => (madeShown() && word ? el('span', { class: 'row-made kanji', lang: 'ja', 'aria-hidden': 'true' }, word) : null);
 
   function guessRow(g, i, reveal) {
@@ -532,7 +534,7 @@ export function openGame(root, ctx) {
     if (held) board.style.setProperty('--held-h', `${held.height}px`);
     else board.style.removeProperty('--held-h');
     if (!partsMode()) {
-      ['cell', 'frame', 'wrap'].forEach((k) => board.removeAttribute(`data-${k}`));
+      ['cell', 'frame', 'wrap', 'centred'].forEach((k) => board.removeAttribute(`data-${k}`));
       picker.removeAttribute('data-keys');
       return;
     }
@@ -540,6 +542,7 @@ export function openGame(root, ctx) {
       board.dataset.cell = held.cell;
       board.dataset.frame = held.frame;
       board.toggleAttribute('data-wrap', held.wrap);
+      board.toggleAttribute('data-centred', held.centred);
       picker.removeAttribute('data-keys');
       sizeResult();
       return;
@@ -659,6 +662,12 @@ export function openGame(root, ctx) {
     board.dataset.cell = pick.cell;
     board.dataset.frame = pick.frame;
     board.toggleAttribute('data-wrap', !!pick.wrap);
+    // Hard's word column: the rows are sized with its room on the right
+    // only, so the cells can be bigger (docs/DESIGN.md, 2026-11-08); when
+    // the same room fits on the left too, it goes there as well and the
+    // cells sit centred (2026-12-14, the user asked).
+    board.toggleAttribute('data-centred', !!made && !pick.wrap
+      && rowWidth(px(tk.layout[sizeKey('cell', pick.cell)])) + made <= width);
     if (keyboard) picker.dataset.keys = pick.keys;
     else picker.removeAttribute('data-keys');
     sizeResult();
@@ -733,11 +742,29 @@ export function openGame(root, ctx) {
     frameShown = seen;
   }
 
+  // Hard, off centre (styles.css data-wait): the rows sit centred until
+  // the first guess has revealed, then slide left to make room for its
+  // kanji. The cells keep their size, since fitBoard counts that room.
+  let shiftTimer = null;
+  function renderShift(s) {
+    if (madeShown() && !s.guesses.length) {
+      clearTimeout(shiftTimer);
+      shiftTimer = null;
+      board.setAttribute('data-wait', '');
+      return;
+    }
+    if (!board.hasAttribute('data-wait') || shiftTimer) return;
+    const go = () => { shiftTimer = null; board.removeAttribute('data-wait'); };
+    if (ui.newRow === 0 && !reducedMotion()) shiftTimer = setTimeout(go, revealTime(s.guesses[0]));
+    else go();
+  }
+
   function renderBoard() {
     const s = state();
     board.classList.toggle('is-parts', partsMode());
     board.classList.toggle('is-flat', partsMode() && !grouped());
     board.classList.toggle('has-made', madeShown());
+    renderShift(s);
     if (board.isConnected) fitBoard();
     renderFrame();
     renderShape();
@@ -1308,6 +1335,7 @@ export function openGame(root, ctx) {
       const before = grid.getBoundingClientRect().top;
       ui.held = {
         cell: board.dataset.cell, frame: board.dataset.frame, wrap: board.hasAttribute('data-wrap'),
+        centred: board.hasAttribute('data-centred'),
         height: board.getBoundingClientRect().height, width: window.innerWidth
       };
       renderHints();

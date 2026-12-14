@@ -2064,12 +2064,25 @@ a.btn { text-decoration: none; }
   border-color: var(--color-border-subtle);
 }
 /* Hard: the kanji a row's parts make, hanging off its right edge. The
-   board centres the rows with that room beside them, so they sit a little
-   left of centre and the cells can be bigger (fitBoard). */
-.board.has-made .board-grid { padding-right: calc(var(--spacing-sm) + var(--spacing-2xl)); }
+   board keeps that room beside the rows; when the same room fits on the
+   left too (data-centred), it's there as well and the cells sit centred.
+   Else they sit a little left of centre, so the cells can be bigger
+   (fitBoard). */
+.board.has-made .board-grid {
+  padding-right: calc(var(--spacing-sm) + var(--spacing-2xl));
+  transition: padding-right var(--transition-shift) var(--transition-glide);
+}
+.board.has-made[data-centred] .board-grid { padding-left: calc(var(--spacing-sm) + var(--spacing-2xl)); }
+/* Off centre, the rows start centred, with no room beside them, until the
+   first guess has revealed (data-wait); then they slide left to make room
+   and its kanji fades in, so the move shows what it's for (2026-12-14,
+   the user asked). */
+.board.has-made[data-wait]:not([data-centred]) .board-grid { padding-right: 0; }
+.board.has-made[data-wait]:not([data-centred]) .row-made { opacity: 0; transition: none; }
 .board.has-made .board-row { position: relative; }
 
 .row-made {
+  transition: opacity var(--transition-fold) var(--transition-ease) var(--transition-shift);
   position: absolute;
   top: 50%;
   left: 100%;
@@ -4846,6 +4859,7 @@ html[data-move]::view-transition-new(app-header) {
     transition-duration: 0.01ms !important;
   }
   .rw-back-logo:hover { animation: none; }
+  .row-made { transition-delay: 0s; }
   .board-row.is-new .tile,
   .board-row.is-new .tile::before,
   .board-row.is-new .tile::after,

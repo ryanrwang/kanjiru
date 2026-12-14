@@ -384,7 +384,12 @@ export default {
       name: 'Debug mode',
       body: 'For testing: numbered dots on the game’s keys show the answer in writing order, and every hint in a game is free.',
       unlocked: 'Debug mode is on.',
-      locked: 'Debug mode is off.'
+      locked: 'Debug mode is off.',
+      pointsLabel: 'Points to add',
+      placeholder: 'Points',
+      add: 'Add points',
+      added: 'Added {n} points. You have {total}.',
+      badPoints: 'Type a whole number above 0.'
     }
   },
 
