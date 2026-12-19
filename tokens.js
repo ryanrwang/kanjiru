@@ -183,7 +183,7 @@
       lgDark: '0 12px 32px rgba(0, 0, 0, 0.56)'
     },
 
-    duration: { 0: '0ms', 100: '100ms', 200: '200ms', 300: '300ms', 500: '500ms', 800: '800ms', 2000: '2000ms', 3000: '3000ms', 5000: '5000ms' },
+    duration: { 0: '0ms', 100: '100ms', 200: '200ms', 300: '300ms', 500: '500ms', 800: '800ms', 1000: '1000ms', 2000: '2000ms', 3000: '3000ms', 5000: '5000ms' },
     easing: {
       standard:   'cubic-bezier(0.2, 0, 0, 1)',
       emphasized: 'cubic-bezier(0.3, 0, 0, 1.3)',
@@ -336,9 +336,25 @@
         stickText: c.gray[900],
         slip:      c.gray[0],
         slipRule:  c.vermilion[600],
+        // The shrine page's hero, a torii in vermilion: its face, the deeper
+        // foot it fades to, the black top beam (kasagi), gold label, text
+        // and the counts' boxes (the user asked, 2026-12-18).
+        hero:      c.vermilion[600],
+        heroDeep:  c.vermilion[800],
+        heroBeam:  c.gray[950],
+        heroGold:  c.kin[100],   // 5:1 on the face (kin 300 was 3.4)
+        heroText:  c.white,
+        heroMuted: c.vermilion[100],
+        heroStat:  c.vermilion[900],
         slipText:  c.gray[900],
         slipMuted: c.gray[600]
       },
+      // Something new waiting (a look's New tag, the header's dot): the
+      // same vermilion in every skin, deep on light pages, light on dark
+      // ones, so it stands out where a skin's own accent would blend in
+      // (the user asked, 2026-12-18). At least 3:1 on every surface, its
+      // text 4.5:1.
+      notice: { bg: c.vermilion[600], text: c.white },
       hint: {
         bulb:  c.kin[300],
         glint: c.white,
@@ -497,7 +513,11 @@
       reveal: primitives.duration[500],
       long:   primitives.duration[800],
       message: primitives.duration[3000],   // how long a game message stays up
-      spotlight: primitives.duration[2000], // View in Points: the page stays dimmed round a look, then comes back over as long (the user asked, 2026-12-18)
+      // View in Points (the user asked, 2026-12-18): the page dims round a
+      // look over spotlightIn, stays dimmed for spotlight, then comes back
+      // over spotlight again, evenly.
+      spotlightIn: primitives.duration[1000],
+      spotlight: primitives.duration[2000],
       toast:  primitives.duration[5000],    // how long a toast stays up
       ease:   primitives.easing.standard,
       bounce: primitives.easing.emphasized,
@@ -560,6 +580,7 @@
 
   var darkOverrides = {
     color: {
+      notice: { bg: c.vermilion[400], text: c.gray[950] },
       text: {
         primary:   c.gray[50],
         secondary: c.gray[300],

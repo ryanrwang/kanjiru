@@ -4270,9 +4270,9 @@ button.clue-chip {
   right: 0;
   padding: 0 var(--spacing-sm);
   border-radius: var(--radius-full);
-  background: var(--color-action-primary-bg);
-  box-shadow: var(--shadow-sm);
-  color: var(--color-action-primary-text);
+  background: var(--color-notice-bg);
+  box-shadow: 0 0 0 var(--stroke-thick) var(--color-bg-surface), var(--shadow-sm);
+  color: var(--color-notice-text);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   line-height: var(--layout-headIcon);
@@ -4280,33 +4280,35 @@ button.clue-chip {
 }
 
 /* The look the Points page opened on (the shrine's View in Points): the
-   rest of the page, header too, dims round it quickly, stays dimmed for
-   transition.spotlight, then comes back over as long. A shadow as big as
+   rest of the page, header too, dims round it over transition.spotlightIn
+   (easing out), stays dimmed for transition.spotlight, then comes back over
+   as long again, evenly: 1 s, 2 s, 2 s, so 20%, 60%, 100%. A shadow as big as
    the screen does the dimming, so nothing else needs touching; the card
    rises over the header (z-index 10) while it plays. */
 .swatch.is-spotlight {
   z-index: 11;
   outline: var(--stroke-thick) solid var(--color-border-focus);
-  animation: swatch-spotlight calc(var(--transition-look) + var(--transition-spotlight) * 2) var(--transition-glide) both;
+  animation: swatch-spotlight calc(var(--transition-spotlightIn) + var(--transition-spotlight) * 2) var(--transition-linear) both;
 }
 @keyframes swatch-spotlight {
-  0%   { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
-  5%   { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
-  52%  { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
+  0%   { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; animation-timing-function: var(--transition-ease); }
+  20%  { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
+  60%  { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
   100% { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
 }
 
-/* The header's points with a New look waiting: a dot on their corner. */
+/* The header's points with a New look waiting: a dot on their corner, in
+   the notice colour every skin keeps visible, ringed in the page's. */
 #wallet { position: relative; }
 .head-dot {
   position: absolute;
   top: 0;
   right: 0;
-  width: var(--spacing-sm);
-  height: var(--spacing-sm);
-  border: var(--stroke-thin) solid var(--color-bg-surface);
+  width: calc(var(--spacing-sm) + var(--spacing-xs));    /* 12 px */
+  height: calc(var(--spacing-sm) + var(--spacing-xs));
+  border: var(--stroke-thick) solid var(--color-bg-page);
   border-radius: var(--radius-full);
-  background: var(--color-action-primary-bg);
+  background: var(--color-notice-bg);
   box-sizing: content-box;
 }
 
@@ -5100,6 +5102,49 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 }
 
 .shrine-note { color: var(--color-text-secondary); }
+
+/* The shrine page's hero: the Points wallet's layout, dressed as a torii
+   so it can't pass for the wallet. Vermilion fading to a deeper foot, a
+   top beam (kasagi) jutting past both sides, vermilion with a black cap as
+   on a real torii, and under it a tie beam (nuki) in the deeper red. The
+   same in every skin and scheme. */
+.shrine-hero {
+  position: relative;
+  margin-top: var(--spacing-md);
+  padding-top: calc(var(--spacing-lg) + var(--spacing-lg));
+  border-color: var(--color-shrine-heroDeep);
+  background: linear-gradient(180deg, var(--color-shrine-hero), var(--color-shrine-heroDeep));
+  color: var(--color-shrine-heroText);
+}
+.shrine-hero::before,
+.shrine-hero::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.shrine-hero::before {   /* kasagi */
+  top: calc(var(--spacing-md) * -1);
+  left: calc(var(--spacing-sm) * -1);
+  right: calc(var(--spacing-sm) * -1);
+  height: var(--spacing-lg);
+  border-top: var(--spacing-xs) solid var(--color-shrine-heroBeam);
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-sm) var(--radius-sm);
+  background: var(--color-shrine-hero);
+  box-shadow: var(--shadow-sm);
+}
+.shrine-hero::after {    /* nuki */
+  top: var(--spacing-md);
+  left: var(--spacing-md);
+  right: var(--spacing-md);
+  height: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-shrine-heroDeep);
+}
+.shrine-hero .wallet-label { color: var(--color-shrine-heroGold); }
+.shrine-hero .wallet-unit,
+.shrine-hero .shrine-note { color: var(--color-shrine-heroMuted); }
+.shrine-hero .wallet-stat { background: var(--color-shrine-heroStat); }
+.shrine-hero .wallet-stat dt { color: var(--color-shrine-heroMuted); }
 
 .shrine-card {
   display: flex;

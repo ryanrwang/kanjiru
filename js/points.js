@@ -183,7 +183,7 @@ export function openPoints(root, ctx) {
     const values = stats(save.history, { today: localDate() });
     // Achievements count the games since their last reset (Settings).
     const earning = achievementStats(save);
-    page.replaceChildren(wallet(save, values), shrineCard(), looks(save, earning), powers(save), achievements(save, earning));
+    page.replaceChildren(...[wallet(save, values), shrineCard(), looks(save, earning), powers(save), achievements(save, earning)].filter(Boolean));
     dock();
     ui.playing = null;
     ui.picked = null;
