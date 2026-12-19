@@ -14,8 +14,8 @@
  *
  * Pages (the URL hash, so the phone's back gesture works):
  *   (none)            the play page: How to play (js/howto.js, open for a
- *                     new player, folded after a game), a play card per
- *                     listed mode with the Hard and Guided switches on it,
+ *                     new player, folded after a game), the mode picker (a
+ *                     card per listed mode, one open, with its switches),
  *                     every game played (js/history.js), then on a phone a
  *                     folded tip to add it to the home screen
  *   #points           the Points page (js/points.js): the wallet, looks,
@@ -36,7 +36,7 @@
  */
 import { MODES, MODE, LEVEL, ECONOMY, RULES, settingsLevel, validate, OMIKUJI } from './js/registry.js';
 import { t, tIn, setLang, lang, detect, LANGUAGES } from './js/i18n.js';
-import { el, switchRow, motion, smoothFold, shrinkOut, crossfade } from './js/dom.js';
+import { el, switchRow, motion, smoothFold, growIn, shrinkOut, crossfade } from './js/dom.js';
 import * as store from './js/store.js';
 import { openSettings } from './js/settings.js';
 import { openPoints } from './js/points.js';
@@ -52,7 +52,7 @@ import { createEngine } from './js/engine/game.js';
 import { answersFor, localDate, msToNextDaily } from './js/engine/daily.js';
 import { glyphMaker } from './js/play/glyph.js';
 import { openGame, askEnd, forgetEnded } from './js/play/screen.js';
-import { dailyStatus, practiceStatus, currentLevel, openPractice, skipPractice, finish } from './js/play/session.js';
+import { dailyStatus, practiceStatus, currentLevel, setLevel, openPractice, skipPractice, finish } from './js/play/session.js';
 import { earnAchievements, describe } from './js/play/rewards.js';
 import { howTo } from './js/howto.js';
 import { historyCard, PAGE } from './js/history.js';
@@ -68,7 +68,6 @@ const pts = (n) => t('currency.amount', { n });
 
 // ── Header: the points, Settings, and Close ─────────────────────────
 
-const FLAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg>';
 // The hints: a lit bulb, drawn (styles.css .bulb-*): rays in the skin's
 // accent, gold glass with a glint, and its base (2026-11-10, the user asked
 // for a more illustrated one).
@@ -430,20 +429,22 @@ function clock(ms) {
   return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 }
 
-// The Hard and Guided switches, right on the card: they pick the level of
-// the next game, and of one with no moves yet (js/play/session.js). No title
-// over them (2026-11-10, the user asked); screen readers hear "Level".
-function levelSwitches() {
-  const level = LEVEL[currentLevel()];
+// The switches the mode's card has (modes.js switches: Hard and Guided for
+// Classic, Hard alone for Idioms), right on the card: they pick the level of
+// that mode's next game, and of one with no moves yet; each mode keeps its
+// own (js/play/session.js setLevel(), the user's pick, 2026-12-19). No
+// title over them (2026-11-10, the user asked); screen readers hear "Level".
+function levelSwitches(mode) {
+  const level = LEVEL[currentLevel(mode)];
   const set = (key, on) => {
     const hard = key === 'hard' ? on : level.hard;
     const guided = key === 'guided' ? on : level.guided;
-    store.update((s) => { s.settings.level = settingsLevel(hard, guided); });
-    renderCards(`level-${key}`);
+    setLevel(mode, settingsLevel(hard, guided));
+    renderCards(`level-${mode.id}-${key}`);
   };
   return el('div', { class: 'play-level', role: 'group', 'aria-label': t('play.level') },
-    ['hard', 'guided'].map((key) => switchRow({
-      id: `level-${key}`,
+    mode.switches.map((key) => switchRow({
+      id: `level-${mode.id}-${key}`,
       name: t(`play.${key}.name`),
       tag: t('play.mult', { mult: LEVEL[settingsLevel(key === 'hard', key === 'guided')].points }),
       note: t(`play.${key}.body`),
@@ -452,10 +453,11 @@ function levelSwitches() {
     })));
 }
 
-// The flag beside Continue (2026-11-10, the user asked): ends the game on
-// the go without opening it, with the game's own ask (give up, or a new
-// puzzle). Either way the card starts afresh; giving up records the loss,
-// pays its parts and names the answer.
+// New game, under Continue (2026-12-19, the user's pick; it replaced the
+// flag beside Continue, 2026-11-10): ends the game on the go without opening
+// it, with the game's own ask (give up, or a new puzzle). Either way the
+// card starts afresh; giving up records the loss, pays its parts and names
+// the answer.
 async function endFromCard(mode) {
   const on = openPractice(game.engine, game.data, mode);
   if (!on || on.state.status !== 'playing') return;
@@ -479,69 +481,149 @@ async function endFromCard(mode) {
   renderCards();
   renderHistory();
   renderHeader();
-  const next = cards && cards.querySelector('.play-actions .btn-primary');
+  const next = cards && cards.querySelector('.play-card.is-open .play-actions .btn-primary');
   if (next) next.focus();
 }
 
-function endButton(mode) {
-  const node = el('button', {
-    class: 'btn btn-secondary btn-large play-end', type: 'button', 'data-id': `end-${mode.id}`,
-    title: t('game.end.open'), 'aria-label': t('game.end.open'), onclick: () => endFromCard(mode)
-  });
-  node.innerHTML = FLAG;
-  return node;
-}
+// The mode picker (step 10.2; the user picked it from mockups, 2026-12-18):
+// a card per listed mode, stacked, one open at a time (settings.mode, else
+// the first that plays). A closed card is its head: the mode's badge, its
+// name, a line (how it plays, or the row a game on the go is on) and its
+// streak. Tapping it opens it and closes the one open. The open card adds
+// the switches its mode has, while no guess is made, and the main button,
+// which names the mode ("Play Classic", or "Continue Classic" with the row
+// under it), with New game under it for a game on the go. A mode that can't
+// be played yet says Soon and doesn't open.
 
-// One card per listed mode. A mode with a daily offers it first, then keep
-// playing; one without (main, since 2026-11-09) starts a random puzzle each
-// time, or carries on the one on the go. The switches show whenever the
-// next game can still take them.
-function playCard(mode) {
+// What a mode's card shows: { can, soon, random, status, done, going, line,
+// row, level }. A mode with a daily offers it first, then keep playing; one
+// without (every mode, since 2026-11-09) starts a random puzzle, or carries
+// on the one on the go.
+function cardInfo(mode) {
   const can = playable(mode);
-  const random = can && !mode.daily ? practiceStatus(mode) : null;
+  // Soon: the catalogue says it can't play, or its answers are in and empty.
+  const soon = !mode.playable || (!!game.data && !can);
+  const random = can && !mode.daily ? practiceStatus(game.engine, mode) : null;
   const status = can && !random ? dailyStatus(game.data, mode) : null;
   const done = !!(status && status.entry);
   const going = random ? random.guesses > 0 : !!(status && status.started && status.guesses > 0);
-  const level = random || status ? t(`level.${(random || status).level}.name`) : null;
+  const now = random || status;
+  const level = now ? t(`level.${now.level}.name`) : null;
+  const row = going ? t('play.row', { n: Math.min(now.guesses + 1, now.rows || mode.guesses), rows: now.rows || mode.guesses }) : null;
 
   let line;
-  if (!can) line = !mode.playable || game.data ? t('play.soon') : game.error ? t('play.loadFailed') : t('play.loading');
-  else if (random) line = going ? t('play.going', { n: random.guesses, rows: mode.guesses, level }) : t('play.readyAny', { rows: mode.guesses });
+  if (soon) line = t(`mode.${mode.id}.desc`, { rows: mode.guesses });
+  else if (!can) line = game.error ? t('play.loadFailed') : t('play.loading');
+  else if (random) line = t(`mode.${mode.id}.desc`, { rows: mode.guesses });
   else if (!status) line = t('play.practiceOnly');
   else if (done && status.entry.won) line = t('play.won', { n: status.entry.guesses.length, level });
   else if (done) line = t('play.lost', { level });
   else if (going) line = t('play.going', { n: status.guesses, rows: mode.guesses, level });
   else line = t('play.ready', { rows: mode.guesses });
+  // A closed card with a game on the go says where it stands instead.
+  const closedLine = going && random ? t('play.rowLevel', { n: Math.min(random.guesses + 1, random.rows), rows: random.rows, level }) : line;
+  return { can, soon, random, status, done, going, line, closedLine, row };
+}
 
-  const button = (cls, text, path) => el('button', {
-    class: `btn ${cls}`, type: 'button', onclick: () => go(path)
-  }, text);
+// The card open now: the one picked last, if it can open, else the first
+// listed one that can.
+function openModeId() {
+  const listed = MODES.filter((m) => m.listed && m.playable);
+  const picked = listed.find((m) => m.id === store.get().settings.mode);
+  return (picked || listed[0] || {}).id || null;
+}
+
+function cardHead(mode, info, open) {
+  const inner = [
+    el('span', { class: 'play-seal kanji', lang: 'ja', 'aria-hidden': 'true' }, mode.numeral),
+    el('span', { class: 'play-heading' },
+      el('span', { class: 'play-title' },
+        info.status ? t('play.daily', { n: info.status.puzzle }) : t(`mode.${mode.id}.name`)),
+      el('span', { class: `play-line${info.done && info.status.entry.won ? ' is-won' : ''}` },
+        info.soon ? [el('span', { class: 'pill play-soon' }, t('play.soonTag')), ' '] : null,
+        open ? info.line : info.closedLine)),
+    info.soon ? null : el('span', { class: 'fold-chevron', 'aria-hidden': 'true' })
+  ];
+  // A mode that can't be played yet doesn't open: its head is a heading.
+  if (info.soon) return el('h2', { class: 'play-head is-static', id: `play-${mode.id}` }, inner);
+  return el('h2', { class: 'play-head-wrap' },
+    el('button', {
+      class: 'play-head', type: 'button', id: `play-${mode.id}`, 'data-id': `mode-${mode.id}`,
+      'aria-expanded': String(open), 'aria-controls': `play-${mode.id}-body`,
+      onclick: () => openCard(mode.id)
+    }, inner));
+}
+
+// The open card's body: its switches (while the next game can still take
+// them), then the main button and New game.
+function cardBody(mode, info) {
+  const { can, random, status, done, going } = info;
+  const name = t(`mode.${mode.id}.short`);
+  const button = (cls, text, path, sub = null) => el('button', {
+    class: `btn ${cls}`, type: 'button', 'data-id': `play-${mode.id}-${path.includes('/') ? 'more' : 'go'}`, onclick: () => go(path)
+  }, el('span', { class: 'btn-text' }, text), sub ? el('span', { class: 'btn-sub' }, sub) : null);
   let actions = [];
   if (random) {
-    // A game on the go can be ended from here: the flag, beside Continue.
-    actions = [going ? endButton(mode) : null,
-      button('btn-primary btn-large', going ? t('play.continue') : t('play.start'), mode.id)];
+    actions = [button('btn-primary btn-large play-main', t(going ? 'play.continueMode' : 'play.startMode', { mode: name }), mode.id, info.row),
+      going ? el('button', {
+        class: 'btn btn-ghost play-new', type: 'button', 'data-id': `play-${mode.id}-new`, onclick: () => endFromCard(mode)
+      }, t('play.newGame')) : null];
   } else if (can && (!status || done)) {
     actions = [button('btn-primary btn-large', t('play.more'), `${mode.id}/practice`),
       status ? button('btn-secondary btn-large', t('play.result'), mode.id) : null];
   } else if (can) {
-    actions = [button('btn-primary btn-large', going ? t('play.continue') : t('play.start'), mode.id)];
+    actions = [button('btn-primary btn-large play-main', t(going ? 'play.continueMode' : 'play.startMode', { mode: name }), mode.id, info.row)];
   }
-
-  return el('section', { class: `card play-card${can ? '' : ' is-soon'}`, 'aria-labelledby': `play-${mode.id}` },
-    el('div', { class: 'play-top' },
-      el('span', { class: 'play-seal kanji', lang: 'ja', 'aria-hidden': 'true' }, mode.numeral),
-      el('div', { class: 'play-heading' },
-        el('h2', { class: 'play-title', id: `play-${mode.id}` },
-          status ? t('play.daily', { n: status.puzzle }) : t(`mode.${mode.id}.name`)),
-        // Where the daily stands, and once it's done, the time to the next.
-        el('div', { class: 'play-status' },
-          el('p', { class: `play-line${done && status.entry.won ? ' is-won' : ''}` }, line),
-          done ? el('p', { class: 'play-countdown' },
-            el('span', {}, t('play.nextDaily')),
-            el('span', { class: 'countdown-time', 'data-countdown': '' }, clock(msToNextDaily()))) : null))),
-    can && !going ? levelSwitches() : null,
+  return el('div', { class: 'play-body', id: `play-${mode.id}-body` },
+    can && !going && mode.switches.length ? levelSwitches(mode) : null,
+    // Where the daily stands, once it's done: the time to the next.
+    done ? el('p', { class: 'play-countdown' },
+      el('span', {}, t('play.nextDaily')),
+      el('span', { class: 'countdown-time', 'data-countdown': '' }, clock(msToNextDaily()))) : null,
     actions.some(Boolean) ? el('div', { class: 'play-actions' }, actions) : null);
+}
+
+function playCard(mode, openId) {
+  const info = cardInfo(mode);
+  const open = !info.soon && mode.id === openId;
+  return el('section', {
+    class: `card play-card${open ? ' is-open' : ''}${info.soon ? ' is-soon' : ''}`,
+    'data-mode': mode.id, 'aria-labelledby': `play-${mode.id}`
+  },
+    cardHead(mode, info, open),
+    open ? cardBody(mode, info) : null);
+}
+
+// Tapping a closed card opens it and closes the one open, each easing
+// (js/dom.js growIn, shrinkOut); the focus stays on the head tapped.
+function openCard(id) {
+  if (!cards || id === openModeId()) return;
+  store.update((s) => { s.settings.mode = id; });
+  const mode = MODE[id];
+  const was = cards.querySelector('.play-card.is-open');
+  const next = cards.querySelector(`.play-card[data-mode="${id}"]`);
+  if (!mode || !next) { renderCards(); return; }
+  if (was) {
+    const head = was.querySelector('.play-head');
+    const body = was.querySelector('.play-body');
+    was.classList.remove('is-open');
+    if (head) head.setAttribute('aria-expanded', 'false');
+    const line = was.querySelector('.play-line');
+    const wasInfo = cardInfo(MODE[was.dataset.mode]);
+    if (line) line.textContent = wasInfo.closedLine;
+    if (body) {
+      body.removeAttribute('id');
+      body.setAttribute('inert', '');
+      shrinkOut(body).then(() => body.remove());
+    }
+  }
+  const info = cardInfo(mode);
+  next.classList.add('is-open');
+  next.querySelector('.play-head').setAttribute('aria-expanded', 'true');
+  next.querySelector('.play-line').textContent = info.line;
+  const body = cardBody(mode, info);
+  next.append(body);
+  growIn(body);
 }
 
 // Every game played, under the card (js/history.js), PAGE more at a time.
@@ -646,7 +728,9 @@ let playTimer = 0;
 // The cards again (the data arrived, or a switch moved), keeping the focus
 // on the switch that moved.
 function renderCards(focusId = null) {
-  const fresh = el('div', { class: 'play-cards' }, MODES.filter((m) => m.listed).map(playCard));
+  const openId = openModeId();
+  const fresh = el('div', { class: 'play-cards', role: 'group', 'aria-label': t('play.modes') },
+    MODES.filter((m) => m.listed).map((m) => playCard(m, openId)));
   if (cards && cards.isConnected) cards.replaceWith(fresh);
   cards = fresh;
   if (focusId) {

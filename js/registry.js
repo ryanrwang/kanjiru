@@ -21,7 +21,7 @@ export { MODES, SLOTS, SKINS, DEFAULT_LOOK, POWERS, ECONOMY, ACHIEVEMENTS, RULES
 
 // Where each catalogue entry's text lives in js/i18n/*.js.
 export const TEXT_KEYS = {
-  mode: (id) => [`mode.${id}.name`],
+  mode: (id) => [`mode.${id}.name`, `mode.${id}.short`, `mode.${id}.desc`],
   level: (id) => [`level.${id}.name`, `level.${id}.desc`],
   slot: (id) => [`slot.${id}`],
   skin: (slot, id) => [`skin.${slot}.${id}`],
@@ -62,6 +62,9 @@ export const KNOWN_STATS = [
 export const MARK_POINTS = ['hit', 'near', 'other'];
 // What a guess can be (js/config/levels.js guess).
 export const GUESS_KINDS = ['kanji', 'parts'];
+// The level switches a mode's card can show (modes.js switches): the
+// fields of the same names in levels.js.
+export const LEVEL_SWITCHES = ['hard', 'guided'];
 const UNLOCK_TYPES = ['free', 'points', 'achievement'];
 const WHEN = ['before', 'during'];
 
@@ -82,13 +85,14 @@ export function validate() {
 
   // Modes
   checkIds(MODES, 'mode');
-  const lists = new Set();
+  // Two modes may play one list (Reverse plays Classic's answers).
   MODES.forEach((m) => {
     if (m.length !== null && !(Number.isInteger(m.length) && m.length >= 1)) say(`mode "${m.id}" needs a length, or null`);
     if (typeof m.answers !== 'string' || !m.answers) say(`mode "${m.id}" needs answers: a list in data/game/answers.json`);
-    if (lists.has(m.answers)) say(`two modes play the answer list "${m.answers}"`);
-    lists.add(m.answers);
     if (typeof m.listed !== 'boolean') say(`mode "${m.id}" needs listed: true or false`);
+    if (!Array.isArray(m.switches) || m.switches.some((k) => !LEVEL_SWITCHES.includes(k))) {
+      say(`mode "${m.id}" needs switches: a list of ${LEVEL_SWITCHES.join(', ')}`);
+    }
     if (!Number.isInteger(m.guesses) || m.guesses < 1) say(`mode "${m.id}" has a bad guess count`);
     if (!Number.isInteger(m.palette) || m.palette < 1) say(`mode "${m.id}" needs a palette size`);
     if (m.freeMeaning !== null && !(Number.isInteger(m.freeMeaning) && m.freeMeaning >= 0)) {

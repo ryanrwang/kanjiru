@@ -1,5 +1,6 @@
 /*
- * Game modes. The main one: an answer of 4–6 parts, which may be 1 to 4
+ * Game modes, each a card in the play page's mode picker (step 10.2). The
+ * main one, Kanjiru Classic: an answer of 4–6 parts, which may be 1 to 4
  * kanji (most are 2). Since 2026-11-09 it has no daily: every game is a
  * random puzzle, as many as you like (docs/DESIGN.md, "No dailies").
  *
@@ -26,16 +27,23 @@
  *                with freeMeaning: true. No level offered now has it, so
  *                only the Meaning hint shows the meaning (levels.js)
  *   playable     the game screen can play it. It also needs answers (Keep
- *                words); until both, the start screen shows "soon"
- *   listed       shown on the start screen
+ *                words); until both, its card on the play page says Soon
+ *   listed       a card in the play page's mode picker, in this order
+ *   switches     the level switches its card shows, from levels.js (hard,
+ *                guided); each mode keeps its own level (settings.levels)
  *
  * k1–k4 were the first modes, one per answer length. They're retired (not
  * listed, not playable, no answer lists) but stay so old saves still read.
  */
 export const MODES = [
-  { id: 'main', length: null, answers: 'main', numeral: '漢', guesses: 6, daily: false, points: 1, palette: 40, freeMeaning: 3, playable: true, listed: true },
-  { id: 'k1', length: 1, answers: '1', numeral: '一', guesses: 6, daily: true, points: 1,   palette: 40, freeMeaning: 3, playable: false, listed: false },
-  { id: 'k2', length: 2, answers: '2', numeral: '二', guesses: 6, daily: true, points: 1.5, palette: 50, freeMeaning: 3, playable: false, listed: false },
-  { id: 'k3', length: 3, answers: '3', numeral: '三', guesses: 7, daily: true, points: 2,   palette: 56, freeMeaning: 3, playable: false, listed: false },
-  { id: 'k4', length: 4, answers: '4', numeral: '四', guesses: 8, daily: true, points: 2.5, palette: 64, freeMeaning: 3, playable: false, listed: false }
+  // Kanjiru Classic (the name changed 2026-12-18; the id stays).
+  { id: 'main', length: null, answers: 'main', numeral: '漢', guesses: 6, daily: false, points: 1, palette: 40, freeMeaning: 3, playable: true, listed: true, switches: ['hard', 'guided'] },
+  // Kanjiru Idioms (四字熟語): four whole kanji a guess, Hard only, since
+  // Guided would show nothing. Step 10.4 builds it and sets its rows and
+  // points; until then its card says Soon (its list isn't shipped).
+  { id: 'idiom', length: 4, answers: 'idiom', numeral: '四', guesses: 6, daily: false, points: 1, palette: 40, freeMeaning: null, playable: false, listed: true, switches: ['hard'] },
+  { id: 'k1', length: 1, answers: '1', numeral: '一', guesses: 6, daily: true, points: 1,   palette: 40, freeMeaning: 3, playable: false, listed: false, switches: [] },
+  { id: 'k2', length: 2, answers: '2', numeral: '二', guesses: 6, daily: true, points: 1.5, palette: 50, freeMeaning: 3, playable: false, listed: false, switches: [] },
+  { id: 'k3', length: 3, answers: '3', numeral: '三', guesses: 7, daily: true, points: 2,   palette: 56, freeMeaning: 3, playable: false, listed: false, switches: [] },
+  { id: 'k4', length: 4, answers: '4', numeral: '四', guesses: 8, daily: true, points: 2.5, palette: 64, freeMeaning: 3, playable: false, listed: false, switches: [] }
 ];

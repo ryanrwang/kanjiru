@@ -7,7 +7,8 @@
  *
  * A game is saved as its start and log, and engine.replay() rebuilds it, so
  * a reload or a closed tab carries on where it left off. The start holds
- * the game's level (js/config/levels.js): settings.level when it began.
+ * the game's level (js/config/levels.js): its mode's level when it began
+ * (currentLevel()).
  * A game with no moves yet follows a level picked since. A finished game goes
  * into history (the source of truth for stats) under daily.js historyKey(),
  * and its points, streak rewards, bonus hint and achievements into the
@@ -24,7 +25,7 @@
  *          power order are unknown
  */
 import * as store from '../store.js';
-import { RULES, LEVEL, DEFAULT_LEVEL } from '../registry.js';
+import { RULES, LEVEL, DEFAULT_LEVEL, settingsLevel } from '../registry.js';
 import { daily, practice, recentAnswers, historyKey, localDate } from '../engine/daily.js';
 import { stats } from '../engine/stats.js';
 import { rewardsOf } from '../ledger.js';
@@ -56,17 +57,32 @@ function fromHistory(engine, start, entry) {
   return { ...state, status: entry.won ? 'won' : 'lost', powers: (entry.powers || []).slice(), ...(entry.gaveUp ? { gaveUp: true } : {}) };
 }
 
-// The level new games start at: the player's Settings (an offered level),
-// or the default.
-export function currentLevel() {
-  const id = store.get().settings.level;
-  return LEVEL[id] && LEVEL[id].offered ? id : DEFAULT_LEVEL;
+// A level kept to the switches a mode's card has (modes.js switches): a
+// switch the mode doesn't have is off (Guided, in Idioms).
+export function levelFor(mode, id) {
+  const level = LEVEL[id] && LEVEL[id].offered ? LEVEL[id] : LEVEL[DEFAULT_LEVEL];
+  const on = (key) => !!level[key] && (mode.switches || []).includes(key);
+  return settingsLevel(on('hard'), on('guided'));
+}
+
+// The level a mode's new games start at: the one its card's switches
+// picked (settings.levels, step 10.2), else the one level every mode
+// shared before (settings.level), kept to the mode's switches.
+export function currentLevel(mode) {
+  const { levels, level } = store.get().settings;
+  const own = levels && levels[mode.id];
+  return levelFor(mode, LEVEL[own] && LEVEL[own].offered ? own : level);
+}
+
+// A card's switch moved: that mode's level, for its next game.
+export function setLevel(mode, id) {
+  store.update((s) => { s.settings.levels = { ...(s.settings.levels || {}), [mode.id]: levelFor(mode, id) }; });
 }
 
 // A saved game with no moves yet moves to the level picked since. One on
 // the go at a retired level (Easy) starts again, at the current level.
-function atLevel(saved) {
-  const level = currentLevel();
+function atLevel(mode, saved) {
+  const level = currentLevel(mode);
   if (!saved || !saved.start) return saved;
   const moved = (saved.log || []).length > 0;
   const offered = LEVEL[saved.start.level] && LEVEL[saved.start.level].offered;
@@ -90,8 +106,8 @@ export function openDaily(engine, data, mode, today = localDate()) {
   const entry = (save.history[mode.id] || {})[String(base.puzzle)];
   const mine = (save.playing[mode.id] || {}).daily;
   const same = mine && mine.start && mine.start.puzzle === base.puzzle && mine.start.answer === base.answer;
-  const saved = same ? atLevel(mine) : null;
-  const start = { ...base, level: saved ? saved.start.level : currentLevel() };
+  const saved = same ? atLevel(mode, mine) : null;
+  const start = { ...base, level: saved ? saved.start.level : currentLevel(mode) };
   const state = saved ? rebuild(engine, { ...saved, start }) : null;
 
   if (entry) {
@@ -109,7 +125,7 @@ export function openDaily(engine, data, mode, today = localDate()) {
 // skip: an answer the new one mustn't be (a puzzle just skipped).
 export function openPractice(engine, data, mode, { skip = null } = {}) {
   const save = store.get();
-  const saved = atLevel((save.playing[mode.id] || {}).practice);
+  const saved = atLevel(mode, (save.playing[mode.id] || {}).practice);
   const state = rebuild(engine, saved);
   if (state && state.status === 'playing') {
     const game = { start: saved.start, state, done: false, exact: true };
@@ -124,7 +140,7 @@ export function openPractice(engine, data, mode, { skip = null } = {}) {
   if (today) avoid.push(today.answer);
   const base = practice(data, mode, { avoid });
   if (!base) return null;
-  const start = { ...base, level: currentLevel() };
+  const start = { ...base, level: currentLevel(mode) };
   const game = { start, state: engine.newGame(start), done: false, exact: true };
   keep(mode.id, 'practice', game);
   return game;
@@ -181,15 +197,17 @@ export function spendPower(powerId) {
   store.update((s) => store.enter(s, 'use', { hints: { [powerId]: -1 } }));
 }
 
-// For the start screen, in a mode without dailies: the game on the go,
-// without starting one. { guesses, level }: guesses made so far (0 when
-// there's none, or it has no moves yet) and the level it's at, or the one
-// a new game would start at.
-export function practiceStatus(mode) {
+// For the play page's card, in a mode without dailies: the game on the go,
+// without starting one. { guesses, rows, level }: guesses made so far (0
+// when there's none, or it has no moves yet), its rows (an Extra guess adds
+// one) and the level it's at, or the one a new game would start at.
+export function practiceStatus(engine, mode) {
   const saved = (store.get().playing[mode.id] || {}).practice;
-  const guesses = saved && saved.start ? (saved.log || []).filter((step) => 'guess' in step).length : 0;
-  const level = guesses ? saved.start.level : currentLevel();
-  return { guesses, level: LEVEL[level] ? level : currentLevel() };
+  const state = saved && (saved.log || []).length ? rebuild(engine, saved) : null;
+  const going = !!(state && state.status === 'playing' && state.guesses.length);
+  return going
+    ? { guesses: state.guesses.length, rows: state.rows, level: state.level }
+    : { guesses: 0, rows: mode.guesses, level: currentLevel(mode) };
 }
 
 // For the start screen: today's daily in a mode, without starting it.
@@ -203,6 +221,6 @@ export function dailyStatus(data, mode, today = localDate()) {
   const saved = (save.playing[mode.id] || {}).daily;
   const onTheGo = !entry && saved && saved.start && saved.start.puzzle === start.puzzle && !saved.done;
   const guesses = onTheGo ? (saved.log || []).filter((step) => 'guess' in step).length : 0;
-  const level = entry ? entry.level : guesses ? saved.start.level : currentLevel();
-  return { puzzle: start.puzzle, entry, started: !!onTheGo, guesses, level: LEVEL[level] ? level : currentLevel() };
+  const level = entry ? entry.level : guesses ? saved.start.level : currentLevel(mode);
+  return { puzzle: start.puzzle, entry, started: !!onTheGo, guesses, level: LEVEL[level] ? level : currentLevel(mode) };
 }

@@ -552,8 +552,10 @@ body:not([data-page="play"]) .app-footer { display: none; }
   box-shadow: var(--shadow-sm);
 }
 
-/* ── Play page: the play card ──────────────────────────────────────── */
+/* ── Play page: the mode picker ────────────────────────────────────── */
 
+/* A card per mode, stacked, one open at a time (app.js playCard()). A
+   closed card is its head, which opens it; the open card adds its body. */
 .play-cards {
   display: flex;
   flex-direction: column;
@@ -564,16 +566,56 @@ body:not([data-page="play"]) .app-footer { display: none; }
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
-  padding: var(--spacing-lg);
+  padding: 0;
 }
+.play-card.is-open { padding-bottom: var(--spacing-lg); }
 
+.play-head-wrap { display: flex; }
+
+/* The badge and the name in a row (also the About page's intro). */
 .play-top {
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
 }
 
-/* The mode's numeral as a hanko seal, in the skin's action colour. */
+/* The head: the badge, the name and its line, the streak; on a closed
+   card, a button the card's width, with a chevron. */
+.play-head {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-width: 0;
+  padding: var(--spacing-lg);
+  border-radius: calc(var(--radius-xl) - var(--stroke-thin));
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--transition-hover) var(--transition-ease);
+}
+.play-card.is-open .play-head {
+  padding-bottom: 0;
+  cursor: default;
+}
+@media (hover: hover) {
+  .play-card:not(.is-open) .play-head:hover { background: var(--color-interactive-hover); }
+}
+.play-head.is-static { cursor: default; }
+.play-card:not(.is-open) .play-head:active:not(.is-static) { background: var(--color-interactive-active); }
+
+/* Closed, a chevron says it opens; open, there's nothing to tap. */
+.play-head .fold-chevron { margin-inline-end: var(--spacing-xs); }
+.play-card.is-open .play-head .fold-chevron { display: none; }
+
+.play-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: 0 var(--spacing-lg);
+}
+
+/* The mode's badge as a hanko seal, in the skin's action colour. */
 .play-seal {
   flex: 0 0 auto;
   display: inline-flex;
@@ -606,17 +648,11 @@ body:not([data-page="play"]) .app-footer { display: none; }
   line-height: var(--font-lineHeight-snug);
 }
 
-/* Where the daily stands, and on its right, the time to the next one. */
-.play-status {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--spacing-sm);
-}
-
 .play-line {
   min-width: 0;
   color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-regular);
   line-height: var(--font-lineHeight-snug);
 }
 
@@ -625,7 +661,9 @@ body:not([data-page="play"]) .app-footer { display: none; }
   font-weight: var(--font-weight-bold);
 }
 
-/* The Hard and Guided switches, a list under a small title. */
+.play-soon { margin-inline-end: var(--spacing-xs); vertical-align: middle; }
+
+/* The Hard and Guided switches, a list under a hairline. */
 .play-level {
   display: flex;
   flex-direction: column;
@@ -647,38 +685,28 @@ body:not([data-page="play"]) .app-footer { display: none; }
 .play-level .switch-row:last-child { padding-bottom: 0; }
 .play-level .switch-row + .switch-row { border-top: var(--stroke-thin) solid var(--color-border-subtle); }
 
+/* The main button, then New game under it (2026-12-18, from the mockups). */
 .play-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--spacing-sm);
 }
 
-/* Side by side when they fit on one line each, else stacked full width. */
-.play-actions .btn {
-  flex: 1 1 var(--layout-cardMin);
-  white-space: nowrap;
-}
+.play-actions .btn { white-space: nowrap; }
 
-/* The flag that ends the game on the go: square, beside Continue. */
-.play-actions .play-end {
-  flex: 0 0 auto;
-  width: var(--spacing-2xl);
-  padding: 0;
-}
-.play-end svg {
-  width: var(--layout-headIcon);
-  height: var(--layout-headIcon);
+/* "Continue Classic" with the row it's on under it. */
+.play-main { flex-direction: column; gap: 0; }
+.btn-sub {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
 }
 
 .play-countdown {
-  flex: 0 0 auto;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  justify-content: space-between;
   font-size: var(--font-size-xs);
   line-height: var(--font-lineHeight-snug);
   color: var(--color-text-secondary);
-  text-align: end;
 }
 
 /* ── Play page: folds (How to play, the install tip) ──────────────── */

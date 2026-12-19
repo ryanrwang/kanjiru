@@ -64,14 +64,17 @@ export default {
   // プレイカード：ゲーム（デイリーのあるモードでは今日のデイリー）、むずかしい・ガイドのスイッチ、遊ぶ
   play: {
     gaveUp: 'あきらめました。答えは「{answer}」でした。',
+    modes: 'モード',
     soon: '近日公開',
+    soonTag: '近日公開',
     loading: '読み込み中…',
     loadFailed: 'ゲームを読み込めませんでした。通信状況を確認して、再読み込みしてください。',
     practiceOnly: 'デイリーはまだありません。もっと遊んでポイントを貯めよう。',
     daily: 'デイリー #{n}',
     ready: '今日のことばをパーツから当てよう。チャンスは{rows}回。',
-    readyAny: 'ことばをパーツから当てよう。チャンスは{rows}回。',
     going: '回答 {n}/{rows}・{level}',
+    row: '{n}回目（{rows}回中）',
+    rowLevel: '{n}回目（{rows}回中）・{level}',
     won: '{n}回でクリア ✓・{level}',
     lost: '今日はクリアならず・{level}',
     level: 'レベル',
@@ -86,6 +89,9 @@ export default {
     },
     start: 'プレイ',
     continue: '続ける',
+    startMode: '{mode}をプレイ',
+    continueMode: '{mode}を続ける',
+    newGame: '新しいゲーム',
     result: '結果を見る',
     more: 'もう一度遊ぶ',
     nextDaily: '次のデイリーまで'
@@ -579,11 +585,12 @@ export default {
   },
 
   mode: {
-    main: { name: '漢じる' },
-    k1: { name: '漢字一字' },
-    k2: { name: '二字熟語' },
-    k3: { name: '三字熟語' },
-    k4: { name: '四字熟語' }
+    main: { name: '漢じる クラシック', short: 'クラシック', desc: 'ことばをパーツから当てよう。チャンスは{rows}回。' },
+    idiom: { name: '漢じる 四字熟語', short: '四字熟語', desc: '四字熟語を、漢字ごとに当てよう。' },
+    k1: { name: '漢字一字', short: '漢字一字', desc: '' },
+    k2: { name: '二字熟語', short: '二字熟語', desc: '' },
+    k3: { name: '三字熟語', short: '三字熟語', desc: '' },
+    k4: { name: '四字熟語', short: '四字熟語', desc: '' }
   },
 
   level: {

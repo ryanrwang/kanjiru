@@ -1,7 +1,8 @@
 /*
- * How the game plays. Everyone plays the same daily; Settings has two
- * switches, Hard and Guided, and each mix of them is a level here
- * (settingsLevel() picks it; save.settings.level keeps the id). A game
+ * How the game plays. Each mode's card on the play page has the switches
+ * its mode allows (js/config/modes.js switches), Hard and Guided, and each
+ * mix of them is a level here (settingsLevel() picks it; save.settings.levels
+ * keeps each mode's id, js/play/session.js currentLevel()). A game
  * keeps the level it started with, and its history entry records it.
  *
  * The game (docs/DESIGN.md, "The puzzle"): one cell per part of the answer,
