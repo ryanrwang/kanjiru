@@ -351,10 +351,15 @@ Data only (`tools/`, `data/`). The full JMdict (pinned, like the others) for 四
 ### 10.4 四字熟語: the idiom mode
 
 1. **A guess is four whole kanji,** each green, yellow or grey, from a keyboard of kanji (the answer's four and decoys). It brings back `guess: 'kanji'` from the retired Easy level.
-2. **Proposed:** a small mark on a guessed kanji that shares a part with the answer's kanji in that cell.
-3. Which switches and hints the mode has, its rows and its points: propose to the user at the start.
+2. **The part mark:** a small mark on a grey or yellow kanji that shares a part with the answer's kanji in that cell, so parts still matter.
+3. **Agreed with the user on 2026-12-19:** 6 rows, ×1 points. A guess is any four keys (not checked against a list of idioms: with about 24 keys, almost no real idiom but the answer could be typed). The keyboard is about 24 kanji, a little bigger than Classic's keys: the answer's kanji and decoys, most sharing a part with an answer kanji, the rest from other idioms. 々 is a key and fills its own cell. Hard (×1.5) is Wordle's hard mode: greens stay, yellows must be used again (Classic Hard's real-kanji rule means nothing when every key is a kanji). All 8 hints, each checked to work on whole kanji. The bonus hint as in Classic (a win in 3 guesses or fewer). No repeat of a recent answer. The result card shows the idiom, its reading and its meaning in both languages.
+3a. **Data:** the idiom list in its own file, loaded only when Idioms is opened, so other players don't download about 70 KB they never use (if that turns out much harder than shipping it in `answers.json`, say why).
 4. Set `ship: True` on the `idiom` list in `tools/compile_game.py` `LISTS` and compile, so `answers.json` carries it (left out until then, 2026-12-18).
 5. Idioms' four achievements and All-rounder are in `js/config/achievements.js` already (2026-12-19); they list and can be earned once the mode is `playable`. Check their wording against the mode as built.
+
+### 10.4b Idioms Hard with parts (later)
+
+**The user asked to keep this for later (2026-12-19).** A version of Idioms where each kanji is built from parts on a parts keyboard, like Classic, instead of tapped whole: scoring stays per kanji, with the part mark. Classic Hard already assembles typed parts into real kanji (`realKanji`), so the engine has the main piece. The cost: idioms have 4 to 19 parts (about 9), so a guess is about 10 taps, and the keyboard needs more parts. Propose to the user whether it becomes a third switch (Parts) or replaces Idioms' Hard, once they've played the whole-kanji mode.
 
 ### 10.3a Mascot art (any time, in parallel)
 
