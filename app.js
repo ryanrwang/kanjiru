@@ -484,7 +484,9 @@ function levelSwitches(mode) {
 // the answer.
 async function endFromCard(mode) {
   // A new puzzle comes from the mode's list (Idioms': its own file).
-  if (!(await listReady(mode)) || page().name !== 'play') return;
+  const listed = await listReady(mode);
+  if (page().name !== 'play') return;
+  if (!listed) { toast({ icon: '⚠️', title: t('play.loadFailed') }); return; }
   const on = openPractice(game.engine, game.data, mode);
   if (!on || on.state.status !== 'playing') return;
   const pick = await askEnd(on.state);
@@ -1032,7 +1034,10 @@ function renderAll() {
   // A page move waits for the game to be drawn, when its data is in.
   if (p.name === 'game') {
     const drawn = renderGame(p);
-    if (game.data || game.error) return drawn;
+    // Not while a list of its own is still downloading (Idioms'): the
+    // page slides at once and its game draws when the list is in.
+    const waiting = game.data && p.mode && listPending(game.data, p.mode.answers || String(p.mode.length));
+    if ((game.data && !waiting) || game.error) return drawn;
   } else if (p.name === 'points') {
     view = openPoints(app, {
       onLook: () => { save = store.get(); applyLook(); renderHeader(); },

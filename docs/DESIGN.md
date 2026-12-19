@@ -390,6 +390,7 @@ A friend had saved over 2,000 points with nothing left to buy: every look togeth
     - **A guess isn't checked against the keys,** so a game on the go still replays if the list or the keys change in an update.
     - **The list is fetched** when Idioms' card opens (and on its route, and for history that has Idioms games), so Play is ready at once. If it fails, the game screen says so and Classic and Reverse play as before.
     - **How to play** stays Classic's (parts); the Idioms card's line is the only teaching for now.
+    - **Left as they are (outside review, 2026-12-19):** the decoys come from the idioms list, so a recompile that changes it changes the keys of an Idioms game on the go (it still replays, as guesses aren't checked against the keys; seed the decoys from something steadier if that matters). And when Idioms' list arrives while the play page is open, the history list redraws, so a keyboard player's focus inside it goes back to the page.
 
 ## Saving and devices
 

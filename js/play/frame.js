@@ -77,7 +77,8 @@ export function knownKanji(answer, data, { found = () => false, solved = () => f
       solved: !!solved(slot),
       parts: k.parts,
       found: (i) => !!found(slot, i),
-      shape: !!shape,
+      // 々 has no parts, so no shape to draw (Layout leaves its frame be).
+      shape: !!shape && k.parts.length > 0,
       strokes: strokes ? k.strokes : null
     };
   });

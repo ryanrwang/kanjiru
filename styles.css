@@ -1893,6 +1893,24 @@ a.btn { text-decoration: none; }
   background: currentColor;
   pointer-events: none;
 }
+/* A new row's dot waits for its tile's reveal to end, so it never shows
+   (a green tile has none) before the tile's colour does. */
+.board-row.is-new .tile-part {
+  animation: part-dot-in var(--transition-hover) var(--transition-ease) both;
+  animation-delay: calc(var(--reveal-wait, 0s) + var(--i, 0) * var(--reveal-stagger) + var(--reveal-time));
+}
+@keyframes part-dot-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+/* On tiles of 32 px or less (history, a small board), a smaller dot
+   tucked into the corner, so it stays clear of the kanji. */
+:is(.history-board, .board[data-cell="xs"], .board[data-cell="sm"]) .tile-part {
+  top: var(--stroke-thick);
+  right: var(--stroke-thick);
+  width: var(--spacing-xs);
+  height: var(--spacing-xs);
+}
 /* Used: each arrow slides out from the middle toward its edge and nudges. */
 .tile-way.is-pointed {
   animation: way-point var(--transition-reveal) var(--transition-bounce) var(--at, 0ms) both;
@@ -5723,6 +5741,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   .rw-back-logo:hover { animation: none; }
   .row-made { transition-delay: 0s; }
   .board-row.is-new .tile,
+  .board-row.is-new .tile-part,
   .board-row.is-new .tile::before,
   .board-row.is-new .tile::after,
   .look-preview.is-new .tile,

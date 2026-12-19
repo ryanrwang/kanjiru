@@ -786,8 +786,8 @@ export function openGame(root, ctx) {
 
   function renderBoard() {
     const s = state();
-    // Idioms' cells lay out like parts' (styles.css .board.is-parts), a
-    // little bigger (.is-kanji).
+    // Idioms' cells lay out like parts' (styles.css .board.is-parts);
+    // .is-kanji marks the board for its own rules (the part dot).
     board.classList.toggle('is-parts', cellMode());
     board.classList.toggle('is-kanji', kanjiMode());
     board.classList.toggle('is-flat', cellMode() && !grouped());
@@ -925,7 +925,8 @@ export function openGame(root, ctx) {
       .map((c) => boardNext.querySelector(`[data-index="${c.cell}"]`));
     playOnBoard({
       effect, result, cells,
-      keyOf: (id) => choices.querySelector(`[data-key="${CSS.escape(id)}"]`),
+      // Idioms' keys are whole kanji: a part shown never flashes one.
+      keyOf: (id) => (kanjiMode() ? null : choices.querySelector(`[data-key="${CSS.escape(id)}"]`)),
       palette: choices.querySelector('.palette'),
       addedRow: boardNext.lastElementChild,
       arrows: [...boardDone.querySelectorAll('.tile-way')]
