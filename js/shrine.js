@@ -1,6 +1,6 @@
 /*
- * The shrine (#shrine, opened from the omikuji card on the Points page; the
- * header shows 漢 › Omikuji, and Close, which goes back): draw a fortune for
+ * The shrine (#shrine, opened from the header's ⛩️; the header shows
+ * 漢 › Omikuji, and Close, which goes back): draw a fortune for
  * points (step 10.1, docs/DESIGN.md "Shop, modes and album").
  *
  * The omikuji box sits on top. Draw asks first, like a look (it costs
@@ -59,19 +59,19 @@ const BOX = `<svg class="omikuji-art" viewBox="0 0 96 176" aria-hidden="true" fo
 <linearGradient id="omk-band" x1="0" y1="0" x2="0" y2="1">${stop(0, 'bandLight')}${stop(0.5, 'band')}${stop(1, 'bandDeep')}</linearGradient>
 <linearGradient id="omk-band-side" x1="0" y1="0" x2="0" y2="1">${stop(0, 'band')}${stop(1, 'bandDeep')}</linearGradient>
 </defs>
-<ellipse cx="48" cy="170" rx="44" ry="5" style="fill:${c('hole')};opacity:.3"/>
+<ellipse cx="48" cy="170" rx="44" ry="5" style="fill:${c('hole')};opacity:var(--opacity-faint)"/>
 <polygon points="6,56 24,64 24,168 6,160" fill="url(#omk-left)"/>
 <polygon points="24,64 72,64 72,168 24,168" fill="url(#omk-front)"/>
 <polygon points="72,64 90,56 90,160 72,168" fill="url(#omk-right)"/>
-<g style="stroke:${c('boxLine')};opacity:.3" fill="none" stroke-width="1" stroke-linecap="round">
+<g style="stroke:${c('boxLine')};opacity:var(--opacity-faint)" fill="none" stroke-width="1" stroke-linecap="round">
 <path d="M31 68c-1 30 1 60 0 96M38 70c1 26-1 58 1 94M58 68c-1 34 1 64-1 96M65 70c1 30 0 60 1 94"/>
 <path d="M14 62c-1 30 1 64 0 94M82 62c1 30-1 64 0 94"/>
 </g>
 ${band(76)}${band(152)}
 <g style="stroke:${c('boxLine')}" fill="none" stroke-width="1" stroke-linejoin="round">
-<path d="M24 64v104M72 64v104" style="opacity:.6"/>
-<polygon points="6,56 24,64 24,168 6,160" style="opacity:.5"/>
-<polygon points="72,64 90,56 90,160 72,168" style="opacity:.5"/>
+<path d="M24 64v104M72 64v104" style="opacity:var(--opacity-soft)"/>
+<polygon points="6,56 24,64 24,168 6,160" style="opacity:var(--opacity-disabled)"/>
+<polygon points="72,64 90,56 90,160 72,168" style="opacity:var(--opacity-disabled)"/>
 </g>
 <polygon points="6,56 24,48 72,48 90,56 72,64 24,64" fill="url(#omk-top)" style="stroke:${c('boxLine')}" stroke-width="1.5" stroke-linejoin="round"/>
 <ellipse cx="48" cy="56" rx="10" ry="3.5" style="fill:${c('hole')};stroke:${c('boxDeep')}" stroke-width="1"/>
@@ -131,12 +131,17 @@ export function openShrine(root, ctx) {
   const page = el('section', { class: 'page shrine-page', 'aria-labelledby': 'shrine-title' });
   // shown: the entry whose slip shows; busy: a draw is playing.
   const ui = { shown: null, busy: false, fresh: false };
+  // hold: the save as it was before a draw, drawn until the slip shows,
+  // so the points, the counts and the last fortunes don't give the
+  // fortune away while the box shakes.
+  ui.hold = null;
   const timers = [];
-  const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+  let gone = false;   // the page was left: nothing more is drawn or timed
+  const later = (fn, ms) => { if (!gone) timers.push(setTimeout(fn, ms)); };
   const live = el('p', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite' });
 
   function render() {
-    const save = store.get();
+    const save = ui.hold || store.get();
     page.replaceChildren(...[hero(save), stage(save), slip(), odds(), recent(save), live].filter(Boolean));
   }
 
@@ -224,31 +229,37 @@ export function openShrine(root, ctx) {
 
   // The draw: written to the save at once (the ledger), then shown. The
   // box shakes, the stick rises, the slip unfolds; each waits for the move
-  // before it (motion(), 0 under reduced motion).
+  // before it (motion(), 0 under reduced motion). The page and the header
+  // show the save from before (ui.hold) until the slip does: the points'
+  // change would tell the fortune.
   function play() {
+    const before = structuredClone(store.get());
     const result = drawOmikuji();
     if (!result) return;
     const entry = { ...result.entry };
-    ctx.onWallet();
     const shake = motion('shake');
     const rise = motion('stick');
     const unfold = motion('unfold');
     ui.busy = true;
     ui.shown = null;
+    ui.hold = before;
     render();
-    const wallet = page.querySelector('.wallet-number');
-    if (wallet) bump(wallet, result.pts);
     const node = page.querySelector('.omikuji');
     // Draw again, scrolled down to the last slip: the box comes back into
     // view first, so the shake is seen (the user asked, 2026-12-18).
     inView(page.querySelector('.shrine-card')).then(() => {
+      if (gone) return;
       // One of the shakes, at random (js/config/omikuji.js shakes).
       const way = OMIKUJI.shakes[Math.floor(Math.random() * OMIKUJI.shakes.length)];
       if (shake) node.classList.add('is-shaking', `is-${way}`);
       later(() => {
         ui.shown = entry;
         ui.fresh = !!(rise || unfold);
+        ui.hold = null;
         render();
+        ctx.onWallet();
+        const wallet = page.querySelector('.wallet-number');
+        if (wallet) bump(wallet, result.pts);
         // Once the stick is out of the box, a smooth scroll centres the slip
         // in the room under the header; a slip taller than that room starts
         // just under the header instead (the user asked, 2026-12-18).
@@ -261,6 +272,10 @@ export function openShrine(root, ctx) {
           page.querySelectorAll('.is-new').forEach((n) => n.classList.remove('is-new'));
           const again = page.querySelector('.shrine-draw');
           if (again) again.disabled = !!omikujiOffer().why;
+          // The redraws took the focus from Draw (the ask gave it back
+          // there); it goes back, for the keyboard.
+          const lost = !document.activeElement || document.activeElement === document.body;
+          if (again && !again.disabled && lost) again.focus({ preventScroll: true });
           live.textContent = t('omikuji.announce', {
             stick: stickText(entry.draw.stick),
             tier: `${tierName(entry.what)} ${tierReading(entry.what)}`,
@@ -293,7 +308,7 @@ export function openShrine(root, ctx) {
   // A paper omikuji: 御神籤 at the top with the stick's number, the
   // fortune in its red box, what it says, then each prize in a box of its
   // own, like the slip's sections (願望, 待人 …): a kanji heading, its
-  // icon, what it is. A look won can be put on from its box.
+  // icon, what it is; under them, View in Points when a look was won.
   function slip() {
     const entry = ui.shown;
     if (!entry) return null;
@@ -400,6 +415,6 @@ export function openShrine(root, ctx) {
   render();
   return {
     refresh: () => { if (!ui.busy) render(); },
-    destroy() { timers.forEach(clearTimeout); }
+    destroy() { gone = true; timers.forEach(clearTimeout); }
   };
 }

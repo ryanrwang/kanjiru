@@ -225,6 +225,7 @@ export function validate() {
   if (!(Number.isInteger(OMIKUJI.sticks) && OMIKUJI.sticks >= 1)) say('omikuji.sticks needs a whole number from 1');
   if (!(OMIKUJI.fullHint >= 0)) say('omikuji.fullHint needs a number from 0');
   if (!Array.isArray(OMIKUJI.shakes) || !OMIKUJI.shakes.length) say('omikuji.shakes needs at least one shake');
+  if (typeof OMIKUJI.card !== 'boolean') say('omikuji.card needs true or false');
   OMIKUJI.tiers.forEach((tier) => {
     const prize = tier.prize || {};
     if (!(tier.odds > 0)) say(`omikuji tier "${tier.id}" needs odds above 0`);

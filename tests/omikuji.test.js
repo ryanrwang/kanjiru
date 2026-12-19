@@ -270,6 +270,17 @@ test('a save from before tried counts what it owns and wears as tried; a merge j
   assert.ok(merged.tried[other.slot].includes(other.id));
 });
 
+test('a save from before counts a look an achievement unlocked as tried, so it never shows New', () => {
+  const slot = Object.keys(SKINS).find((k) => SKINS[k].some((x) => x.unlock.type === 'achievement'));
+  const item = SKINS[slot].find((x) => x.unlock.type === 'achievement');
+  const old = fresh();
+  delete old.tried;
+  old.achievements[item.unlock.id] = '2026-12-01';
+  const read = readSave(JSON.stringify(old));
+  assert.ok(read.tried[slot].includes(item.id));
+  assert.equal(isNew(slot, item, read), false);
+});
+
 test('debug: Clear looks and hints empties both, keeps points and free looks', async () => {
   const store = await import('../js/store.js');
   store.update((s) => {

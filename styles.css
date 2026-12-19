@@ -4263,7 +4263,7 @@ button.clue-chip {
 }
 
 /* A look owned but never put on (js/shop.js isNew): New on its corner, in
-   the brand colour, until it's tried. */
+   the notice colour, until it's tried. */
 .swatch-new {
   position: absolute;
   top: 0;
@@ -4282,19 +4282,25 @@ button.clue-chip {
 /* The look the Points page opened on (the shrine's View in Points): the
    rest of the page, header too, dims round it over transition.spotlightIn
    (easing out), stays dimmed for transition.spotlight, then comes back over
-   as long again, evenly: 1 s, 2 s, 2 s, so 20%, 60%, 100%. A shadow as big as
+   as long again, evenly. Two animations, the second waiting for the first
+   and the hold, so each follows its token. A shadow as big as
    the screen does the dimming, so nothing else needs touching; the card
    rises over the header (z-index 10) while it plays. */
 .swatch.is-spotlight {
   z-index: 11;
   outline: var(--stroke-thick) solid var(--color-border-focus);
-  animation: swatch-spotlight calc(var(--transition-spotlightIn) + var(--transition-spotlight) * 2) var(--transition-linear) both;
+  animation:
+    swatch-dim-in var(--transition-spotlightIn) var(--transition-ease) both,
+    swatch-dim-out var(--transition-spotlight) var(--transition-linear)
+      calc(var(--transition-spotlightIn) + var(--transition-spotlight)) both;
 }
-@keyframes swatch-spotlight {
-  0%   { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; animation-timing-function: var(--transition-ease); }
-  20%  { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
-  60%  { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
-  100% { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
+@keyframes swatch-dim-in {
+  from { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
+  to   { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
+}
+@keyframes swatch-dim-out {
+  from { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
+  to   { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
 }
 
 /* The header's points with a New look waiting: a dot on their corner, in
@@ -5318,7 +5324,6 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   text-align: center;
 }
 .slip.is-new {
-  transform-origin: 50% 0;
   animation: slip-unfold var(--transition-unfold) var(--transition-ease) var(--transition-stick) both;
 }
 @keyframes slip-unfold {
@@ -5549,7 +5554,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   .omikuji.is-shaking,
   .omikuji.is-new .omikuji-stick,
   .slip.is-new { animation: none; }
-  .swatch.is-spotlight { outline: var(--stroke-thick) solid var(--color-border-focus); }
+  .swatch.is-spotlight { z-index: auto; outline: var(--stroke-thick) solid var(--color-border-focus); }
   html[data-keys] .picker.is-keyboard :is(.palette-tile, .palette .btn):active:not(:disabled) { transform: none; }
 }
 

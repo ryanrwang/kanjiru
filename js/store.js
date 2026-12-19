@@ -53,7 +53,7 @@
  * the old shape into the new one. Adding a key needs no migration, because
  * missing keys are filled in from fresh() on every load.
  */
-import { DEFAULT_LOOK } from './config/skins.js';
+import { DEFAULT_LOOK, SKINS } from './config/skins.js';
 import { ECONOMY } from './config/economy.js';
 import { DEFAULT_LEVEL } from './config/levels.js';
 import { POWERS } from './config/powers.js';
@@ -131,11 +131,17 @@ function migrate(save) {
   }
   save.v = VERSION;
   // Looks tried on came later (2026-12-18), without a version: a save
-  // from before counts what it owns and wears as tried.
+  // from before counts what it owns (bought, or earned by an achievement)
+  // and wears as tried, so nothing old shows New.
   if (!isObject(save.tried)) {
     save.tried = {};
     const owned = isObject(save.unlocked) ? save.unlocked : {};
     Object.entries(owned).forEach(([slot, ids]) => { if (Array.isArray(ids)) save.tried[slot] = [...ids]; });
+    const earned = isObject(save.achievements) ? save.achievements : {};
+    Object.entries(SKINS).forEach(([slot, items]) => items.forEach((item) => {
+      const u = item.unlock || {};
+      if (u.type === 'achievement' && earned[u.id]) save.tried[slot] = [...new Set([...(save.tried[slot] || []), item.id])];
+    }));
     const worn = isObject(save.settings) ? save.settings : {};
     Object.keys(DEFAULT_LOOK).forEach((slot) => {
       if (typeof worn[slot] === 'string') save.tried[slot] = [...new Set([...(save.tried[slot] || []), worn[slot]])];

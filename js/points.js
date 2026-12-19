@@ -564,7 +564,20 @@ export function openPoints(root, ctx) {
           const card = find();
           if (!card) return;
           card.classList.add('is-spotlight');
-          card.addEventListener('animationend', () => card.classList.remove('is-spotlight'), { once: true });
+          // Its own fade's end only: a tile reveal or effect example in the
+          // card ends its animations sooner, and their ends bubble up here.
+          const done = (event) => {
+            if (event && event.animationName !== 'swatch-dim-out') return;
+            card.classList.remove('is-spotlight');
+            card.removeEventListener('animationend', done);
+          };
+          card.addEventListener('animationend', done);
+          // Under reduced motion nothing plays, so the ring goes after the
+          // same time.
+          if (!motion('spotlight')) {
+            const tr = window.TOKENS.active().transition;
+            spotTimer = setTimeout(done, parseFloat(tr.spotlightIn) + parseFloat(tr.spotlight) * 2);
+          }
         });
       }, motion('page'));
     },

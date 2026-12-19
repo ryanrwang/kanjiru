@@ -21,7 +21,7 @@
  *   #points           the Points page (js/points.js): the wallet, looks,
  *                     hints and achievements, and buying
  *   #shrine           the shrine (js/shrine.js): draw an omikuji fortune;
- *                     opened from the Points page
+ *                     opened from the header's ⛩️
  *   #settings         Settings (js/settings.js): language, light or dark,
  *                     moving devices, starting over, debug
  *   #about            the About page (js/about.js): the game, your progress

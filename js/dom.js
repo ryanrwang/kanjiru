@@ -80,7 +80,6 @@ export function segmented({ id, label, options, value, onPick, disabled = false 
 
 export const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-// A transition token's time in ms, 0 under reduced motion.
 // Scrolls so a block sits in the middle of the room under the sticky
 // header (a block taller than that starts just under it), smoothly when
 // asked and motion allows. Resolves once it's there: the scroll's end, or
@@ -116,6 +115,7 @@ export function scrollToCentre(block, { smooth = true } = {}) {
   });
 }
 
+// A transition token's time in ms, 0 under reduced motion.
 export function motion(key) {
   if (reducedMotion()) return 0;
   return parseFloat(window.TOKENS.active().transition[key]) || 0;
