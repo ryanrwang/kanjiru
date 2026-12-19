@@ -11,6 +11,19 @@ The game builds the mascot from layers, so each piece is its own picture:
 3. **Hats, outfits and held items**, each on its own.
 4. **The kanji** is not drawn. The game writes it in gold on the belly, so the belly must stay empty.
 
+## The quick way: one prompt, one sheet
+
+Everything on one sheet, in a fixed grid, so Claude can cut it up. One picture keeps the look the same throughout. The cost: each piece is small (fine in the game, too small to trace), and the tool may leave pieces out. If it does, make those with the separate prompts below. Save the result as `review/mascot-art/sheet-all.png`.
+
+> A sprite sheet for a cute original mascot of a Japanese kanji word-puzzle game: a round red daruma doll come to life. Chubby egg shape, glossy lacquer red with a soft highlight on the upper left, a white oval face patch near the top rimmed with a thin gold line, big glossy black bean-shaped eyes with white highlights, pink blush, a small open smile, short stubby rounded red arms and legs with slightly darker feet. Thick clean dark outlines, flat colours with simple cel shading, kawaii sticker style, readable at very small sizes. The belly is always smooth plain red and completely empty. Not based on any existing character or brand.
+>
+> Portrait, 1024 × 1536, plain white background, every piece the same scale and separate, with space around each, and no text, labels or letters anywhere. Lay it out in five rows:
+> 1. Four full characters: arms at its sides; waving with the right arm raised; cheering with both arms up; and one with its white face patch completely blank (no face).
+> 2. Five faces only (eyes, mouth, blush on the white oval patch): happy; joy with eyes closed in upturned arcs and a big smile; surprised with round eyes and a small round mouth; sad, looking down, with a small tear; and a wish face with only the left eye painted and the right eye an empty white circle.
+> 3. Five hats only: kagami mochi (two stacked white rice cakes with a small orange and leaf on top); a conical straw kasa; a folded paper samurai helmet; a dark blue knitted beanie with a white pompom; a small green two-leaf sprout.
+> 4. Four outfits only: traditional daruma gold decorations (curly gold eyebrows and gold beard curls); a red-and-white striped scarf; a dark indigo obi sash with a bow; a short lilac cape with a scalloped hem.
+> 5. Six small held items only, upright: a lucky mallet with a gold barrel head and red ends; a small pentagon wooden ema wish plaque with a red cord; three-colour dango on a skewer; a round paper uchiwa fan; a calligraphy brush; a triangular onigiri with nori.
+
 ## Before you start
 
 - Use **one chat** for everything, so it keeps the same look.
