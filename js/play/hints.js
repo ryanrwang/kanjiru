@@ -139,7 +139,15 @@ export function whyNot(engine, state, power, held) {
 // Points page: its icon, name, how many you hold and a button on the first
 // line, what it does under them, then a line (why not, or what happened).
 //   free  debug mode: every hint free, so "Free" in place of how many
-export function hintRow({ power, held, free = false, off = false, action = null, line = null, key = power.id }) {
+// What a hint does: in Idioms (kanji keys), a hint marked kanjiDesc in
+// js/config/powers.js has its own words (power.<id>.descKanji).
+export function hintDesc(power, kanji = false) {
+  return kanji && power.kanjiDesc
+    ? t(`power.${power.id}.descKanji`, { count: power.params.kanjiCount })
+    : t(`power.${power.id}.desc`);
+}
+
+export function hintRow({ power, held, free = false, off = false, action = null, line = null, key = power.id, kanji = false }) {
   const heldText = free ? t('game.powers.freeLabel') : t('game.powers.held', { n: held });
   return el('li', { class: `hint-row${off ? ' is-off' : ''}`, 'data-key': key },
     el('span', { class: 'hint-icon' }, hintIcon(power)),
@@ -148,7 +156,7 @@ export function hintRow({ power, held, free = false, off = false, action = null,
       class: `hint-held${held || free ? ' is-held' : ''}`, title: heldText, 'aria-label': heldText
     }, free ? t('game.powers.free') : t('game.powers.count', { n: held })),
     action,
-    el('p', { class: 'hint-desc' }, t(`power.${power.id}.desc`)),
+    el('p', { class: 'hint-desc' }, hintDesc(power, kanji)),
     line);
 }
 
@@ -183,7 +191,7 @@ export function priceButton({ power, disabled = false, onclick, id = null }) {
 let sheet = null;
 let view = null;   // { name: 'list' | 'use' | 'buy', id, focus }
 
-export function openHints({ powers, read, ask, onBuy, onUse }) {
+export function openHints({ powers, read, ask, onBuy, onUse, kanji = false }) {
   if (!sheet) {
     sheet = el('dialog', { class: 'sheet hints-sheet', 'aria-labelledby': 'hints-title' });
     dismissable(sheet, { esc: false });
@@ -238,7 +246,7 @@ export function openHints({ powers, read, ask, onBuy, onUse }) {
     else if (selling && offer.why) {
       line = el('p', { class: 'hint-why' }, offer.why === 'short' ? t('shop.short', { n: offer.need }) : t('shop.full', { hold: p.hold }));
     } else if (why && !selling) line = el('p', { class: 'hint-why', id: `why-${p.id}` }, why);
-    return hintRow({ power: p, held, free, off, action, line });
+    return hintRow({ power: p, held, free, off, action, line, kanji });
   }
 
   function listView() {
@@ -254,7 +262,7 @@ export function openHints({ powers, read, ask, onBuy, onUse }) {
       el('div', { class: 'hint-confirm' },
         el('span', { class: 'hint-confirm-icon' }, hintIcon(p, { size: 'lg' })),
         el('h3', { class: 'hint-confirm-title' }, t('game.powers.confirmUse', { name: name(p) })),
-        el('p', { class: 'hint-desc' }, t(`power.${p.id}.desc`)),
+        el('p', { class: 'hint-desc' }, hintDesc(p, kanji)),
         el('p', { class: 'sheet-note' }, free ? t('game.powers.freeNote') : t('game.powers.left', { n: held, left: held - 1 }))),
       el('div', { class: 'btn-row' },
         el('button', {

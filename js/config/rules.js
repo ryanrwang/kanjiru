@@ -38,6 +38,30 @@ export const RULES = {
   // goes inside. Never in a whole kanji (国 stays 国). js/play/glyph.js.
   dotInside: ['囗'],
 
+  // The keyboard of a whole-kanji game (Kanjiru Idioms, step 10.4; a level
+  // with kanjiKeys): the mode's `palette` keys in all (modes.js), the
+  // answer's kanji and decoys (js/engine/palette.js buildKeys()).
+  kanjiKeys: {
+    // The repeat mark: a key of its own, always there (so it gives nothing
+    // away), and a cell of its own (正々堂々). Not a kanji in the data, so
+    // its stroke count is here (Stroke count shows it).
+    repeat: { char: '々', strokes: 3 },
+    // The share of decoys that share a part with an answer kanji (the rest
+    // are kanji of other idioms), so parts still matter.
+    shared: 0.65,
+    // Decoys sharing a part are familiar kanji: with a JLPT level, or at
+    // least this common (KANJIDIC frequency rank).
+    maxFreq: 2500
+  },
+
+  // The part mark on a whole-kanji guess (Idioms): a grey or yellow kanji
+  // that shares a part with the answer's kanji in its cell shows a dot.
+  // These parts don't count: single strokes are in too many kanji to say
+  // anything. Off for now (show: false, the user asked, 2026-12-19: the
+  // dot meant nothing to them unexplained); the decoy keys still use
+  // ignore to find kanji that share a part (kanjiKeys.shared).
+  partMark: { show: false, ignore: ['一', '丨', '丶', '丿', '乙', '亅'] },
+
   // A guess must be built only from the palette's parts.
   guessFromPalette: true,
 

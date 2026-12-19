@@ -19,7 +19,7 @@
  *   - Achievements count only games played after their last reset
  *     (save.resets.achievements, Settings): stats(history, { since }).
  */
-import { ACHIEVEMENTS, ECONOMY, LEVELS, MODE } from '../registry.js';
+import { ACHIEVEMENTS, ECONOMY, LEVELS, MODE, RULES } from '../registry.js';
 import { isDailyKey, keyTime, localDate } from './daily.js';
 
 const guessCount = (g) => (Array.isArray(g.guesses) ? g.guesses.length : Number(g.guesses) || 0);
@@ -114,8 +114,10 @@ function fullSets(wins, dailyModes) {
 function counts(all, levels) {
   const wins = all.filter((g) => g.won);
   const streak = winRuns(all);
+  // Kanji collected: the repeat mark (々, an idiom's) isn't a kanji.
+  const repeat = RULES.kanjiKeys && RULES.kanjiKeys.repeat ? RULES.kanjiKeys.repeat.char : null;
   const collected = new Set();
-  wins.forEach((g) => [...answerOf(g)].forEach((ch) => collected.add(ch)));
+  wins.forEach((g) => [...answerOf(g)].forEach((ch) => { if (ch !== repeat) collected.add(ch); }));
   return {
     played: all.length,
     wins: wins.length,

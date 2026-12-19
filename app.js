@@ -47,9 +47,9 @@ import { tipDue, platform, canPrompt, promptInstall, onInstallChange, installSte
 import { toast, bump } from './js/toast.js';
 import { coin } from './js/coin.js';
 import { ask } from './js/confirm.js';
-import { loadData } from './js/engine/data.js';
+import { loadData, loadList, listCount, listPending } from './js/engine/data.js';
 import { createEngine } from './js/engine/game.js';
-import { answersFor, localDate, msToNextDaily } from './js/engine/daily.js';
+import { localDate, msToNextDaily } from './js/engine/daily.js';
 import { glyphMaker } from './js/play/glyph.js';
 import { openGame, askEnd, forgetEnded } from './js/play/screen.js';
 import { dailyStatus, practiceStatus, currentLevel, setLevel, openPractice, skipPractice, finish } from './js/play/session.js';
@@ -427,8 +427,20 @@ const ready = loadData().then((data) => {
   game.error = true;
 });
 
-// A mode can be played once the game screen supports it and it has answers.
-const playable = (mode) => !!(mode.playable && game.data && answersFor(game.data, mode).length);
+// A mode can be played once the game screen supports it and it has answers
+// (Idioms': counted in answers.json before its own file loads).
+const playable = (mode) => !!(mode.playable && game.data && listCount(game.data, mode.answers || String(mode.length)));
+
+// A mode whose list is in a file of its own (Idioms, data/game/idioms.json)
+// loads it when its card opens or its game does, once (js/engine/data.js).
+// Resolves true once the list is in, false if it couldn't load.
+function listReady(mode) {
+  if (!game.data) return Promise.resolve(false);
+  return loadList(game.data, mode.answers || String(mode.length)).then(() => true, (e) => {
+    console.error(`[kanjiru] the ${mode.id} list didn’t load`, e);
+    return false;
+  });
+}
 
 // ── The play page ────────────────────────────────────────────────────
 
@@ -450,15 +462,16 @@ function levelSwitches(mode) {
   const set = (key, on) => {
     const hard = key === 'hard' ? on : level.hard;
     const guided = key === 'guided' ? on : level.guided;
-    setLevel(mode, settingsLevel(hard, guided));
+    setLevel(mode, settingsLevel(hard, guided, mode.guess));
     renderCards(`level-${mode.id}-${key}`);
   };
   return el('div', { class: 'play-level', role: 'group', 'aria-label': t('play.level') },
     mode.switches.map((key) => switchRow({
       id: `level-${mode.id}-${key}`,
       name: t(`play.${key}.name`),
-      tag: t('play.mult', { mult: LEVEL[settingsLevel(key === 'hard', key === 'guided')].points }),
-      note: t(`play.${key}.body`),
+      tag: t('play.mult', { mult: LEVEL[settingsLevel(key === 'hard', key === 'guided', mode.guess)].points }),
+      // Idioms' Hard is about whole kanji (levels.js guess).
+      note: t(mode.guess === 'kanji' ? `play.${key}.bodyKanji` : `play.${key}.body`),
       on: level[key],
       onChange: (on) => set(key, on)
     })));
@@ -470,6 +483,10 @@ function levelSwitches(mode) {
 // card starts afresh; giving up records the loss, pays its parts and names
 // the answer.
 async function endFromCard(mode) {
+  // A new puzzle comes from the mode's list (Idioms': its own file).
+  const listed = await listReady(mode);
+  if (page().name !== 'play') return;
+  if (!listed) { toast({ icon: '⚠️', title: t('play.loadFailed') }); return; }
   const on = openPractice(game.engine, game.data, mode);
   if (!on || on.state.status !== 'playing') return;
   const pick = await askEnd(on.state);
@@ -670,6 +687,8 @@ function openCard(id) {
   next.append(body);
   growIn(body);
   moveSeal(next, mode);
+  // Its list, if it has a file of its own, so Play starts at once.
+  if (listPending(game.data || {}, mode.answers)) listReady(mode);
 }
 
 // A mode's badge moves when its card opens (modes.js sealMove; the user
@@ -757,6 +776,12 @@ function renderHistory() {
     else app.append(fresh);
   }
   played = fresh;
+  // Idioms games list their reading and meaning from Idioms' own file:
+  // with any in history, it loads, and the list is drawn again.
+  if (!game.data) return;
+  const history = store.get().history;
+  const waiting = MODES.filter((m) => history[m.id] && Object.keys(history[m.id]).length && listPending(game.data, m.answers));
+  if (waiting.length) Promise.all(waiting.map(listReady)).then((ok) => { if (ok.some(Boolean) && page().name === 'play') renderHistory(); });
 }
 
 // Adding Kanjiru to the home screen (js/install.js): on a phone, once there's
@@ -811,6 +836,9 @@ function renderCards(focusId = null) {
     MODES.filter((m) => m.listed).map((m) => playCard(m, openId)));
   if (cards && cards.isConnected) cards.replaceWith(fresh);
   cards = fresh;
+  // The open card's list, if it has a file of its own (openCard() too).
+  const opened = MODE[openId];
+  if (opened && game.data && playable(opened) && listPending(game.data, opened.answers)) listReady(opened);
   if (focusId) {
     const target = fresh.querySelector(`[data-id="${focusId}"]`);
     if (target) target.focus();
@@ -951,9 +979,12 @@ async function renderGame({ mode, kind }) {
   await ready;
   const now = page();
   if (now.name !== 'game' || now.mode !== mode || now.kind !== kind || view) return;   // moved on meanwhile
-  if (!playable(mode)) {
+  // Idioms' list, in a file of its own, before its game opens.
+  const listed = playable(mode) ? await listReady(mode) : false;
+  if (page().name !== 'game' || page().mode !== mode || page().kind !== kind || view) return;
+  if (!playable(mode) || !listed) {
     app.replaceChildren(el('section', { class: 'card game-soon' },
-      el('p', {}, game.error ? t('play.loadFailed') : t('game.soon')),
+      el('p', {}, game.error || (playable(mode) && !listed) ? t('play.loadFailed') : t('game.soon')),
       el('div', { class: 'btn-row' },
         el('button', { class: 'btn btn-secondary', type: 'button', onclick: home }, t('game.home')))));
     return;
@@ -1003,7 +1034,10 @@ function renderAll() {
   // A page move waits for the game to be drawn, when its data is in.
   if (p.name === 'game') {
     const drawn = renderGame(p);
-    if (game.data || game.error) return drawn;
+    // Not while a list of its own is still downloading (Idioms'): the
+    // page slides at once and its game draws when the list is in.
+    const waiting = game.data && p.mode && listPending(game.data, p.mode.answers || String(p.mode.length));
+    if ((game.data && !waiting) || game.error) return drawn;
   } else if (p.name === 'points') {
     view = openPoints(app, {
       onLook: () => { save = store.get(); applyLook(); renderHeader(); },

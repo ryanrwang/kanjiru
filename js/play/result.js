@@ -18,6 +18,7 @@ import { el } from '../dom.js';
 import { bump } from '../toast.js';
 import { withCoin } from '../coin.js';
 import { msToNextDaily } from '../engine/daily.js';
+import { kanjiInfo } from '../engine/palette.js';
 import { shareText } from './share.js';
 import { readingNodes, partTile } from './hints.js';
 import { hintIcon } from './hint-art.js';
@@ -87,11 +88,15 @@ function giftPanel(power, quick, fresh) {
 // parts keep together, as on the board. reveal: just finished, so the
 // row plays the tile reveal in use (tiles, settings.tiles) once the card
 // is in. Screen readers have the answer from the card itself.
-function solutionRow(answer, data, glyph, tiles, reveal) {
+// Idioms (whole kanji): the answer's kanji, a tile each, as the board's
+// cells are.
+function solutionRow(answer, data, glyph, tiles, reveal, whole = false) {
   let i = 0;
-  return el('div', { class: `result-solution${reveal ? ' is-new' : ''}`, 'data-tiles': tiles, 'aria-hidden': 'true' },
-    [...answer].map((ch) => el('span', { class: 'result-solution-kanji' },
-      data.kanji[ch].parts.map((p) => el('span', { class: 'tile is-cell is-hit', lang: 'ja', style: { '--i': i++ } }, glyph(p.form || p.el))))));
+  const tile = (child) => el('span', { class: 'tile is-cell is-hit', lang: 'ja', style: { '--i': i++ } }, child);
+  return el('div', { class: `result-solution${reveal ? ' is-new' : ''}${whole ? ' is-kanji' : ''}`, 'data-tiles': tiles, 'aria-hidden': 'true' },
+    whole ? el('span', { class: 'result-solution-kanji' }, [...answer].map((ch) => tile(ch)))
+      : [...answer].map((ch) => el('span', { class: 'result-solution-kanji' },
+        data.kanji[ch].parts.map((p) => tile(glyph(p.form || p.el))))));
 }
 
 export function renderResult({ engine, data, mode, game, points, streak, modeStreak = 0, glyph, rewards = [], gifts = [], quick = 0, balance = null, fresh = false, tiles = null, reveal = false, onPractice, onHome }) {
@@ -118,17 +123,29 @@ export function renderResult({ engine, data, mode, game, points, streak, modeStr
     }
   }, t('result.share'));
 
-  const answerParts = [...state.answer].map((ch) => el('div', { class: 'answer-kanji-parts' },
-    [...state.answer].length > 1 ? el('span', { class: 'kanji', lang: 'ja' }, ch) : null,
-    el('span', { class: 'part-chips' }, data.kanji[ch].parts.map((p) => partTile(p, glyph)))));
+  // Each kanji's parts (an idiom's 々 has none, so it's left out).
+  const answerParts = [...state.answer].filter((ch) => (kanjiInfo(data, ch, RULES) || { parts: [] }).parts.length)
+    .map((ch) => el('div', { class: 'answer-kanji-parts' },
+      [...state.answer].length > 1 ? el('span', { class: 'kanji', lang: 'ja' }, ch) : null,
+      el('span', { class: 'part-chips' }, data.kanji[ch].parts.map((p) => partTile(p, glyph)))));
+  // Idioms show the meaning in both languages (the user agreed,
+  // 2026-12-19), the interface's first; elsewhere the interface's, with
+  // the dictionary's English under it.
+  const whole = !!(level && level.kanjiKeys);
+  const english = info.meanings.length ? { text: info.meanings.join(t('game.meaningSep')), lang: 'en' } : null;
+  const ja = (info.local || {}).ja ? { text: info.local.ja, lang: 'ja' } : null;
+  const ordered = whole
+    ? (lang() === 'ja' ? [ja, english] : [english, ja])
+    : [local ? { text: local, lang: lang() } : null, english];
+  const meanings = ordered.filter(Boolean).map((m, i) => el('p', { class: `answer-meanings${i ? ' is-second' : ''}`, lang: m.lang }, m.text));
 
   const earned = game.exact ? el('div', { class: 'result-earned' },
     el('p', { class: 'result-label' }, t('result.points')),
     el('p', { class: `result-big result-points${fresh ? ' is-new' : ''}` }, t('result.pointsEarned', { n: points.total })),
-    el('p', { class: 'result-why' }, t('result.pointsWhy', { parts: points.parts, solve: points.solve, mult: points.multiplier }))) : null;
+    el('p', { class: 'result-why' }, t(whole ? 'result.pointsWhyKanji' : 'result.pointsWhy', { parts: points.parts, solve: points.solve, mult: points.multiplier }))) : null;
 
   const card = el('section', { class: 'card result', 'aria-labelledby': 'result-title' },
-    won ? null : solutionRow(state.answer, data, glyph, tiles, reveal),
+    won ? null : solutionRow(state.answer, data, glyph, tiles, reveal, !!(level && level.kanjiKeys)),
     el('header', { class: 'result-head' },
       el('h2', { class: `result-title${won ? ' is-won' : ''}`, id: 'result-title' },
         won ? t('result.won', { n: state.guesses.length }) : state.gaveUp ? t('result.gaveUp') : t('result.lost')),
@@ -136,15 +153,15 @@ export function renderResult({ engine, data, mode, game, points, streak, modeStr
 
     ...gifts.map((power) => giftPanel(power, quick, fresh)),
 
-    el('div', { class: 'answer' },
+    el('div', { class: `answer${whole ? ' is-kanji' : ''}` },
       el('span', { class: 'answer-kanji kanji', lang: 'ja' }, state.answer),
       el('div', { class: 'answer-info' },
         // A one-kanji answer that isn't a word alone: the word it's known by.
         info.form ? el('p', { class: 'answer-form kanji', lang: 'ja' }, info.form) : null,
         // In the interface's language where the answer has a meaning in it
-        // (data/meanings-ja.json), with the dictionary's English under it.
-        local ? el('p', { class: 'answer-meanings', lang: lang() }, local) : null,
-        info.meanings.length ? el('p', { class: `answer-meanings${local ? ' is-second' : ''}`, lang: 'en' }, info.meanings.join(t('game.meaningSep'))) : null,
+        // (data/meanings-ja.json), with the dictionary's English under it;
+        // an idiom, both (meanings, above).
+        ...meanings,
         el('p', { class: 'answer-readings' }, readingNodes(info.reading)))),
     el('div', { class: 'answer-parts' },
       el('span', { class: 'answer-label' }, t('result.parts')), answerParts),

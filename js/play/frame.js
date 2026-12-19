@@ -7,7 +7,7 @@
  *   kanjiFrame(known, { glyph, isNew, build, label })   the frame
  *   strokesLine(n)                                      its stroke count, under it
  *   frameLabel(known, { slot, many })                   what a screen reader hears
- *   guideShown(knowns, split)                           whether a guide has anything to show
+ *   guideShown(knowns, split, { whole })                whether a guide has anything to show
  *   knownKanji(answer, data, { ... })                   the known list, from what the game knows
  *
  * known, one per kanji: what the level and the hints have told, each
@@ -29,6 +29,8 @@
  */
 import { t } from '../i18n.js';
 import { el } from '../dom.js';
+import { RULES } from '../registry.js';
+import { kanjiInfo } from '../engine/palette.js';
 
 // Places that cover the whole frame when they hold one part (門 around 日).
 // Holding several (立 and 厂 around 生 in 産), they'd pile up past the
@@ -65,15 +67,21 @@ const drawsParts = (known) => !!known.parts && (!!known.shape || anyFound(known)
 //   solved(slot)    kanji `slot` solved
 //   shape           the shape shows (Guided, or Layout used)
 //   strokes         Stroke count used
+// An idiom's 々 (rules.js kanjiKeys.repeat) has no parts: its frame shows
+// only once solved, or its strokes.
 export function knownKanji(answer, data, { found = () => false, solved = () => false, shape = false, strokes = false } = {}) {
-  return [...answer].map((ch, slot) => ({
-    kanji: ch,
-    solved: !!solved(slot),
-    parts: data.kanji[ch].parts,
-    found: (i) => !!found(slot, i),
-    shape: !!shape,
-    strokes: strokes ? data.kanji[ch].strokes : null
-  }));
+  return [...answer].map((ch, slot) => {
+    const k = kanjiInfo(data, ch, RULES) || { parts: [], strokes: null };
+    return {
+      kanji: ch,
+      solved: !!solved(slot),
+      parts: k.parts,
+      found: (i) => !!found(slot, i),
+      // 々 has no parts, so no shape to draw (Layout leaves its frame be).
+      shape: !!shape && k.parts.length > 0,
+      strokes: strokes ? k.strokes : null
+    };
+  });
 }
 
 // How many zones the frame has (the Layout card builds them one by one).
@@ -151,7 +159,9 @@ export function frameLabel(known, { slot = 0, many = false } = {}) {
 }
 
 // A guide shows with the split (Guided), else once anything is known: a
-// kanji solved, its strokes, its shape, or a part of it found.
-export function guideShown(knowns, split) {
-  return split || knowns.some((k) => k.solved || (k.strokes !== null && k.strokes !== undefined) || !!k.shape || anyFound(k));
+// kanji solved, its strokes, its shape, or a part of it found. Idioms
+// (whole: a cell is a kanji) has no guide until a hint fills it, as a
+// kanji solved is already green in its column (2026-12-19, the user asked).
+export function guideShown(knowns, split, { whole = false } = {}) {
+  return split || knowns.some((k) => (!whole && k.solved) || (k.strokes !== null && k.strokes !== undefined) || !!k.shape || anyFound(k));
 }

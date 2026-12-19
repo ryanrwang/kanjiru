@@ -456,6 +456,14 @@ body [lang="ja"], .kanji { font-family: var(--font-family-kanji); }
   pointer-events: none;
 }
 
+/* Not a button, so no button's pill round it (2026-12-19, the user asked). */
+.head-btn.head-points,
+.head-btn.head-points:hover,
+.head-btn.head-points:active {
+  border-color: transparent;
+  background: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .head-points { transform: none; }
 }
@@ -1109,6 +1117,16 @@ summary.history-summary::-webkit-details-marker { display: none; }
   border-radius: var(--radius-sm);
   font-size: var(--font-size-md);
 }
+
+/* Idioms: each frame a cell, over its column, as on the board. */
+.history-board.is-kanji {
+  --board-frame: var(--layout-cellSm);
+  --frame-solved: var(--font-size-md);
+}
+
+.history-board.is-kanji .history-frames { gap: var(--spacing-xs); }
+
+.history-board.is-kanji .kanji-frame { border-radius: var(--radius-sm); }
 
 .history-word {
   min-width: var(--layout-cellMd);
@@ -1878,6 +1896,39 @@ a.btn { text-decoration: none; }
   border-width: var(--stroke-thick) var(--stroke-thick) 0 0;
   transform: translateY(-50%) rotate(45deg);
 }
+
+/* Idioms' part mark (rules.js partMark): a dot in a tile's top-right
+   corner, in its text colour, when its kanji shares a part with the
+   answer's kanji in that cell. */
+.tile.has-part { position: relative; }
+.tile-part {
+  position: absolute;
+  top: var(--spacing-xs);
+  right: var(--spacing-xs);
+  width: var(--spacing-sm);
+  height: var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: currentColor;
+  pointer-events: none;
+}
+/* A new row's dot waits for its tile's reveal to end, so it never shows
+   (a green tile has none) before the tile's colour does. */
+.board-row.is-new .tile-part {
+  animation: part-dot-in var(--transition-hover) var(--transition-ease) both;
+  animation-delay: calc(var(--reveal-wait, 0s) + var(--i, 0) * var(--reveal-stagger) + var(--reveal-time));
+}
+@keyframes part-dot-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+/* On tiles of 32 px or less (history, a small board), a smaller dot
+   tucked into the corner, so it stays clear of the kanji. */
+:is(.history-board, .board[data-cell="xs"], .board[data-cell="sm"]) .tile-part {
+  top: var(--stroke-thick);
+  right: var(--stroke-thick);
+  width: var(--spacing-xs);
+  height: var(--spacing-xs);
+}
 /* Used: each arrow slides out from the middle toward its edge and nudges. */
 .tile-way.is-pointed {
   animation: way-point var(--transition-reveal) var(--transition-bounce) var(--at, 0ms) both;
@@ -2558,6 +2609,10 @@ button.frame-slot:focus-visible .kanji-frame {
 
 .picker.is-keyboard[data-keys="sm"] .palette-tile { font-size: var(--font-size-md); }
 
+/* Idioms: whole kanji on the keys, a size up so their strokes read. */
+.picker.is-kanji .palette-tile { font-size: var(--font-size-xl); }
+.picker.is-kanji[data-keys="sm"] .palette-tile { font-size: var(--font-size-lg); }
+
 /* Delete and Guess, keys like the rest. */
 .picker.is-keyboard .palette .btn {
   min-height: 0;
@@ -3224,6 +3279,17 @@ button.clue-chip {
 
 .board[data-frame="lg"] .frame-row { gap: var(--spacing-lg); }
 
+/* Idioms: a cell is a kanji, so each frame is a cell, as far apart as the
+   cells, and sits straight over its column; the guide never outweighs the
+   rows (2026-12-19, the user asked). The solved kanji is the tiles' size. */
+.board.is-kanji,
+.board.is-kanji[data-frame] {
+  --board-frame: var(--board-cell);
+  --frame-solved: var(--board-font);
+}
+
+.board.is-kanji .frame-row { gap: var(--spacing-xs); }
+
 .board[data-frame="lg"] .frame-strokes {
   height: var(--spacing-lg);
   font-size: var(--font-size-md);
@@ -3697,6 +3763,14 @@ button.clue-chip {
   flex-direction: column;
   gap: var(--spacing-xs);
   min-width: 0;
+}
+
+/* Idioms: four kanji are too wide to have the meanings beside them on a
+   phone, so the meanings go under (2026-12-19, the user asked). */
+.answer.is-kanji {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
 }
 
 /* A one-kanji answer's word (選 → 選ぶ), over its meaning. */
@@ -4281,10 +4355,61 @@ button.clue-chip {
 .look-preview {
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: var(--spacing-xs);
   padding: var(--spacing-md);
   border-radius: var(--radius-lg);
   background: var(--color-bg-page);
+}
+
+/* The preview sticks under the header through the colours, reveals and
+   effects (.look-sticky, js/points.js), then scrolls away with them. It
+   plays a guess, then a solved row with the win effect, in a loop (the
+   user asked, 2026-12-19), so it holds the effects' pieces (.fx) and
+   keeps one height whatever it shows. */
+.look-sticky {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.look-sticky .look-preview {
+  --fx-h: var(--spacing-3xl);
+  --fx-piece: var(--spacing-sm);
+  --fx-burst: var(--spacing-2xl);
+  position: sticky;
+  top: calc(var(--head-h, 0px) + var(--spacing-xs));
+  z-index: 2;
+  overflow: hidden;
+  min-height: calc(var(--layout-cell) + var(--spacing-md) * 2 + var(--stroke-thin) * 2);
+  border: var(--stroke-thin) solid var(--color-border-subtle);
+  box-shadow: var(--shadow-md);
+}
+
+.look-preview .fx-kanji {
+  height: var(--layout-cell);
+  font-size: var(--font-size-2xl);
+  line-height: var(--layout-cell);
+}
+
+/* The seal in the preview: stamped on the solved row's end, over the
+   last tile's lower corner, as on a signed page, not in the far corner of
+   the wide bar (2026-12-19, the user asked). In the flow after the
+   tiles but taking no room (its margin gives back its width and the gap,
+   so the tiles don't shift when it lands), then nudged right (left) to
+   hang off the last tile's corner. */
+.look-preview .fx-seal {
+  position: relative;
+  left: var(--spacing-md);
+  right: auto;
+  bottom: auto;
+  align-self: flex-end;
+  width: var(--layout-cellSm);
+  height: var(--layout-cellSm);
+  margin-left: calc((var(--layout-cellSm) + var(--spacing-xs)) * -1);
+  margin-bottom: calc(var(--spacing-sm) * -1);
+  font-size: var(--font-size-md);
+  box-shadow: var(--shadow-md);
 }
 
 .look-slot {
@@ -4899,6 +5024,40 @@ button.clue-chip {
 }
 
 .achievement-icon { color: var(--color-text-muted); }
+
+/* Earned: the skin's own selected edge (the look in use has it too),
+   drawn twice as thick, and now and then a faint band of its colour
+   crosses the card, so what you have reads at a glance without shouting
+   (2026-12-19, the user asked; a gold glow first, which they found
+   tacky, then a thin gold edge that clashed with some skins). The
+   second stroke is an inset shadow, so the card keeps its size. The
+   cards take turns (nth-child), so they don't all cross at once. */
+.achievement.is-earned {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--color-border-focus);
+  box-shadow: inset 0 0 0 var(--stroke-thin) var(--color-border-focus);
+}
+
+.achievement.is-earned::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--color-border-focus) 22%, transparent) 50%, transparent 65%);
+  transform: translateX(-100%);
+  pointer-events: none;
+  animation: achievement-shine calc(var(--transition-long) * 8) var(--transition-ease) infinite;
+}
+
+.achievement.is-earned:nth-child(3n + 2)::after { animation-delay: calc(var(--transition-long) * 8 / 3); }
+.achievement.is-earned:nth-child(3n + 3)::after { animation-delay: calc(var(--transition-long) * 16 / 3); }
+
+/* The crossing takes the first sixth (about a second); the rest is a rest. */
+@keyframes achievement-shine {
+  0%        { transform: translateX(-100%); }
+  16%, 100% { transform: translateX(100%); }
+}
+
 /* Not earned yet: the medal as a flat silhouette in the muted text colour
    (the emoji drawn transparent, its unblurred shadow showing its shape),
    faded like a disabled control,
@@ -5702,8 +5861,10 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
     transition-duration: 0.01ms !important;
   }
   .rw-back-logo:hover { animation: none; }
+  .achievement.is-earned::after { animation: none; }
   .row-made { transition-delay: 0s; }
   .board-row.is-new .tile,
+  .board-row.is-new .tile-part,
   .board-row.is-new .tile::before,
   .board-row.is-new .tile::after,
   .look-preview.is-new .tile,

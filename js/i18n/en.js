@@ -94,7 +94,9 @@ export default {
     mult: '×{mult} pts',
     hard: {
       name: 'Hard',
-      body: 'Guesses must make real kanji and keep what you’ve found.'
+      body: 'Guesses must make real kanji and keep what you’ve found.',
+      // Idioms' Hard (whole kanji): Wordle's hard mode.
+      bodyKanji: 'Greens stay put, and kanji you’ve found are used again.'
     },
     guided: {
       name: 'Guided',
@@ -143,6 +145,11 @@ export default {
     guess: 'Guess',
     delete: 'Delete',
     palette: 'Parts',
+    // Idioms' keyboard: whole kanji (step 10.4).
+    paletteKanji: 'Kanji',
+    keysHelpKanji: 'Arrow keys move between kanji. Enter or Space puts one in the selected cell; Backspace takes it out. On a keyboard, a key\'s letter types its kanji.',
+    // Idioms: the dot on a grey or yellow kanji, read out after its mark.
+    partMark: 'shares a part with the answer’s kanji here',
     keysHelp: 'Arrow keys move between parts. Enter or Space puts one in the selected cell; Backspace takes it out. On a keyboard, a key\'s letter types its part.',
     // A key's name on a button, with a mouse (2026-11-11).
     key: {
@@ -166,6 +173,11 @@ export default {
     way: {
       left: 'its part is to the left',
       right: 'its part is to the right'
+    },
+    // The same for a yellow kanji (Idioms).
+    wayKanji: {
+      left: 'its cell is to the left',
+      right: 'its cell is to the right'
     },
     markParts: {
       hit: 'in this kanji',
@@ -201,6 +213,11 @@ export default {
       swept: 'Swept away {n} parts that aren’t in the answer.',
       pointed: '{n} yellow tiles now point the way to their part.',
       pointLater: 'From now on, yellow tiles point the way to their part.',
+      // Idioms (whole kanji).
+      sweptKanji: 'Swept away {n} kanji that aren’t in the answer.',
+      pointedKanji: '{n} yellow kanji now point the way to their cell.',
+      pointLaterKanji: 'From now on, yellow kanji point the way to their cell.',
+      partShown: 'A part of kanji {n} is in its frame above the board.',
       bought: 'Bought. You have {n}.',
       why: {
         none: 'You have none. Buy one, or win for a chance at a bonus hint.',
@@ -280,6 +297,7 @@ export default {
     points: 'Points',
     pointsEarned: '+{n} pts',
     pointsWhy: 'parts {parts} + solve {solve}, ×{mult}',
+    pointsWhyKanji: 'kanji {parts} + solve {solve}, ×{mult}',
     rewards: 'Rewards',
     balance: 'You have {icon} {n} pts',
     spend: 'Spend them',
@@ -624,9 +642,9 @@ export default {
   // Each mode: its card's name, the short name its buttons use ("Play
   // Classic"), and a line on how it plays (2026-12-18, the user's names).
   mode: {
-    main: { name: 'Kanjiru Classic', short: 'Classic', desc: 'Guess a word from its parts in {rows} tries.' },
-    reverse: { name: 'Kanjiru Reverse', short: 'Reverse', desc: 'Find the word from its meaning in {rows} tries.' },
-    idiom: { name: 'Kanjiru Idioms', short: 'Idioms', desc: 'Guess a four-kanji idiom, kanji by kanji.' },
+    main: { name: 'Kanjiru Classic', short: 'Classic', desc: 'Guess the word from its parts.' },
+    reverse: { name: 'Kanjiru Reverse', short: 'Reverse', desc: 'Guess the word from its meaning.' },
+    idiom: { name: 'Kanjiru Idioms', short: 'Idioms', desc: 'Guess the four-kanji idiom.' },
     k1: { name: 'One kanji', short: 'One kanji', desc: '' },
     k2: { name: 'Two kanji', short: 'Two kanji', desc: '' },
     k3: { name: 'Three kanji', short: 'Three kanji', desc: '' },
@@ -638,7 +656,9 @@ export default {
     normal: { name: 'Normal', desc: 'The word’s parts in writing order, one per cell. You work out where each kanji starts.' },
     hard: { name: 'Hard', desc: 'Every guess must make real kanji, and use what you’ve found: greens stay put, and parts found are used again.' },
     guided: { name: 'Guided', desc: 'Shows each kanji’s cells and places, a frame per kanji with the parts found, and dims the parts that can’t go in the cell.' },
-    'guided-hard': { name: 'Guided · Hard', desc: 'Guided and Hard together.' }
+    'guided-hard': { name: 'Guided · Hard', desc: 'Guided and Hard together.' },
+    kanji: { name: 'Normal', desc: 'Four whole kanji a guess, from the kanji keys.' },
+    'kanji-hard': { name: 'Hard', desc: 'Use what you’ve found: greens stay put, and kanji found are used again.' }
   },
 
   slot: {
@@ -817,11 +837,13 @@ export default {
     },
     sweep: {
       name: 'Sweep',
-      desc: 'Greys out 10 parts that aren’t in the answer.'
+      desc: 'Greys out 10 parts that aren’t in the answer.',
+      descKanji: 'Greys out {count} kanji keys that aren’t in the answer.'
     },
     'reveal-part': {
       name: 'Reveal a part',
-      desc: 'Puts one part of the answer in its cell, green. Use it any time.'
+      desc: 'Puts one part of the answer in its cell, green. Use it any time.',
+      descKanji: 'Shows one part of a kanji you haven’t found, in the frame over its cell. Use it any time.'
     },
     'head-start': {
       name: 'Head start',

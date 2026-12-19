@@ -4,6 +4,7 @@
  *   const engine = createEngine(data);          // data: js/engine/data.js
  *   let game = engine.newGame({ ...daily(data, mode, today()), level });
  *   let r = engine.guess(game, '明');            // a 'kanji' level: { state, scored } or { state, error }
+ *                                                // (Idioms, kanjiKeys: a word, one cell per kanji)
  *   r = engine.guess(game, [['日', '月']]);       // a 'parts' level: tile ids per kanji
  *                                                // (error: { state, error, detail })
  *   r = engine.usePower(r.state, 'strokes');     // { state, result } or { state, error }
@@ -18,8 +19,8 @@
  * name in KNOWN_EFFECTS, below in EFFECTS.
  */
 import { MODES, POWERS, ECONOMY, RULES, LEVELS, DEFAULT_LEVEL } from '../registry.js';
-import { scoreGuess, scoreParts, scoreOrder, layoutOf, nearWays, MARKS } from './score.js';
-import { buildPalette, buildable, easiestFirst } from './palette.js';
+import { scoreGuess, scoreParts, scoreOrder, scoreKanji, layoutOf, nearWays, nearKanjiWays, MARKS } from './score.js';
+import { buildPalette, buildKeys, buildable, easiestFirst, kanjiInfo } from './palette.js';
 import { seeded, shuffle, weightedIndex } from './random.js';
 
 export const DEFAULT_CONFIG = {
@@ -46,10 +47,17 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
   const tileOrder = new Map(data.tiles.map((t, i) => [t.id, i]));
   const tileUses = new Map(data.tiles.map((t) => [t.id, t.uses || 0]));
 
-  const slotsOf = (word) => [...word].map((kanji) => ({ kanji, parts: data.kanji[kanji].parts }));
+  // The repeat mark (々, rules.js kanjiKeys.repeat) isn't in the data: a
+  // kanji of its own here, with no parts, at a kanjiKeys level (Idioms).
+  const kanjiOf = (ch) => kanjiInfo(data, ch, rules);
+  const ignored = (rules.partMark && rules.partMark.ignore) || [];
+
+  const slotsOf = (word) => [...word].map((kanji) => ({ kanji, parts: kanjiOf(kanji).parts }));
   const answerSlots = (state) => slotsOf(state.answer);
   const modeOf = (state) => MODE[state.mode];
   const levelOf = (state) => LEVEL[state.level];
+  // Whole kanji from kanji keys, one cell each (levels.js kanjiKeys: Idioms).
+  const kanjiKeys = (state) => !!levelOf(state).kanjiKeys;
 
   // Each cell's place, per slot, at a 'parts' level with places: the
   // answer's part positions in order. Otherwise null.
@@ -111,8 +119,17 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
     const size = Math.round(mode.palette * (level.paletteScale || 1));
     const chars = [...String(start.answer || '')];
     if (!chars.length || (mode.length && chars.length !== mode.length)) throw new Error(`answer "${start.answer}" isn't ${mode.length} kanji`);
-    chars.forEach((ch) => { if (!data.kanji[ch]) throw new Error(`answer kanji "${ch}" has no data`); });
+    chars.forEach((ch) => { if (!(level.kanjiKeys ? kanjiOf(ch) : data.kanji[ch])) throw new Error(`answer kanji "${ch}" has no data`); });
     const seed = String(start.seed);
+    // Kanji keys (Idioms): the answer's kanji, 々 and decoys, some from the
+    // mode's other answers.
+    const palette = level.kanjiKeys
+      ? buildKeys({ data, answerKanji: chars, size, rules, rng: seeded(`${seed}:keys`), pool: (data.answers && data.answers[mode.answers]) || [] })
+      : buildPalette({
+        data, answerKanji: chars, size, rules, rng: seeded(`${seed}:palette`),
+        always: [...(rules.palette.always || []), ...(level.strokeKeys ? rules.palette.strokeKeys || [] : [])],
+        never: level.strokeKeys ? [] : rules.palette.strokeKeys || []
+      });
     return {
       mode: mode.id,
       level: level.id,
@@ -121,11 +138,7 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
       daily: !!start.daily,
       puzzle: start.daily ? start.puzzle : null,
       rows: mode.guesses,
-      palette: buildPalette({
-        data, answerKanji: chars, size, rules, rng: seeded(`${seed}:palette`),
-        always: [...(rules.palette.always || []), ...(level.strokeKeys ? rules.palette.strokeKeys || [] : [])],
-        never: level.strokeKeys ? [] : rules.palette.strokeKeys || []
-      }),
+      palette,
       status: 'playing',
       guesses: [],
       powers: [],
@@ -153,6 +166,15 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
     if (typeof word !== 'string') return 'level';
     const chars = [...word];
     if (chars.length !== [...state.answer].length) return 'length';
+    if (kanjiKeys(state)) {
+      // Any keys make a guess (the user agreed, 2026-12-19: with 24 keys
+      // almost no idiom but the answer can be typed). The keys aren't
+      // checked, so a game still replays if a new word list changes them.
+      if (!chars.every((ch) => kanjiOf(ch))) return 'not-kanji';
+      if (state.guesses.some((g) => g.word === word)) return 'repeat';
+      const hint = levelOf(state).useHints ? hintProblem(state, word) : null;
+      return hint ? hint.code : null;
+    }
     if (!chars.every((ch) => data.kanji[ch])) return 'not-kanji';
     if (rules.guessFromPalette && !chars.every((ch) => buildable(data, ch, state.palette))) return 'not-in-palette';
     if (state.guesses.some((g) => g.word === word)) return 'repeat';
@@ -193,6 +215,7 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
   // found. A part a power showed is a green too (keep-shown). The first
   // problem, { code, part, cell }, or null.
   function hintProblem(state, picks) {
+    if (kanjiKeys(state)) return kanjiHintProblem(state, [...picks]);
     const flat = picks.flat();
     const moved = shownCells(state).find(({ cell, el }) => flat[cell] !== el);
     if (moved) return { code: 'keep-shown', part: moved.form, cell: moved.cell + 1 };
@@ -209,6 +232,29 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
       });
       for (const [el, n] of found) {
         if (flat.filter((id) => id === el).length < n) return { code: 'use-near', part: el, cell: null };
+      }
+    }
+    return null;
+  }
+
+  // The same at a kanjiKeys level (Idioms Hard), a kanji per cell: a kanji
+  // Reveal a kanji showed stays in its cell, every green stays, and every
+  // kanji found green or yellow is in the guess as many times as it was.
+  function kanjiHintProblem(state, chars) {
+    const moved = shownCells(state).find(({ cell, el }) => chars[cell] !== el);
+    if (moved) return { code: 'keep-shown', part: moved.form, cell: moved.cell + 1 };
+    for (const g of state.guesses) {
+      const s = g.slots.findIndex((slot, k) => slot.tiles[0].mark === 'hit' && chars[k] !== slot.kanji);
+      if (s >= 0) return { code: 'keep-hit', part: g.slots[s].kanji, cell: s + 1 };
+    }
+    for (const g of state.guesses) {
+      const found = new Map();
+      g.slots.forEach((slot) => {
+        const { mark } = slot.tiles[0];
+        if (mark === 'hit' || mark === 'near') found.set(slot.kanji, (found.get(slot.kanji) || 0) + 1);
+      });
+      for (const [ch, n] of found) {
+        if (chars.filter((c) => c === ch).length < n) return { code: 'use-near', part: ch, cell: null };
       }
     }
     return null;
@@ -240,7 +286,8 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
     const next = clone(state);
     const parts = levelOf(next).guess === 'parts';
     const picks = parts ? input.map((els) => els.slice()) : null;
-    const scored = !parts ? scoreGuess(slotsOf(input), answerSlots(next))
+    const scored = kanjiKeys(next) ? scoreKanji(slotsOf(input), answerSlots(next), ignored)
+      : !parts ? scoreGuess(slotsOf(input), answerSlots(next))
       : levelOf(next).order ? scoreOrder(picks, answerSlots(next))
         : scoreParts(picks, answerSlots(next), placesOf(next));
     const word = parts ? wordOf(next, picks, scored) : input;
@@ -274,6 +321,11 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
   // The game screen fills them in on the next row, green.
   function shownCells(state) {
     const answer = answerSlots(state);
+    // Kanji keys: a cell is a kanji; only Reveal a kanji fills one.
+    if (kanjiKeys(state)) {
+      return state.revealed.kanji.slice().sort((a, b) => a - b)
+        .map((slot) => ({ cell: slot, el: answer[slot].kanji, form: answer[slot].kanji }));
+    }
     const first = answer.map((_, s) => answer.slice(0, s).reduce((n, slot) => n + slot.parts.length, 0));
     const out = new Map();
     const add = (slot, part) => {
@@ -303,10 +355,19 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
     return state.revealed.meaning || meaningGiven(state) || (free !== null && state.guesses.length >= free);
   };
 
-  // Answer parts not yet known green, outside solved slots.
+  // Answer parts not yet known green, outside solved slots. At a kanjiKeys
+  // level a cell is a whole kanji, so a part is known only once Reveal a
+  // part showed it (it goes in the guide's frame, not the cell).
   const hiddenParts = (state) => {
     const solved = solvedSlots(state);
     const out = [];
+    if (kanjiKeys(state)) {
+      const shown = new Set(state.revealed.parts.map((ref) => key(ref)));
+      answerSlots(state).forEach((slot, s) => {
+        if (!solved.has(s)) slot.parts.forEach((_, i) => { if (!shown.has(key({ slot: s, part: i }))) out.push({ slot: s, part: i }); });
+      });
+      return out;
+    }
     answerSlots(state).forEach((slot, s) => {
       if (solved.has(s)) return;
       slot.parts.forEach((p, i) => { if (state.found[key({ slot: s, part: i })] !== 'hit') out.push({ slot: s, part: i }); });
@@ -315,7 +376,13 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
   };
 
   // Palette tiles not in the answer and not yet ruled out, most used first.
+  // Kanji keys: kanji not in the answer, not yet guessed or swept, in key order.
   const decoysLeft = (state) => {
+    if (kanjiKeys(state)) {
+      const out = new Set([...state.answer, ...state.revealed.eliminated]);
+      state.guesses.forEach((g) => [...g.word].forEach((ch) => out.add(ch)));
+      return state.palette.filter((ch) => !out.has(ch));
+    }
     const inAnswer = new Set(answerSlots(state).flatMap((slot) => slot.parts.map((p) => p.el)));
     const out = new Set(state.revealed.eliminated);
     state.guesses.forEach((g) => g.slots.forEach((slot) => slot.tiles.forEach((tile) => {
@@ -331,7 +398,7 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
     const answer = answerSlots(state);
     const word = answerInfo(state.answer);
     return {
-      strokes: state.revealed.strokes ? answer.map((slot) => data.kanji[slot.kanji].strokes) : null,
+      strokes: state.revealed.strokes ? answer.map((slot) => kanjiOf(slot.kanji).strokes) : null,
       layout: state.revealed.layout ? answer.map((slot) => layoutOf(slot.parts)) : null,
       meaning: meaningShown(state) ? word.meanings : null,
       // The meaning in other interface languages, where the answer has one.
@@ -356,7 +423,9 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
   // at a level whose cells aren't in writing order.
   function arrows(state, g) {
     const guessed = state.guesses[g];
-    if (!state.revealed.arrows || !levelOf(state).order || !guessed || !guessed.parts) return null;
+    if (!state.revealed.arrows || !levelOf(state).order || !guessed) return null;
+    if (kanjiKeys(state)) return nearKanjiWays(guessed.slots);
+    if (!guessed.parts) return null;
     return nearWays(guessed.slots, answerSlots(state));
   }
 
@@ -469,15 +538,20 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
       useful: (s) => hiddenParts(s).length > 0,
       apply: (s, params, rng) => {
         const picks = shuffle(hiddenParts(s), rng).slice(0, Math.max(1, params.count || 1));
-        picks.forEach((ref) => { s.revealed.parts.push(ref); markFound(s, ref, 'hit', false); });
+        // At a kanjiKeys level its cell isn't found: the part shows in the
+        // guide's frame, and the kanji is still to guess.
+        picks.forEach((ref) => { s.revealed.parts.push(ref); if (!kanjiKeys(s)) markFound(s, ref, 'hit', false); });
         const answer = answerSlots(s);
         return { parts: picks.map((ref) => ({ ...ref, ...answer[ref.slot].parts[ref.part] })) };
       }
     },
     eliminateParts: {
       useful: (s) => decoysLeft(s).length > 0,
-      apply: (s, params) => {
-        const picks = decoysLeft(s).slice(0, Math.max(1, params.count || 1));
+      // kanjiCount: how many kanji keys it sweeps (Idioms' keyboard is
+      // smaller), at random, else count.
+      apply: (s, params, rng) => {
+        const many = Math.max(1, (kanjiKeys(s) && params.kanjiCount) || params.count || 1);
+        const picks = (kanjiKeys(s) ? shuffle(decoysLeft(s), rng) : decoysLeft(s)).slice(0, many);
         s.revealed.eliminated.push(...picks);
         return { eliminated: picks };
       }
@@ -507,7 +581,8 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
         const answer = answerSlots(s);
         picks.forEach((slot) => {
           s.revealed.kanji.push(slot);
-          answer[slot].parts.forEach((_, part) => markFound(s, { slot, part }, 'hit', false));
+          if (kanjiKeys(s)) markFound(s, { slot, part: 0 }, 'hit', false);
+          else answer[slot].parts.forEach((_, part) => markFound(s, { slot, part }, 'hit', false));
         });
         return { kanji: picks.map((slot) => ({ slot, kanji: answer[slot].kanji })) };
       }
@@ -620,6 +695,6 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
 
   return {
     newGame, guess, checkGuess, usePower, canUse, giveUp, clues, arrows, shownCells, answerInfo,
-    replay, points, record, rollDrop, quickSolve, fits, effects: Object.keys(EFFECTS)
+    replay, points, record, rollDrop, quickSolve, fits, kanjiOf, effects: Object.keys(EFFECTS)
   };
 }

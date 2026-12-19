@@ -19,6 +19,14 @@
  *                   the word its part lies (left or right)
  * A game shows each one used with its own animation (js/play/reveal.js).
  *
+ * In Idioms (whole kanji, step 10.4) each works on kanji: Stroke count and
+ * Layout show in the guide's frames, one per kanji; Reveal a part puts one
+ * part of a hidden kanji in its frame (the cell stays to guess); Sweep greys
+ * out `kanjiCount` kanji keys, at random; Arrows points each yellow kanji
+ * the way to its cell; Reveal a kanji fills a cell (Hard keeps it there).
+ * `kanjiDesc: true`: a hint whose words differ there (power.<id>.descKanji,
+ * js/play/hints.js hintDesc()).
+ *
  * Prices (2026-11-10): a win at Normal pays about 170 points (economy.js:
  * a solve in 4 of 6 is 120, its 5 parts 40, plus a share of streak
  * rewards), and the user asked that a win buy about two hints. So the
@@ -61,11 +69,11 @@ export const POWERS = [
   { id: 'reading', icon: '🔊', effect: 'revealReading', params: {},
     when: ['before', 'during'], cost: null, hold: 10, drop: 0, minLength: 1,
     retired: true, becomes: { id: 'meaning', n: 1 } },
-  { id: 'sweep', icon: '🧹', art: 'broom', badge: 'sumi', effect: 'eliminateParts', params: { count: 10 },
+  { id: 'sweep', icon: '🧹', art: 'broom', badge: 'sumi', effect: 'eliminateParts', params: { count: 10, kanjiCount: 8 }, kanjiDesc: true,
     when: ['before', 'during'], cost: 80, hold: 10, drop: 15, minLength: 1 },
   // One part, at any time: Head start (2 parts, before the first guess) is
   // folded into it.
-  { id: 'reveal-part', icon: '🧩', art: 'part', badge: 'hit', effect: 'revealParts', params: { count: 1 },
+  { id: 'reveal-part', icon: '🧩', art: 'part', badge: 'hit', effect: 'revealParts', params: { count: 1 }, kanjiDesc: true,
     when: ['before', 'during'], cost: 100, hold: 10, drop: 15, minLength: 1 },
   { id: 'head-start', icon: '🚀', effect: 'revealParts', params: { count: 2 },
     when: ['before'], cost: null, hold: 10, drop: 0, minLength: 1,

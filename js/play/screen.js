@@ -10,7 +10,8 @@
  * Like Wordle (docs/DESIGN.md, "The puzzle" and "Levels"): every row shows
  * from the start, one cell per part of the answer in writing order, and the
  * parts sit below as a keyboard with Delete and Guess keys. One cell of the
- * next row is selected: a tapped part fills it and the next empty cell is
+ * next row is selected: a tapped part fills it and the next empty cell (or,
+ * when all are full, the next cell along) is
  * selected; tapping a cell selects it. The keyboard keeps the same keys in
  * the same spots for the whole game. A part a power showed (Reveal a part,
  * Reveal a kanji) shows faintly in its empty cell on each new row, and a
@@ -44,6 +45,12 @@
  *
  * The board keeps the rows already drawn, so a new row's reveal plays once
  * and redrawing the keyboard never replays it.
+ *
+ * Idioms (a level with kanjiKeys, step 10.4): one cell per kanji, from a
+ * keyboard of kanji keys (々 one of them), each scored green, yellow or
+ * grey, with the part mark (a dot) on a grey or yellow kanji that shares a
+ * part with the answer's kanji in its cell. The kanji guide works the same:
+ * Reveal a part puts its part in the frame, not the cell.
  *
  * Keyboard play: the cells and the keys are each one tab stop. Arrows move
  * between keys (by row too) and between cells, which selects the cell;
@@ -237,6 +244,14 @@ export function openGame(root, ctx) {
   // Parts guesses: every offered level. (A finished game at the retired
   // Easy guessed kanji: its rows still draw, read only.)
   const partsMode = () => level().guess === 'parts';
+  // Whole kanji from kanji keys (Idioms): a cell per kanji. A declaration,
+  // so freshUi() can use it (through cellCounts()) before this line runs.
+  function kanjiMode() { return !!LEVEL[game.state.level].kanjiKeys; }
+  // A board of cells and a keyboard: parts, or Idioms' whole kanji.
+  const cellMode = () => partsMode() || kanjiMode();
+  // A cell's or key's glyph: a part's (glyph.js draws the few Noto lacks),
+  // or a whole kanji, as text.
+  const cellGlyph = (text) => (kanjiMode() ? document.createTextNode(text) : glyph(text));
   const splitShown = () => partsMode() && level().showSplit;
   const madeShown = () => partsMode() && level().realKanji;
   const meaningOf = (word) => (word && [...word].length === 1 && data.kanji[word]
@@ -244,10 +259,15 @@ export function openGame(root, ctx) {
   const rowMeaning = (word) => (level().meanings ? meaningOf(word) : '');
   // Mark words: per kanji without places, the old way; else right or wrong spot.
   const markText = (mark) => t(`${partsMode() && !level().order && !level().places ? 'game.markParts' : 'game.mark'}.${mark}`);
+  // A tile's marks, read out: its colour, and the part mark (Idioms).
+  // Whether a tile shows the part mark (rules.js partMark.show).
+  const marked = (tile) => !!tile.part && !!RULES.partMark.show;
+  const tileText = (tile) => `${markText(tile.mark)}${marked(tile) ? t('game.listSep') + t('game.partMark') : ''}`;
 
   // Each kanji of the answer has as many cells as parts.
   // (Declarations, so freshUi() can use them before this line runs.)
-  function cellCounts() { return [...game.state.answer].map((ch) => data.kanji[ch].parts.length); }
+  // Idioms: one cell per kanji.
+  function cellCounts() { return [...game.state.answer].map((ch) => (kanjiMode() ? 1 : data.kanji[ch].parts.length)); }
   function emptyCells() { return Array(cellCounts().reduce((a, b) => a + b, 0)).fill(null); }
   // Whether the board shows where each kanji ends: Guided, or once the
   // Layout hint showed each kanji's shape (2026-11-10, the user asked).
@@ -302,7 +322,7 @@ export function openGame(root, ctx) {
   function head() {
     const s = state();
     const save = store.get();
-    const on = playing() && partsMode();
+    const on = playing() && cellMode();
     return {
       playing: on,
       held: hintsFor(s).reduce((n, p) => n + (store.held()[p.id] || 0), 0),
@@ -348,10 +368,12 @@ export function openGame(root, ctx) {
   // ── Board ──────────────────────────────────────────────────────────
 
   // A scored tile; way ('left' or 'right', the Arrows hint) adds an arrow
-  // at that edge, pointing to where its part lies.
+  // at that edge, pointing to where its part lies. Idioms: the part mark,
+  // a dot, when its kanji shares a part with the answer's in its cell.
   function tileNode(tile, i, way = null) {
-    const node = el('span', { class: `tile is-cell is-${tile.mark}${way ? ' has-way' : ''}`, lang: 'ja' },
-      glyph(tile.form), way ? el('span', { class: `tile-way is-${way}`, 'aria-hidden': 'true' }) : null);
+    const node = el('span', { class: `tile is-cell is-${tile.mark}${way ? ' has-way' : ''}${marked(tile) ? ' has-part' : ''}`, lang: 'ja' },
+      cellGlyph(tile.form), way ? el('span', { class: `tile-way is-${way}`, 'aria-hidden': 'true' }) : null,
+      marked(tile) ? el('span', { class: 'tile-part', 'aria-hidden': 'true' }) : null);
     node.style.setProperty('--i', i);
     return node;
   }
@@ -360,7 +382,7 @@ export function openGame(root, ctx) {
     const ways = engine.arrows(state(), i);
     const parts = g.slots.flatMap((slot, s) => slot.tiles.map((tile, k) => {
       const way = ways && ways[s][k];
-      return `${tile.form} ${markText(tile.mark)}${way ? t('game.listSep') + t(`game.way.${way}`) : ''}`;
+      return `${tile.form} ${tileText(tile)}${way ? t('game.listSep') + t(`${kanjiMode() ? 'game.wayKanji' : 'game.way'}.${way}`) : ''}`;
     }));
     const list = parts.join(t('game.listSep'));
     return g.word ? t('game.rowLabel', { n: i + 1, word: g.word, parts: list }) : t('game.rowLabelParts', { n: i + 1, parts: list });
@@ -376,7 +398,7 @@ export function openGame(root, ctx) {
     let n = 0;
     const ways = engine.arrows(state(), i);
     const perSlot = g.slots.map((slot, s) => slot.tiles.map((tile, k) => tileNode(tile, n++, ways && ways[s][k])));
-    const row = g.parts
+    const row = g.parts || kanjiMode()
       ? el('div', { class: `board-row${reveal ? ' is-new' : ''}`, role: 'listitem', 'aria-label': rowLabel(g, i) },
         el('span', { class: 'row-tiles', 'aria-hidden': 'true' }, laidOut(perSlot)),
         madeColumn(g.word))
@@ -409,8 +431,8 @@ export function openGame(root, ctx) {
         'aria-pressed': String(i === ui.active),
         'aria-label': t(label, { cell: cellName(i), part: id || (ghost && ghost.form) }),
         onclick: () => selectCell(i)
-      }, id ? glyph(known ? shown.get(i).form : id)
-        : ghost ? el('span', { class: 'cell-ghost', 'aria-hidden': 'true' }, glyph(ghost.form)) : null);
+      }, id ? cellGlyph(known ? shown.get(i).form : id)
+        : ghost ? el('span', { class: 'cell-ghost', 'aria-hidden': 'true' }, cellGlyph(ghost.form)) : null);
     }));
     return el('div', {
       class: `board-row is-next${ui.rowError ? ' is-error' : ''}`, role: 'group', 'aria-describedby': 'game-cells-help',
@@ -496,7 +518,8 @@ export function openGame(root, ctx) {
     const n = state().palette.length;
     const width = picker.clientWidth;
     const gap = px(tk.spacing.xs);
-    const least = px(tk.layout.keySm);
+    // Kanji keys are a little bigger (Idioms; the user agreed, 2026-12-19).
+    const least = px(kanjiMode() ? tk.layout.key : tk.layout.keySm);
     let cols = 1;
     for (let rows = 1; rows <= n + 3; rows += 1) {
       cols = Math.ceil((n + 3) / rows);
@@ -531,11 +554,11 @@ export function openGame(root, ctx) {
     // the result takes the keyboard's place (styles.css .is-held); until
     // the width changes (a phone's bar coming and going changes only the
     // height).
-    const held = partsMode() && !keyboard && ui.held && ui.held.width === window.innerWidth ? ui.held : null;
+    const held = cellMode() && !keyboard && ui.held && ui.held.width === window.innerWidth ? ui.held : null;
     board.classList.toggle('is-held', !!held);
     if (held) board.style.setProperty('--held-h', `${held.height}px`);
     else board.style.removeProperty('--held-h');
-    if (!partsMode()) {
+    if (!cellMode()) {
       ['cell', 'frame', 'wrap', 'centred'].forEach((k) => board.removeAttribute(`data-${k}`));
       picker.removeAttribute('data-keys');
       return;
@@ -603,7 +626,9 @@ export function openGame(root, ctx) {
     const guide = guideShown(state());
     const strokesHeight = guide && engine.clues(state()).strokes ? md + xs : 0;
     const guideGap = guide ? parseFloat(getComputedStyle(frames).marginBottom) || 0 : 0;
-    const framesHeight = (c, f) => (guide ? f + xs + strokesHeight + guideGap : 0);
+    // Idioms' frames are a cell each (styles.css .board.is-kanji).
+    const frameOf = (c, f) => (kanjiMode() ? c : f);
+    const framesHeight = (c, f) => (guide ? frameOf(c, f) + xs + strokesHeight + guideGap : 0);
     const rowsHeight = (c, lines) => rows * lines * c + (rows * lines - 1) * xs;
     const fits = (c, f, k, lines) => (keyboard
       ? others(k) + framesHeight(c, f) + rowsHeight(c, lines) <= window.innerHeight
@@ -647,7 +672,7 @@ export function openGame(root, ctx) {
       const lg = px(tk.spacing.lg);
       const margin = parseFloat(getComputedStyle(frames).marginBottom) || 0;
       // The guide's room as framesHeight() counts it, with a strokes line.
-      const all = (c, f, k, line) => others(k) + f + xs + line + xs + margin + rowsHeight(c, 1) <= window.innerHeight;
+      const all = (c, f, k, line) => others(k) + frameOf(c, f) + xs + line + xs + margin + rowsHeight(c, 1) <= window.innerHeight;
       const c = px(tk.layout[sizeKey('cell', pick.cell)]);
       let f = px(tk.layout[sizeKey('frame', pick.frame)]);
       let k = px(tk.layout[sizeKey('keys', pick.keys)]);
@@ -701,11 +726,14 @@ export function openGame(root, ctx) {
   // Tapping a frame opens the kanji card (js/play/reveal.js). While a row
   // reveals, the guide shows the state before it (ui.frameFrom), then
   // catches up.
+  // Idioms: a cell is a whole kanji, so a part is found only by Reveal a
+  // part (engine.clues parts), which puts it in its frame.
   function knownOf(s) {
     const c = engine.clues(s);
     const solved = new Set(c.solved);
+    const shownParts = new Set(c.parts.map((p) => `${p.slot}:${p.part}`));
     return knownKanji(s.answer, data, {
-      found: (slot, i) => s.found[`${slot}:${i}`] === 'hit',
+      found: (slot, i) => (kanjiMode() ? shownParts.has(`${slot}:${i}`) : s.found[`${slot}:${i}`] === 'hit'),
       solved: (slot) => solved.has(slot),
       shape: splitShown() || !!c.layout,
       strokes: !!c.strokes
@@ -713,7 +741,7 @@ export function openGame(root, ctx) {
   }
 
   function guideShown(s) {
-    return partsMode() && framesShow(knownOf(s), splitShown());
+    return cellMode() && framesShow(knownOf(s), splitShown(), { whole: kanjiMode() });
   }
 
   function renderFrame() {
@@ -763,8 +791,11 @@ export function openGame(root, ctx) {
 
   function renderBoard() {
     const s = state();
-    board.classList.toggle('is-parts', partsMode());
-    board.classList.toggle('is-flat', partsMode() && !grouped());
+    // Idioms' cells lay out like parts' (styles.css .board.is-parts);
+    // .is-kanji marks the board for its own rules (the part dot).
+    board.classList.toggle('is-parts', cellMode());
+    board.classList.toggle('is-kanji', kanjiMode());
+    board.classList.toggle('is-flat', cellMode() && !grouped());
     board.classList.toggle('has-made', madeShown());
     renderShift(s);
     if (board.isConnected) fitBoard();
@@ -787,7 +818,7 @@ export function openGame(root, ctx) {
 
     // Every row, like Wordle: the next one, then blanks.
     const next = [];
-    if (partsMode()) {
+    if (cellMode()) {
       if (s.status === 'playing') next.push(pendingCells());
       const blanks = s.rows - s.guesses.length - (s.status === 'playing' ? 1 : 0);
       for (let k = 0; k < blanks; k += 1) next.push(blankRow());
@@ -823,9 +854,10 @@ export function openGame(root, ctx) {
   // The hints modal (the pill in the header): Use asks once more; a hint
   // you hold none of and could use now can be bought there.
   function pickHints() {
-    if (!playing() || !partsMode()) return;
+    if (!playing() || !cellMode()) return;
     openHints({
       powers: hintsFor(state()),
+      kanji: kanjiMode(),
       read: (id) => {
         const held = store.held()[id] || 0;
         const free = hintsFree();
@@ -898,13 +930,20 @@ export function openGame(root, ctx) {
       .map((c) => boardNext.querySelector(`[data-index="${c.cell}"]`));
     playOnBoard({
       effect, result, cells,
-      keyOf: (id) => choices.querySelector(`[data-key="${CSS.escape(id)}"]`),
+      // Idioms' keys are whole kanji: a part shown never flashes one.
+      keyOf: (id) => (kanjiMode() ? null : choices.querySelector(`[data-key="${CSS.escape(id)}"]`)),
       palette: choices.querySelector('.palette'),
       addedRow: boardNext.lastElementChild,
       arrows: [...boardDone.querySelectorAll('.tile-way')]
     });
-    if (effect === 'eliminateParts' && result.eliminated) say('info', t('game.powers.swept', { n: result.eliminated.length }));
-    if (effect === 'pointNear') say('info', result.arrows ? t('game.powers.pointed', { n: result.arrows }) : t('game.powers.pointLater'));
+    // Idioms' words: kanji, not parts; and Reveal a part's part is in its
+    // frame above the board, which plays its own arrival (frame.js isNew).
+    const kind = kanjiMode() ? 'Kanji' : '';
+    if (effect === 'eliminateParts' && result.eliminated) say('info', t(`game.powers.swept${kind}`, { n: result.eliminated.length }));
+    if (effect === 'pointNear') say('info', result.arrows ? t(`game.powers.pointed${kind}`, { n: result.arrows }) : t(`game.powers.pointLater${kind}`));
+    if (effect === 'revealParts' && kanjiMode() && result.parts && result.parts.length) {
+      say('info', t('game.powers.partShown', { n: result.parts[0].slot + 1 }));
+    }
   }
 
   // ── Keyboard ───────────────────────────────────────────────────────
@@ -976,15 +1015,19 @@ export function openGame(root, ctx) {
   }
 
   // A tapped part fills the selected cell, then the next empty cell is
-  // selected (the selection stays put when all are full).
+  // selected; when all are full, the next cell along, so a row being
+  // changed moves on like one being typed (2026-12-19, the user asked; it
+  // used to stay put). The last cell keeps the selection.
   function addPart(id) {
     const filled = ui.active;
     ui.cells[ui.active] = id;
     const n = ui.cells.length;
+    let empty = -1;
     for (let k = 1; k < n; k += 1) {
       const i = (ui.active + k) % n;
-      if (!ui.cells[i]) { ui.active = i; break; }
+      if (!ui.cells[i]) { empty = i; break; }
     }
+    ui.active = empty >= 0 ? empty : Math.min(filled + 1, n - 1);
     say(null, '');
     live.textContent = t('game.cellFilled', { cell: cellName(filled), part: id });
     // The part pops into its cell (styles.css .is-typed), in this draw only.
@@ -1076,7 +1119,7 @@ export function openGame(root, ctx) {
 
   function onKey(event) {
     byKeyboard = true;
-    if (!partsMode() || event.defaultPrevented) return;
+    if (!cellMode() || event.defaultPrevented) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     if (document.querySelector('dialog[open]')) return;   // a sheet has the keys
     const target = event.target instanceof Element ? event.target : null;
@@ -1138,7 +1181,8 @@ export function openGame(root, ctx) {
   //   after    nodes that close the last row (Delete and Guess)
   //   answer   debug mode: id → the cells (from 1) it fills in the answer
   function palette({ ids, marks, pressed, usable = null, onTap, label, after = [], answer = null }) {
-    const corners = keyCorners(data, RULES);
+    // Kanji keys (Idioms) have no other forms in their corners.
+    const corners = kanjiMode() ? new Map() : keyCorners(data, RULES);
     const isOn = (id) => !usable || pressed(id) || usable.has(id);
     // One key takes Tab into the keyboard: the last one focused, if it can
     // still be tapped, else the first that can.
@@ -1160,7 +1204,7 @@ export function openGame(root, ctx) {
         'aria-label': [mark ? `${id} ${markText(mark)}` : id, cells ? t('game.debugCells', { cells: cells.join(t('game.listSep')) }) : null].filter(Boolean).join(t('game.listSep')),
         onclick: () => onTap(id)
       },
-        glyph(id),
+        cellGlyph(id),
         corner ? el('span', { class: 'palette-variant', 'aria-hidden': 'true' }, glyph(corner)) : null,
         cells ? el('span', { class: 'key-dots', 'aria-hidden': 'true' },
           cells.map((n) => el('span', { class: 'key-dot' }, String(n)))) : null);
@@ -1193,24 +1237,26 @@ export function openGame(root, ctx) {
       pressed: (id) => ui.cells[ui.active] === id,
       usable: guided ? new Set(tilesForPlace(data, state().palette, where.pos)) : null,
       onTap: addPart,
-      label: place ? t('game.palettePlace', { place }) : t('game.palette'),
+      label: place ? t('game.palettePlace', { place }) : t(kanjiMode() ? 'game.paletteKanji' : 'game.palette'),
       after: [deleteButton, guessButton],
       answer: store.get().settings.debug ? answerCells() : null
     });
   }
 
   // Debug mode (Settings): each part of the answer → the cells it fills,
-  // numbered from 1 in writing order, so its keys show the whole order.
+  // numbered from 1 in writing order, so its keys show the whole order
+  // (Idioms: each kanji → its cells).
   function answerCells() {
     const out = new Map();
-    [...state().answer].flatMap((ch) => data.kanji[ch].parts.map((p) => p.el)).forEach((id, i) => {
+    const ids = kanjiMode() ? [...state().answer] : [...state().answer].flatMap((ch) => data.kanji[ch].parts.map((p) => p.el));
+    ids.forEach((id, i) => {
       out.set(id, [...(out.get(id) || []), i + 1]);
     });
     return out;
   }
 
   function renderChoices() {
-    if (!playing() || !partsMode()) { choices.replaceChildren(); return; }
+    if (!playing() || !cellMode()) { choices.replaceChildren(); return; }
     choices.replaceChildren(partsChoices());
     labelKeys();
   }
@@ -1254,8 +1300,9 @@ export function openGame(root, ctx) {
     // Drawn again: no longer on its way out (showResult).
     picker.inert = false;
     picker.classList.remove('is-leaving');
-    const on = playing() && partsMode();
+    const on = playing() && cellMode();
     picker.classList.toggle('is-keyboard', on);
+    picker.classList.toggle('is-kanji', kanjiMode());
     if (!on) { picker.replaceChildren(); return; }
     // Under the keys, End game: quiet, as it's rarely wanted (it was a flag
     // in the header until 2026-11-10; the user asked).
@@ -1269,12 +1316,13 @@ export function openGame(root, ctx) {
   // ── Guessing ───────────────────────────────────────────────────────
 
   function submit() {
-    if (!partsMode()) return;
+    if (!cellMode()) return;
     if (ui.cells.includes(null)) {
       sayRow(t('game.errors.slots', { cells: ui.cells.length }));
       return;
     }
-    const r = engine.guess(state(), picksBySlot());
+    // Idioms: the kanji in order, a word.
+    const r = engine.guess(state(), kanjiMode() ? ui.cells.join('') : picksBySlot());
     if (r.error) {
       const detail = r.detail || {};
       sayRow(t(`game.errors.${r.error}`, { n: [...state().answer].length, cells: ui.cells.length, part: detail.part, cell: detail.cell }));
@@ -1368,8 +1416,8 @@ export function openGame(root, ctx) {
   // board lets go of the height it had with the keyboard up (ui.held), so
   // its rows and the card move up into the room the keyboard left; and if
   // the card still isn't all in sight, the page scrolls down to it at the
-  // same pace, but no further than leaves half the grid in sight
-  // (scrollGoal). Scrolling, a tap or a key calls it off where it is.
+  // same pace (scrollGoal). Scrolling, a tap or a key calls it off where
+  // it is.
   function glideToResult(wait) {
     stopGlide();
     const tr = window.TOKENS.active().transition;
@@ -1412,21 +1460,22 @@ export function openGame(root, ctx) {
   }
 
   // How far down the page goes to show the result card under the site
-  // header (which sticks): all of the card if it fits, else its top; but
-  // never so far that less than half the grid is in sight, or the last row
-  // played (a win's solved row) goes under the header. null when the card
-  // is in sight already.
+  // header (which sticks): all of the card if it fits, else its top under
+  // the header with a strip of the board above it (spacing.md, 16 px,
+  // over the usual gap: the last row's tiles peek out; 32 was more than
+  // the user wanted), as far as the page goes. The board
+  // may go up out of sight: the card is what's left to read (2026-12-19,
+  // the user asked; it used to stop with half the grid in sight, rows of
+  // room the card needed). null when the card is in sight already.
   function scrollGoal() {
     const head = document.querySelector('.app-header');
     const under = head ? head.getBoundingClientRect().bottom : 0;
-    const gap = parseFloat(window.TOKENS.active().spacing.md) || 0;
+    const sp = window.TOKENS.active().spacing;
+    const gap = parseFloat(sp.md) || 0;
+    const peek = parseFloat(sp.md) || 0;
     const card = result.getBoundingClientRect();
-    const rows = grid.getBoundingClientRect();
-    const last = boardDone.lastElementChild;
-    const need = Math.min(card.top - under - gap, card.bottom + gap - window.innerHeight);
-    const most = Math.min(rows.top + rows.height / 2 - under,
-      last ? last.getBoundingClientRect().top - under - gap : Infinity,
-      document.documentElement.scrollHeight - window.innerHeight - window.scrollY);
+    const need = Math.min(card.top - under - gap - peek, card.bottom + gap - window.innerHeight);
+    const most = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
     const by = Math.min(need, most);
     return by > 0 ? window.scrollY + by : null;
   }
@@ -1573,7 +1622,7 @@ export function openGame(root, ctx) {
     root.replaceChildren(el('section', { class: 'game', 'aria-labelledby': 'game-title' },
       renderBrief(), board, picker, result, live,
       el('p', { class: 'visually-hidden', id: 'game-cells-help' }, t('game.cellsHelp')),
-      el('p', { class: 'visually-hidden', id: 'game-keys-help' }, t('game.keysHelp'))));
+      el('p', { class: 'visually-hidden', id: 'game-keys-help' }, t(kanjiMode() ? 'game.keysHelpKanji' : 'game.keysHelp'))));
     renderBoard();   // again, sized now that the board has a width (fitBoard)
   }
 
