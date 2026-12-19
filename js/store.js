@@ -5,10 +5,15 @@
  *
  * Shape (v3: v2's shape, every save started afresh at the launch)
  *   v             schema version
- *   settings      { theme, tiles, effect, scheme, lang, level, debug, installLater,
- *                 confirmHintBuy, confirmOmikuji, langAsked, langTipSeen, hintTipSeen }
- *                 scheme and lang null = follow the device; level: the
- *                 difficulty for new games (js/config/levels.js); debug:
+ *   settings      { theme, tiles, effect, scheme, lang, level, levels, mode, debug,
+ *                 installLater, confirmHintBuy, confirmOmikuji, langAsked,
+ *                 langTipSeen, hintTipSeen }
+ *                 scheme and lang null = follow the device; levels: each
+ *                 mode's level for its new games, { [modeId]: levelId }, set
+ *                 by its card's switches (js/config/levels.js, step 10.2);
+ *                 level: the one level every mode shared before that, still
+ *                 the start for a mode not in levels; mode: the mode card
+ *                 open on the play page (null: the first listed); debug:
  *                 the answer on the game's keys and free hints (Settings,
  *                 hidden until About's title there is tapped 8 times);
  *                 installLater: the date the home-screen tip was put off
@@ -96,7 +101,7 @@ export function fresh() {
     // the gear tapped. hintTipSeen: the first game's welcome bonus card,
     // pointing at the hints button, has been used or closed (app.js,
     // js/play/screen.js).
-    settings: { ...DEFAULT_LOOK, scheme: null, lang: null, level: DEFAULT_LEVEL, debug: false, installLater: null, confirmHintBuy: true, confirmOmikuji: true, langAsked: false, langTipSeen: false, hintTipSeen: false },
+    settings: { ...DEFAULT_LOOK, scheme: null, lang: null, level: DEFAULT_LEVEL, levels: {}, mode: null, debug: false, installLater: null, confirmHintBuy: true, confirmOmikuji: true, langAsked: false, langTipSeen: false, hintTipSeen: false },
     ledger: start,
     unlocked: {},
     tried: {},

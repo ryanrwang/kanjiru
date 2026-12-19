@@ -482,6 +482,29 @@ test('levels: only a level with freeMeaning shows the meaning for free', () => {
   assert.equal(engine.clues(engine.newGame(start('k1', '明'))).meaningFreeAt, MODE.k1.freeMeaning);
 });
 
+test('Reverse: the meaning shows from the start at any level, with the answer\'s size', () => {
+  const engine = setup();
+  const reverse = (answer, level) => engine.newGame(start('reverse', answer, { level, daily: false }));
+  ['normal', 'hard', 'guided', 'guided-hard'].forEach((level) => {
+    const game = reverse('明', level);
+    const c = engine.clues(game);
+    assert.equal(game.rows, MODE.reverse.guesses);
+    assert.deepEqual(c.meaning, engine.answerInfo('明').meanings, `${level}: shown before any guess`);
+    assert.equal(c.meaningFree, false, 'the mode gives it: not tagged free');
+    assert.deepEqual(c.given, { kanji: 1, parts: 2 }, '明: one kanji, 日 and 月');
+    assert.equal(engine.canUse(game, 'meaning'), 'off', 'no Meaning hint in Reverse');
+    assert.notEqual(engine.canUse(game, 'layout'), 'off', 'the other hints are offered');
+  });
+  const classic = engine.newGame(start('main', '明', { level: 'normal', daily: false }));
+  assert.equal(engine.clues(classic).given, null, 'Classic gives nothing');
+  assert.equal(engine.clues(classic).meaning, null);
+  assert.equal(engine.canUse(classic, 'meaning'), null);
+  // The same win pays three quarters of Classic's.
+  const won = (game) => play(engine, game, ['門', '日'], ['日', '月']);
+  const ratio = engine.points(won(reverse('明', 'normal'))).multiplier / engine.points(won(classic)).multiplier;
+  assert.equal(ratio, MODE.reverse.points / MODE.main.points);
+});
+
 test('levels: points pay per part found and the level multiplies them', () => {
   const engine = setup();
   // 日 yellow (+4), then 日 green (+6 more), 月 green (+10) and the win: 100 + 10 × 4 unused rows.

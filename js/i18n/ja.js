@@ -12,6 +12,8 @@ export default {
     points: 'ポイント',
     wallet: 'ポイント {amount}。ポイント画面を開く',
     walletNew: 'ポイント {amount}。新しいきせかえがあります。ポイント画面を開く',
+    streak: '連勝：{n}回連続。ポイント画面を開く',
+    streakTitle: '連勝',
     shrine: 'おみくじを引く',
     game: 'プレイ',
     hints: 'ヒント {n}個。ヒントを開く',
@@ -64,14 +66,17 @@ export default {
   // プレイカード：ゲーム（デイリーのあるモードでは今日のデイリー）、むずかしい・ガイドのスイッチ、遊ぶ
   play: {
     gaveUp: 'あきらめました。答えは「{answer}」でした。',
+    modes: 'モード',
     soon: '近日公開',
+    soonTag: '近日公開',
     loading: '読み込み中…',
     loadFailed: 'ゲームを読み込めませんでした。通信状況を確認して、再読み込みしてください。',
     practiceOnly: 'デイリーはまだありません。もっと遊んでポイントを貯めよう。',
     daily: 'デイリー #{n}',
     ready: '今日のことばをパーツから当てよう。チャンスは{rows}回。',
-    readyAny: 'ことばをパーツから当てよう。チャンスは{rows}回。',
     going: '回答 {n}/{rows}・{level}',
+    row: '{n}回目（{rows}回中）',
+    rowLevel: '{n}回目（{rows}回中）・{level}',
     won: '{n}回でクリア ✓・{level}',
     lost: '今日はクリアならず・{level}',
     level: 'レベル',
@@ -86,6 +91,11 @@ export default {
     },
     start: 'プレイ',
     continue: '続ける',
+    startMode: '{mode}をプレイ',
+    continueMode: '{mode}を続ける',
+    newGame: '新しいゲーム',
+    brand: '漢じる',
+    streak: '連勝：{n}回連続',
     result: '結果を見る',
     more: 'もう一度遊ぶ',
     nextDaily: '次のデイリーまで'
@@ -93,6 +103,7 @@ export default {
 
   game: {
     home: 'トップに戻る',
+    brief: { size: '漢字{kanji}字・パーツ{parts}個' },
     listSep: '、',
     // 意味は辞書の英語なので、英語の区切り
     meaningSep: ', ',
@@ -180,6 +191,7 @@ export default {
         useless: '新しくわかることがありません。',
         over: 'ゲームは終了しました。',
         mode: '{n}字以上の答えだけで使えます。',
+        off: 'このモードにはないヒントです。',
         unknown: 'このモードでは使えません。'
       }
     },
@@ -255,6 +267,7 @@ export default {
     spend: 'ポイントを使う',
     streak: '連勝',
     streakDays: '{n}回連続',
+    streakMode: '{mode}：{n}回連続',
     share: 'シェア',
     copied: 'コピーしました。好きな場所に貼り付けてください。',
     copyManually: '上のテキストを選択して、コピーしてください。',
@@ -277,6 +290,7 @@ export default {
     wallet: '所持ポイント',
     hints: '所持ヒント',
     streak: '連勝',
+    modeStreak: '{mode}：{n}回連続',
     achievements: '実績',
     of: '{total}個中{n}個'
   },
@@ -579,11 +593,13 @@ export default {
   },
 
   mode: {
-    main: { name: '漢じる' },
-    k1: { name: '漢字一字' },
-    k2: { name: '二字熟語' },
-    k3: { name: '三字熟語' },
-    k4: { name: '四字熟語' }
+    main: { name: '漢じる クラシック', short: 'クラシック', desc: 'ことばをパーツから当てよう。チャンスは{rows}回。' },
+    reverse: { name: '漢じる リバース', short: 'リバース', desc: '意味からことばを当てよう。チャンスは{rows}回。' },
+    idiom: { name: '漢じる 四字熟語', short: '四字熟語', desc: '四字熟語を、漢字ごとに当てよう。' },
+    k1: { name: '漢字一字', short: '漢字一字', desc: '' },
+    k2: { name: '二字熟語', short: '二字熟語', desc: '' },
+    k3: { name: '三字熟語', short: '三字熟語', desc: '' },
+    k4: { name: '四字熟語', short: '四字熟語', desc: '' }
   },
 
   level: {
@@ -791,9 +807,19 @@ export default {
     'streak-30': { name: '一か月', desc: 'デイリーを30日連続で解く。' },
     'win-run-5': { name: '好調', desc: '5問続けて解く。' },
     'win-run-10': { name: '快進撃', desc: '10問続けて解く。' },
-    'sharp-eye': { name: '慧眼', desc: '2回以内で解く。' },
-    unaided: { name: '独力', desc: 'ヒントなしでクリアする。' },
-    'hard-win': { name: '難関突破', desc: '「むずかしい」をオンにしてパズルを解く。' },
+    'sharp-eye': { name: '慧眼', desc: 'クラシックを2回以内で解く。' },
+    unaided: { name: '独力', desc: 'ヒントなしでクラシックをクリアする。' },
+    'hard-win': { name: '難関突破', desc: '「むずかしい」をオンにしてクラシックを解く。' },
+    'classic-run-5': { name: 'クラシック・連勝', desc: 'クラシックで5問続けて解く。' },
+    'reverse-unaided': { name: 'リバース・独力', desc: 'ヒントなしでリバースをクリアする。' },
+    'reverse-hard': { name: 'リバース・難関突破', desc: '「むずかしい」をオンにしてリバースを解く。' },
+    'reverse-quick': { name: '速読', desc: 'リバースを2回以内で解く。' },
+    'reverse-run-5': { name: 'リバース・連勝', desc: 'リバースで5問続けて解く。' },
+    'idiom-unaided': { name: '四字熟語・独力', desc: 'ヒントなしで四字熟語をクリアする。' },
+    'idiom-hard': { name: '四字熟語・難関突破', desc: '「むずかしい」をオンにして四字熟語を解く。' },
+    'idiom-quick': { name: '一目瞭然', desc: '四字熟語を2回以内で解く。' },
+    'idiom-run-5': { name: '四字熟語・連勝', desc: '四字熟語を5問続けて解く。' },
+    'all-modes': { name: 'オールラウンダー', desc: 'すべてのモードでクリアする。' },
     'collector-50': { name: 'コレクター', desc: '50種類の漢字を解く。' },
     'full-set': { name: '全制覇', desc: '1日ですべての長さのデイリーを解く。' }
   }

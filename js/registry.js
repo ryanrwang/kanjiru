@@ -21,7 +21,7 @@ export { MODES, SLOTS, SKINS, DEFAULT_LOOK, POWERS, ECONOMY, ACHIEVEMENTS, RULES
 
 // Where each catalogue entry's text lives in js/i18n/*.js.
 export const TEXT_KEYS = {
-  mode: (id) => [`mode.${id}.name`],
+  mode: (id) => [`mode.${id}.name`, `mode.${id}.short`, `mode.${id}.desc`],
   level: (id) => [`level.${id}.name`, `level.${id}.desc`],
   slot: (id) => [`slot.${id}`],
   skin: (slot, id) => [`skin.${slot}.${id}`],
@@ -53,15 +53,22 @@ export const KNOWN_EFFECTS = [
 ];
 // The hint drawings js/play/hint-art.js has (ART), for powers.js art, and
 // the ways an icons look can draw them (skins.js style).
+// Mode seal colours (modes.js seal): tokens.js color.seal.
+export const KNOWN_SEALS = ['shu', 'ai', 'matcha', 'sumi'];
+// How a mode's badge moves when its card opens (modes.js sealMove).
+export const KNOWN_SEAL_MOVES = ['press', 'flip', 'count'];
 export const KNOWN_ART = ['tally', 'split', 'book', 'arrows', 'broom', 'part', 'plus-one', 'kanji'];
 export const ICON_STYLES = ['emoji', 'illustrated', 'seal', 'badge'];
 export const KNOWN_STATS = [
-  'wins', 'bestStreak', 'fastestWin', 'cleanWins', 'collected', 'hardWins', 'fullSetDays'
+  'wins', 'bestStreak', 'fastestWin', 'cleanWins', 'collected', 'hardWins', 'fullSetDays', 'modesWon'
 ];
 // Marks a part can get that pay points (js/engine/score.js).
 export const MARK_POINTS = ['hit', 'near', 'other'];
 // What a guess can be (js/config/levels.js guess).
 export const GUESS_KINDS = ['kanji', 'parts'];
+// The level switches a mode's card can show (modes.js switches): the
+// fields of the same names in levels.js.
+export const LEVEL_SWITCHES = ['hard', 'guided'];
 const UNLOCK_TYPES = ['free', 'points', 'achievement'];
 const WHEN = ['before', 'during'];
 
@@ -82,13 +89,19 @@ export function validate() {
 
   // Modes
   checkIds(MODES, 'mode');
-  const lists = new Set();
+  // Two modes may play one list (Reverse plays Classic's answers).
   MODES.forEach((m) => {
     if (m.length !== null && !(Number.isInteger(m.length) && m.length >= 1)) say(`mode "${m.id}" needs a length, or null`);
     if (typeof m.answers !== 'string' || !m.answers) say(`mode "${m.id}" needs answers: a list in data/game/answers.json`);
-    if (lists.has(m.answers)) say(`two modes play the answer list "${m.answers}"`);
-    lists.add(m.answers);
     if (typeof m.listed !== 'boolean') say(`mode "${m.id}" needs listed: true or false`);
+    if (!Array.isArray(m.switches) || m.switches.some((k) => !LEVEL_SWITCHES.includes(k))) {
+      say(`mode "${m.id}" needs switches: a list of ${LEVEL_SWITCHES.join(', ')}`);
+    }
+    if (!KNOWN_SEAL_MOVES.includes(m.sealMove)) say(`mode "${m.id}" needs sealMove: one of ${KNOWN_SEAL_MOVES.join(', ')}`);
+    if (m.sealMove === 'count' && !RULES.numerals.includes(m.numeral)) say(`mode "${m.id}" counts up to its numeral, which rules.js numerals lacks`);
+    if (!KNOWN_SEALS.includes(m.seal)) say(`mode "${m.id}" needs seal: one of ${KNOWN_SEALS.join(', ')}`);
+    if ('meaning' in m && typeof m.meaning !== 'boolean') say(`mode "${m.id}" has meaning: it must be true or false`);
+    (m.noPowers || []).forEach((id) => { if (!POWERS.some((p) => p.id === id)) say(`mode "${m.id}" names an unknown power in noPowers: "${id}"`); });
     if (!Number.isInteger(m.guesses) || m.guesses < 1) say(`mode "${m.id}" has a bad guess count`);
     if (!Number.isInteger(m.palette) || m.palette < 1) say(`mode "${m.id}" needs a palette size`);
     if (m.freeMeaning !== null && !(Number.isInteger(m.freeMeaning) && m.freeMeaning >= 0)) {
@@ -203,6 +216,9 @@ export function validate() {
     if (a.reward && retired(a.reward.power)) say(`achievement "${a.id}" rewards retired power "${a.reward.power}"`);
     if (a.reward && a.reward.points !== undefined && !(a.reward.points > 0)) say(`achievement "${a.id}" needs reward points above 0`);
     if ('retired' in a && typeof a.retired !== 'boolean') say(`achievement "${a.id}" needs retired: true or false`);
+    [a.mode, ...(a.needs || [])].filter((id) => id !== undefined).forEach((id) => {
+      if (!MODE[id]) say(`achievement "${a.id}" names unknown mode "${id}"`);
+    });
   });
   if (!(ECONOMY.startingPoints >= 0)) say('economy.startingPoints needs a number');
   ['chanceOnPerfect', 'perfectShare'].forEach((k) => {

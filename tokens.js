@@ -164,10 +164,10 @@
     },
     fontWeight: { regular: '400', medium: '500', bold: '700', black: '900' },
     lineHeight: { tight: '1.1', snug: '1.3', normal: '1.5', relaxed: '1.7' },
-    letterSpacing: { 0: '0', 2: '0.02em', 8: '0.08em' },
+    letterSpacing: { '-2': '-0.02em', 0: '0', 2: '0.02em', 8: '0.08em' },
 
     // Larger fixed sizes (layout widths), still on the 4px grid.
-    size: { 120: '120px', 240: '240px', 280: '280px', 560: '560px' },
+    size: { 120: '120px', 240: '240px', 280: '280px', 400: '400px', 560: '560px' },
 
     radius: {
       0: '0px', 4: '4px', 8: '8px', 12: '12px', 16: '16px', 24: '24px', full: '9999px'
@@ -355,6 +355,15 @@
       // (the user asked, 2026-12-18). At least 3:1 on every surface, its
       // text 4.5:1.
       notice: { bg: c.vermilion[600], text: c.white },
+      // Each mode's seal on its card (modes.js seal), the same in every
+      // skin so the modes always look apart; white text at least 5.9:1.
+      seal: {
+        // ink: the mode's word in that colour on the page (at least 4.5:1).
+        shu:    { bg: c.vermilion[600], text: c.white, ink: c.vermilion[600] },
+        ai:     { bg: c.ai[500],        text: c.white, ink: c.ai[500] },
+        matcha: { bg: c.matcha[700],    text: c.white, ink: c.matcha[700] },
+        sumi:   { bg: c.sumi[700],      text: c.white, ink: c.sumi[700] }
+      },
       hint: {
         bulb:  c.kin[300],
         glint: c.white,
@@ -406,6 +415,7 @@
         relaxed: primitives.lineHeight.relaxed
       },
       tracking: {
+        tight: primitives.letterSpacing['-2'],
         none: primitives.letterSpacing[0],
         wide: primitives.letterSpacing[2],
         caps: primitives.letterSpacing[8]
@@ -426,6 +436,9 @@
       // The first game's tip under the hints in the header (app.js), and
       // its arrow's box (app.js TIP_ARROW is drawn to it).
       tip:       primitives.size[280],
+      // How deep a badge turning in 3D looks (styles.css .play-head, the
+      // Reverse badge's flip): nearer is more dramatic.
+      perspective: primitives.size[400],
       tipArrowW: s[20],
       tipArrowH: s[12],
       swatch:    s[96],
@@ -545,7 +558,13 @@
       // is simply there.
       shake:    primitives.duration[800],
       stick:    primitives.duration[500],
-      unfold:   primitives.duration[500]
+      unfold:   primitives.duration[500],
+      // A mode's badge when its card opens (modes.js sealMove, the user
+      // asked, 2026-12-19): stamped, turned, or counting up, one numeral
+      // a step.
+      sealPress: primitives.duration[500],
+      sealFlip:  primitives.duration[800],
+      sealCount: primitives.duration[200]
     },
 
     // How far a move scales (styles.css): a press, a modal coming in, a
@@ -582,6 +601,13 @@
   var darkOverrides = {
     color: {
       notice: { bg: c.vermilion[400], text: c.gray[950] },
+      // On a dark page a mode's word takes its colour's light end.
+      seal: {
+        shu:    { ink: c.vermilion[300] },
+        ai:     { ink: c.ai[300] },
+        matcha: { ink: c.matcha[300] },
+        sumi:   { ink: c.sumi[300] }
+      },
       text: {
         primary:   c.gray[50],
         secondary: c.gray[300],

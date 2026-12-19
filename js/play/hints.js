@@ -10,7 +10,7 @@
  * drawn in the player's icons look (js/play/hint-art.js), so nothing here
  * names a power.
  */
-import { POWERS, OFFERED_POWERS } from '../registry.js';
+import { POWERS, OFFERED_POWERS, MODE } from '../registry.js';
 import { t, lang } from '../i18n.js';
 import { el, openSheet, closeSheet, dismissable } from '../dom.js';
 import { bump } from '../toast.js';
@@ -100,7 +100,9 @@ const TITLES = { revealMeaning: 'game.clue.meaning', revealReading: 'game.clue.r
 export function renderClues({ engine, state, onOpen = null }) {
   const c = engine.clues(state);
   const items = [];
-  const meaning = meaningText(c);
+  // A mode that gives the meaning shows it above the board instead
+  // (js/play/screen.js renderBrief()).
+  const meaning = c.given ? null : meaningText(c);
   if (meaning) {
     items.push(chip({
       effects: 'revealMeaning', extra: 'clue-chip is-meaning', onOpen,
@@ -117,9 +119,11 @@ export function renderClues({ engine, state, onOpen = null }) {
   return items.length ? el('div', { class: 'clues', 'aria-live': 'polite' }, items) : null;
 }
 
-// The hints this answer allows: every offered power long enough for it.
+// The hints this game allows: every offered power long enough for its
+// answer that its mode offers (modes.js noPowers).
 export function hintsFor(state) {
-  return OFFERED_POWERS.filter((p) => (p.minLength || 1) <= [...state.answer].length);
+  const off = (MODE[state.mode] || {}).noPowers || [];
+  return OFFERED_POWERS.filter((p) => (p.minLength || 1) <= [...state.answer].length && !off.includes(p.id));
 }
 
 // Why a power can't be used now, as text, or ''. The rules come first, so

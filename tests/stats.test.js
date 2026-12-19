@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stats, newAchievements, streakRewards, passes } from '../js/engine/stats.js';
+import { stats, streaks, modeStreak, newAchievements, streakRewards, passes, statsFor, listedAchievements } from '../js/engine/stats.js';
 import { ACHIEVEMENTS, KNOWN_STATS, ECONOMY } from '../js/registry.js';
 
 const win = (date, answer, guesses = 3, powers = []) =>
@@ -38,6 +38,21 @@ test('streak: a day\'s games go in the order they finished', () => {
   assert.equal(stats(history).currentStreak, 1);
   const flipped = { main: { [at(5000)]: win('2026-11-02', '明'), [at(9000)]: loss('2026-11-02', '時') } };
   assert.equal(stats(flipped).currentStreak, 0);
+});
+
+test('streaks: each mode counts its own games; overall counts them all', () => {
+  const history = {
+    main: { [at(1000)]: win('2026-11-01', '明'), [at(3000)]: win('2026-11-01', '時') },
+    reverse: { [at(2000)]: loss('2026-11-01', '間'), [at(4000)]: win('2026-11-01', '林') }
+  };
+  const s = streaks(history);
+  assert.deepEqual({ current: s.current, best: s.best }, { current: 2, best: 2 }, 'the loss in Reverse broke the overall run');
+  assert.deepEqual(s.modes.main, { current: 2, best: 2 }, 'a loss in another mode leaves Classic\'s run');
+  assert.deepEqual(s.modes.reverse, { current: 1, best: 1 });
+  assert.equal(s.current, stats(history).currentStreak, 'the same overall streak as stats()');
+  assert.equal(modeStreak(history, 'main'), 2);
+  assert.equal(modeStreak(history, 'idiom'), 0, 'a mode never played: 0');
+  assert.deepEqual(streaks({}), { current: 0, best: 0, modes: {} });
 });
 
 test('wins, fastest, clean wins and kanji collected count practice too', () => {
@@ -89,12 +104,40 @@ test('achievements: atLeast, atMost, and never twice', () => {
   assert.equal(passes({ stat: 'wins', atLeast: 1 }, 1), true);
   assert.equal(passes({ stat: 'fastestWin', atMost: 2 }, 3), false);
   assert.equal(passes({ stat: 'fastestWin', atMost: 2 }, null), false);
-  const values = { wins: 1, bestStreak: 0, fastestWin: 2, cleanWins: 0, collected: 1, fullSetDays: 0 };
+  const main = { wins: 1, bestStreak: 0, fastestWin: 2, cleanWins: 0, collected: 1 };
+  const values = { ...main, fullSetDays: 0, modesWon: 1, modes: { main } };
   const ids = newAchievements(values, {}, ACHIEVEMENTS).map((a) => a.id);
   assert.ok(ids.includes('first-win'));
   assert.ok(ids.includes('sharp-eye'));
   assert.ok(!ids.includes('streak-7'));
   assert.ok(!newAchievements(values, { 'first-win': '2026-11-01' }).some((a) => a.id === 'first-win'));
+});
+
+test('achievements with a mode count that mode alone, and wait for it to play', () => {
+  const history = {
+    main: { p1: { date: '2026-12-19', guesses: ['甲', '乙'], won: true, powers: [] } },
+    reverse: { p2: { date: '2026-12-19', guesses: ['甲', '乙', '丙'], won: true, powers: ['layout'] } }
+  };
+  const values = stats(history);
+  assert.equal(values.modesWon, 2);
+  assert.equal(values.modes.reverse.fastestWin, 3);
+  const ids = newAchievements(values, {}, ACHIEVEMENTS).map((a) => a.id);
+  // Classic: two guesses, no hints. Reverse: three guesses, a hint.
+  assert.ok(ids.includes('sharp-eye') && ids.includes('unaided'));
+  assert.ok(!ids.includes('reverse-quick') && !ids.includes('reverse-unaided'));
+  // Idioms doesn't play yet, so neither its own nor All-rounder.
+  assert.ok(!ids.some((id) => id.startsWith('idiom-')) && !ids.includes('all-modes'));
+  assert.deepEqual(statsFor({ mode: 'idiom' }, values), {});
+});
+
+test('an achievement with needs counts wins in those modes alone; the list matches what can be earned', () => {
+  const won = { date: '2026-12-19', guesses: ['甲'], won: true, powers: [] };
+  const values = stats({ main: { p1: won }, reverse: { p2: won }, k1: { p3: won } });
+  assert.equal(values.modesWon, 3);
+  assert.equal(statsFor({ needs: ['main', 'reverse', 'idiom'] }, values).modesWon, 2);
+  const listed = listedAchievements({ achievements: { 'streak-7': '2026-11-01' } }).map((a) => a.id);
+  assert.ok(listed.includes('streak-7') && listed.includes('reverse-quick'));
+  assert.ok(!listed.includes('all-modes') && !listed.includes('idiom-hard') && !listed.includes('streak-30'));
 });
 
 test('streak rewards: each length passed pays', () => {

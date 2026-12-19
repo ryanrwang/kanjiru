@@ -60,10 +60,10 @@ import { el } from '../dom.js';
 import * as store from '../store.js';
 import { tilesForPlace, keyCorners } from '../engine/palette.js';
 import { MARKS } from '../engine/score.js';
-import { stats, games } from '../engine/stats.js';
+import { stats, games, modeStreak } from '../engine/stats.js';
 import { localDate, answersFor } from '../engine/daily.js';
 import * as session from './session.js';
-import { renderClues, hintsFor, whyNot, openHints, closeHints } from './hints.js';
+import { renderClues, hintsFor, whyNot, openHints, closeHints, meaningText } from './hints.js';
 import { kanjiFrame, strokesLine, frameLabel, guideShown as framesShow, knownKanji } from './frame.js';
 import { showCard, playOnBoard } from './reveal.js';
 import { renderResult } from './result.js';
@@ -207,6 +207,8 @@ export function openGame(root, ctx) {
   const live = el('p', { class: 'visually-hidden', 'aria-live': 'polite' });
   grid.append(frames, shape, boardDone, boardNext);
   board.append(grid);
+  // Over the board in a mode that gives the meaning (Reverse): renderBrief().
+  const brief = el('section', { class: 'game-brief', 'aria-label': t('game.clue.meaning') });
 
   function freshUi() {
     return {
@@ -1490,6 +1492,7 @@ export function openGame(root, ctx) {
       engine, data, mode, game, glyph,
       points: ui.points || engine.points(state()),
       streak: streak(),
+      modeStreak: modeStreak(store.get().history, mode.id),
       // A bonus hint gets a gift of its own on the card (2026-11-13, the
       // user asked for it to feel like a celebration); the rest list.
       rewards: rewards.filter((e) => e.why !== 'drop').map(describe),
@@ -1535,6 +1538,20 @@ export function openGame(root, ctx) {
 
   // ── Whole screen ───────────────────────────────────────────────────
 
+  // A mode that gives the meaning (Reverse, modes.js meaning) heads the
+  // board with it from the start, in the interface's language where the
+  // answer has one, and the answer's kanji and part counts under it.
+  // Returns null in any other mode.
+  function renderBrief() {
+    const c = engine.clues(state());
+    const meaning = c.given ? meaningText(c) : null;
+    if (!meaning) return null;
+    brief.replaceChildren(
+      el('p', { class: 'game-brief-meaning', lang: meaning.lang }, meaning.text),
+      el('p', { class: 'game-brief-size' }, t('game.brief.size', { kanji: c.given.kanji, parts: c.given.parts })));
+    return brief;
+  }
+
   function build() {
     stopFx();
     stopGlide();
@@ -1554,7 +1571,7 @@ export function openGame(root, ctx) {
     // The clues live inside the keyboard (renderPicker). The section is
     // named by the header's crumb (app.js).
     root.replaceChildren(el('section', { class: 'game', 'aria-labelledby': 'game-title' },
-      board, picker, result, live,
+      renderBrief(), board, picker, result, live,
       el('p', { class: 'visually-hidden', id: 'game-cells-help' }, t('game.cellsHelp')),
       el('p', { class: 'visually-hidden', id: 'game-keys-help' }, t('game.keysHelp'))));
     renderBoard();   // again, sized now that the board has a width (fitBoard)

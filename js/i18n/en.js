@@ -16,6 +16,9 @@ export default {
     wallet: 'Your points: {amount}. Open Points',
     walletNew: 'Your points: {amount}, and a new look. Open Points',
     shrine: 'Omikuji: draw a fortune',
+    // The overall streak, beside the points while one is going.
+    streak: 'Win streak: {n} in a row. Open Points',
+    streakTitle: 'Win streak',
     game: 'Play',
     hints: 'Hints: you have {n}. Open hints',
     // Points, Settings and About: back where you came from.
@@ -67,17 +70,22 @@ export default {
     deleted: 'Deleted {answer}.'
   },
 
-  // The play card: the game (or today's daily, in a mode with one), the Hard
-  // and Guided switches, then Play.
+  // The mode picker (step 10.2): a card per mode, one open at a time, with
+  // its switches, then its main button naming the mode, and New game for a
+  // game on the go. (Or today's daily, in a mode with one.)
   play: {
+    modes: 'Modes',
     soon: 'Coming soon',
+    soonTag: 'Soon',
     loading: 'Loading…',
     loadFailed: 'The game didn’t load. Check your connection and reload.',
     practiceOnly: 'No daily yet. Keep playing for points.',
     daily: 'Daily #{n}',
     ready: 'Guess today’s word from its parts in {rows} tries.',
-    readyAny: 'Guess a word from its parts in {rows} tries.',
     going: '{n} of {rows} guesses used · {level}',
+    // A game on the go, on its card: the row it's on.
+    row: 'Row {n} of {rows}',
+    rowLevel: 'Row {n} of {rows} · {level}',
     // The flag beside Continue, after giving up (app.js endFromCard).
     gaveUp: 'You gave up. The answer was {answer}.',
     won: 'Solved in {n} ✓ · {level}',
@@ -94,6 +102,14 @@ export default {
     },
     start: 'Play',
     continue: 'Continue',
+    // The open card's main button names its mode (mode.<id>.short).
+    startMode: 'Play {mode}',
+    continueMode: 'Continue {mode}',
+    newGame: 'New game',
+    // Small over each mode's name on its card.
+    brand: 'Kanjiru',
+    // A card's streak, read out (it shows as 🔥 and the number).
+    streak: 'Win streak: {n} in a row',
     result: 'See result',
     more: 'Play again',
     nextDaily: 'Next daily in'
@@ -101,6 +117,8 @@ export default {
 
   game: {
     home: 'Back to start',
+    // Reverse: under the meaning over the board, the answer's size.
+    brief: { size: '{kanji} kanji · {parts} parts' },
     listSep: ', ',
     meaningSep: ', ',
     layoutSep: ' · ',
@@ -191,6 +209,7 @@ export default {
         useless: 'It wouldn’t show anything new.',
         over: 'The game is over.',
         mode: 'Only for answers of {n} or more kanji.',
+        off: 'This mode doesn’t offer it.',
         unknown: 'Not in this mode.'
       }
     },
@@ -266,6 +285,8 @@ export default {
     spend: 'Spend them',
     streak: 'Win streak',
     streakDays: '{n} in a row',
+    // Under the overall streak: this mode's own.
+    streakMode: '{mode}: {n} in a row',
     share: 'Share',
     copied: 'Copied. Paste it anywhere.',
     copyManually: 'Select the text above and copy it.',
@@ -288,6 +309,8 @@ export default {
     wallet: 'Your points',
     hints: 'Hints held',
     streak: 'Win streak',
+    // Under the wallet: each mode's own streak.
+    modeStreak: '{mode}: {n} in a row',
     achievements: 'Achievements',
     of: '{n} of {total}'
   },
@@ -598,12 +621,16 @@ export default {
     }
   },
 
+  // Each mode: its card's name, the short name its buttons use ("Play
+  // Classic"), and a line on how it plays (2026-12-18, the user's names).
   mode: {
-    main: { name: 'Kanjiru' },
-    k1: { name: 'One kanji' },
-    k2: { name: 'Two kanji' },
-    k3: { name: 'Three kanji' },
-    k4: { name: 'Four kanji' }
+    main: { name: 'Kanjiru Classic', short: 'Classic', desc: 'Guess a word from its parts in {rows} tries.' },
+    reverse: { name: 'Kanjiru Reverse', short: 'Reverse', desc: 'Find the word from its meaning in {rows} tries.' },
+    idiom: { name: 'Kanjiru Idioms', short: 'Idioms', desc: 'Guess a four-kanji idiom, kanji by kanji.' },
+    k1: { name: 'One kanji', short: 'One kanji', desc: '' },
+    k2: { name: 'Two kanji', short: 'Two kanji', desc: '' },
+    k3: { name: 'Three kanji', short: 'Three kanji', desc: '' },
+    k4: { name: 'Four kanji', short: 'Four kanji', desc: '' }
   },
 
   level: {
@@ -817,9 +844,19 @@ export default {
     'streak-30': { name: 'One month', desc: 'Solve 30 dailies in a row.' },
     'win-run-5': { name: 'On a roll', desc: 'Solve 5 puzzles in a row.' },
     'win-run-10': { name: 'Unstoppable', desc: 'Solve 10 puzzles in a row.' },
-    'sharp-eye': { name: 'Sharp eye', desc: 'Solve a puzzle in 2 guesses.' },
-    unaided: { name: 'Unaided', desc: 'Win without any hints.' },
-    'hard-win': { name: 'Hard win', desc: 'Solve a puzzle with Hard on.' },
+    'sharp-eye': { name: 'Sharp eye', desc: 'Solve a Classic puzzle in 2 guesses.' },
+    unaided: { name: 'Unaided', desc: 'Win a Classic game without any hints.' },
+    'hard-win': { name: 'Hard win', desc: 'Solve a Classic puzzle with Hard on.' },
+    'classic-run-5': { name: 'Classic run', desc: 'Solve 5 Classic puzzles in a row.' },
+    'reverse-unaided': { name: 'Reverse unaided', desc: 'Win a Reverse game without any hints.' },
+    'reverse-hard': { name: 'Reverse hard win', desc: 'Solve a Reverse puzzle with Hard on.' },
+    'reverse-quick': { name: 'Quick read', desc: 'Solve a Reverse puzzle in 2 guesses.' },
+    'reverse-run-5': { name: 'Reverse run', desc: 'Solve 5 Reverse puzzles in a row.' },
+    'idiom-unaided': { name: 'Idioms unaided', desc: 'Win an Idioms game without any hints.' },
+    'idiom-hard': { name: 'Idioms hard win', desc: 'Solve an idiom with Hard on.' },
+    'idiom-quick': { name: 'At a glance', desc: 'Solve an idiom in 2 guesses.' },
+    'idiom-run-5': { name: 'Idioms run', desc: 'Solve 5 idioms in a row.' },
+    'all-modes': { name: 'All-rounder', desc: 'Win in every mode.' },
     'collector-50': { name: 'Collector', desc: 'Solve 50 different kanji.' },
     'full-set': { name: 'Full set', desc: 'Solve every daily length in one day.' }
   }

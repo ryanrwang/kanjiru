@@ -221,6 +221,10 @@ body [lang="ja"], .kanji { font-family: var(--font-family-kanji); }
    edge with a soft glow round it, and a lit bulb (app.js BULB). The edge
    is faint and the glow blurs it, so the curve reads smooth even where a
    hairline would step (2026-11-11, the user asked). */
+/* The overall streak, beside the points while one is going (app.js). */
+.head-streak { padding: 0 var(--spacing-md) 0 var(--spacing-sm); }
+.head-streak-icon { font-weight: var(--font-weight-regular); }
+
 #hints-open {
   border-color: color-mix(in srgb, var(--color-text-accent) calc(var(--opacity-disabled) * 100%), transparent);
   background: var(--color-interactive-selected);
@@ -460,6 +464,10 @@ body [lang="ja"], .kanji { font-family: var(--font-family-kanji); }
 @media (max-width: 419px) {
   html[lang="en"] .brand-kanji,
   html:not([lang="en"]) .brand-name { display: none; }
+  /* With the streak showing too, the controls sit closer and the streak
+     is snug, so the name keeps its room (step 10.2). */
+  .header-actions:has(.head-streak:not([hidden])) { gap: var(--spacing-xs); }
+  .head-streak { padding: 0 var(--spacing-sm); }
 }
 
 .app-main {
@@ -552,8 +560,10 @@ body:not([data-page="play"]) .app-footer { display: none; }
   box-shadow: var(--shadow-sm);
 }
 
-/* ── Play page: the play card ──────────────────────────────────────── */
+/* ── Play page: the mode picker ────────────────────────────────────── */
 
+/* A card per mode, stacked, one open at a time (app.js playCard()). A
+   closed card is its head, which opens it; the open card adds its body. */
 .play-cards {
   display: flex;
   flex-direction: column;
@@ -564,16 +574,55 @@ body:not([data-page="play"]) .app-footer { display: none; }
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
-  padding: var(--spacing-lg);
+  padding: 0;
 }
+.play-card.is-open { padding-bottom: var(--spacing-lg); }
 
+.play-head-wrap { display: flex; }
+
+/* The badge and the name in a row (also the About page's intro). */
 .play-top {
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
 }
 
-/* The mode's numeral as a hanko seal, in the skin's action colour. */
+/* The head: the badge, the name and its line, the streak; on a closed
+   card, a button the card's width (no chevron: the user asked,
+   2026-12-19). */
+.play-head {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-width: 0;
+  padding: var(--spacing-lg);
+  border-radius: calc(var(--radius-xl) - var(--stroke-thin));
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--transition-hover) var(--transition-ease);
+}
+.play-card.is-open .play-head {
+  padding-bottom: 0;
+  cursor: default;
+}
+@media (hover: hover) {
+  .play-card:not(.is-open) .play-head:hover { background: var(--color-interactive-hover); }
+}
+.play-head.is-static { cursor: default; }
+.play-card:not(.is-open) .play-head:active:not(.is-static) { background: var(--color-interactive-active); }
+
+.play-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: 0 var(--spacing-lg);
+}
+
+/* The mode's badge as a hanko seal, in the mode's own colour (app.js sets
+   --seal-bg and --seal-text from modes.js seal); the skin's action colour
+   elsewhere (the About page). */
 .play-seal {
   flex: 0 0 auto;
   display: inline-flex;
@@ -582,8 +631,8 @@ body:not([data-page="play"]) .app-footer { display: none; }
   width: var(--layout-seal);
   height: var(--layout-seal);
   border-radius: var(--radius-lg);
-  background: var(--color-action-primary-bg);
-  color: var(--color-action-primary-text);
+  background: var(--seal-bg, var(--color-action-primary-bg));
+  color: var(--seal-text, var(--color-action-primary-text));
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-black);
   line-height: var(--font-lineHeight-tight);
@@ -591,6 +640,31 @@ body:not([data-page="play"]) .app-footer { display: none; }
 }
 
 .play-card.is-soon .play-seal { opacity: var(--opacity-soft); }
+
+/* Each mode's badge moves when its card opens (app.js moveSeal(), modes.js
+   sealMove; the user asked, 2026-12-19). press: pushed down like a hanko
+   and springing back; flip: a whole turn about its upright, its kanji
+   mirrored halfway, for Reverse; count: a pop on each numeral it counts. */
+.play-head { perspective: var(--layout-perspective); }
+.play-seal.is-moving[data-move="press"] { animation: seal-press var(--transition-sealPress) var(--transition-ease); }
+.play-seal.is-moving[data-move="flip"] { animation: seal-flip var(--transition-sealFlip) var(--transition-glide); }
+.play-seal.is-moving[data-move="count"] { animation: seal-tick var(--transition-sealCount) var(--transition-bounce); }
+
+@keyframes seal-press {
+  0% { transform: scale(1) translateY(0); box-shadow: var(--shadow-sm); }
+  35% { transform: scale(0.84) translateY(var(--stroke-thick)); box-shadow: none; }
+  70% { transform: scale(1.06) translateY(0); }
+  100% { transform: scale(1) translateY(0); box-shadow: var(--shadow-sm); }
+}
+@keyframes seal-flip {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+@keyframes seal-tick {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
 
 .play-heading {
   flex: 1;
@@ -606,17 +680,21 @@ body:not([data-page="play"]) .app-footer { display: none; }
   line-height: var(--font-lineHeight-snug);
 }
 
-/* Where the daily stands, and on its right, the time to the next one. */
-.play-status {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--spacing-sm);
+/* The mode's word in its title (app.js), in its colour (--seal-ink,
+   tokens.js color.seal) and the serif, a touch tight: every mode alike,
+   picked on review/mode-titles.html (the user, 2026-12-19). */
+.play-mode {
+  font-family: var(--font-family-kanji);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-tight);
+  color: var(--seal-ink, inherit);
 }
 
 .play-line {
   min-width: 0;
   color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-regular);
   line-height: var(--font-lineHeight-snug);
 }
 
@@ -625,7 +703,18 @@ body:not([data-page="play"]) .app-footer { display: none; }
   font-weight: var(--font-weight-bold);
 }
 
-/* The Hard and Guided switches, a list under a small title. */
+/* The mode's own streak, on the head's right while one is going. */
+.play-streak {
+  flex: 0 0 auto;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.play-soon { margin-inline-end: var(--spacing-xs); vertical-align: middle; }
+
+/* The Hard and Guided switches, a list under a hairline. */
 .play-level {
   display: flex;
   flex-direction: column;
@@ -647,38 +736,51 @@ body:not([data-page="play"]) .app-footer { display: none; }
 .play-level .switch-row:last-child { padding-bottom: 0; }
 .play-level .switch-row + .switch-row { border-top: var(--stroke-thin) solid var(--color-border-subtle); }
 
+/* The main button, then New game under it (2026-12-18, from the mockups). */
 .play-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--spacing-sm);
 }
 
-/* Side by side when they fit on one line each, else stacked full width. */
-.play-actions .btn {
-  flex: 1 1 var(--layout-cardMin);
-  white-space: nowrap;
-}
+.play-actions .btn { white-space: nowrap; }
 
-/* The flag that ends the game on the go: square, beside Continue. */
-.play-actions .play-end {
-  flex: 0 0 auto;
-  width: var(--spacing-2xl);
-  padding: 0;
-}
-.play-end svg {
-  width: var(--layout-headIcon);
-  height: var(--layout-headIcon);
+/* "Continue Classic" with the row it's on under it. */
+.play-main { flex-direction: column; gap: 0; }
+.btn-sub {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
 }
 
 .play-countdown {
-  flex: 0 0 auto;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  justify-content: space-between;
   font-size: var(--font-size-xs);
   line-height: var(--font-lineHeight-snug);
   color: var(--color-text-secondary);
-  text-align: end;
+}
+
+/* ── Game: Reverse's meaning over the board ───────────────────────── */
+
+/* The meaning a mode gives (Reverse, js/play/screen.js renderBrief()),
+   centred over the board, with the answer's size under it. */
+.game-brief {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-md);
+  text-align: center;
+}
+.game-brief-meaning {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-snug);
+  color: var(--color-text-primary);
+}
+.game-brief-size {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
 }
 
 /* ── Play page: folds (How to play, the install tip) ──────────────── */
@@ -4138,6 +4240,13 @@ button.clue-chip {
   margin: var(--spacing-sm) 0 0;
 }
 
+.wallet-modes {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
 .wallet-stat {
   display: flex;
   flex-direction: column-reverse;
@@ -4746,7 +4855,36 @@ button.clue-chip {
   line-height: var(--font-lineHeight-snug);
 }
 
-/* Achievements */
+/* Achievements, in groups: every mode's, then each mode's own under its
+   badge and name in its colour (js/points.js; --seal-* from modes.js seal). */
+.achievement-set + .achievement-set { margin-top: var(--spacing-lg); }
+
+.achievement-group {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: 0 0 var(--spacing-sm);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+}
+
+.achievement-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-lg);
+  height: var(--spacing-lg);
+  border-radius: var(--radius-sm);
+  background: var(--seal-bg);
+  color: var(--seal-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-black);
+  line-height: var(--font-lineHeight-tight);
+}
+
+.achievement-mode { color: var(--seal-ink, inherit); }
+
 .achievement-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--layout-powerMin), 1fr));
@@ -5579,7 +5717,8 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   .demo-cell.is-typed,
   .demo-answer.is-shown,
   .frame-part.is-new,
-  .kanji-frame.is-new { animation: none; }
+  .kanji-frame.is-new,
+  .play-seal.is-moving { animation: none; }
   .palette-tile[aria-pressed="true"] { transform: none; }
   /* Lifts and presses are movement too. */
   .btn:active:not(:disabled), .head-btn:active, .icon-btn:active:not(:disabled),
