@@ -152,7 +152,11 @@ function item(g, data, engine, glyph, onDelete) {
   let info = null;
   try { info = engine.answerInfo(g.answer); } catch (e) { info = null; }
   const reading = info && typeof info.reading === 'string' ? info.reading : '';
-  const meaning = info && info.meanings.length ? info.meanings[0] : '';
+  // The meaning in the interface's language where the answer has one (as
+  // on the result card), else the dictionary's first English sense.
+  const local = info && info.local && info.local[lang()];
+  const meaning = local || (info && info.meanings.length ? info.meanings[0] : '');
+  const meaningLang = local ? lang() : 'en';
   const scored = scoredOf(g, data);
   const marks = scored && scored.map((guess) => guess.flatMap((slot) => slot.tiles.map((tile) => tile.mark)));
   const sep = t('reward.sep');
@@ -166,7 +170,7 @@ function item(g, data, engine, glyph, onDelete) {
       el('p', { class: 'history-gloss' },
         reading ? el('span', { class: 'history-reading', lang: 'ja' }, reading) : null,
         reading && meaning ? sep : null,
-        meaning),
+        meaning ? el('span', { lang: meaningLang }, meaning) : null),
       el('p', { class: 'history-meta' },
         el('span', { class: `history-result${g.won ? ' is-won' : ''}` }, resultText(g)),
         [modeName, level, dayText(g.date)].filter(Boolean).map((x) => [sep, x]))),
