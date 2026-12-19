@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Album scroll prototype · Kanjiru</title>
+<!-- Dev-only (step 10.3p, 2026-12-19): the album as an endless vertical
+     picture scroll, drawn from real history, so the user can see it for real
+     before it is built. Reads the game's save (localStorage "kanjiru") but
+     never writes it. Placeholder ink-wash art in SVG; the real scenery comes
+     from an image tool later (10.3b). Touches no game code. -->
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<script src="../tokens.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Noto+Serif+JP:wght@700..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* Scroll colours (--sc-*) are set from tokens.js primitives by the script
+     below, one block per scheme, so nothing here is a raw colour. */
+  /* styles.css makes the body a column flex box for the game; this page is a plain one. */
+  body { display: block; margin: 0; padding: 0; background: var(--color-bg-page); color: var(--color-text-primary); }
+  .al { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-lg); padding: var(--spacing-md); max-width: 1120px; margin: 0 auto; }
+  @media (min-width: 960px) {
+    .al { grid-template-columns: 320px minmax(0, 1fr); align-items: start; padding: var(--spacing-xl); }
+    .al-side { position: sticky; top: var(--spacing-xl); max-height: calc(100vh - 2 * var(--spacing-xl)); overflow-y: auto; }
+  }
+  .al-title { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); margin: 0 0 var(--spacing-xs); }
+  .al-lede { margin: 0 0 var(--spacing-md); color: var(--color-text-secondary); font-size: var(--font-size-md); }
+  .al-side details { background: var(--color-bg-surface); border: var(--stroke-thin) solid var(--color-border-subtle); border-radius: var(--radius-lg); padding: var(--spacing-sm) var(--spacing-md); }
+  .al-side summary { cursor: pointer; font-weight: var(--font-weight-bold); padding: var(--spacing-xs) 0; }
+  .ctl { margin: var(--spacing-md) 0; }
+  .ctl-label { display: block; font-size: var(--font-size-xs); color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: var(--font-tracking-caps); margin-bottom: var(--spacing-xs); }
+  .seg-ctl { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); }
+  .seg-ctl button, .btn { font: inherit; font-size: var(--font-size-md); padding: var(--spacing-xs) var(--spacing-md); min-height: 40px; border-radius: var(--radius-full); border: var(--stroke-thin) solid var(--color-border-default); background: var(--color-bg-surface); color: var(--color-text-primary); cursor: pointer; }
+  .seg-ctl button[aria-pressed="true"] { background: var(--color-action-primary-bg); color: var(--color-action-primary-text); border-color: var(--color-action-primary-bg); }
+  .seg-ctl button:focus-visible, .btn:focus-visible { outline: var(--stroke-thick) solid var(--color-border-focus); outline-offset: var(--spacing-xxs, 2px); }
+  textarea.paste { width: 100%; box-sizing: border-box; min-height: 80px; font: inherit; font-size: var(--font-size-xs); padding: var(--spacing-sm); border-radius: var(--radius-md); border: var(--stroke-thin) solid var(--color-border-default); background: var(--color-bg-sunken); color: var(--color-text-primary); }
+  .status { font-size: var(--font-size-xs); color: var(--color-text-secondary); margin-top: var(--spacing-xs); min-height: 1em; }
+  .hud { font-size: var(--font-size-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; margin-top: var(--spacing-sm); }
+
+  /* ── The scroll ─────────────────────────────────────────────────── */
+  .al-main { display: flex; justify-content: center; }
+  .scroll { width: 100%; max-width: 480px; box-sizing: border-box; position: relative; padding: 0 var(--spacing-sm) var(--spacing-3xl); }
+  .cord { display: block; width: 96px; height: 40px; margin: 0 auto -4px; overflow: visible; }
+  .cord path { fill: none; stroke: var(--sc-cord); stroke-width: 2.5; stroke-linecap: round; }
+  .roller { position: relative; height: 20px; margin: 0 -12px; border-radius: var(--radius-sm);
+    background: linear-gradient(180deg, var(--sc-wood-l), var(--sc-wood) 45%, var(--sc-wood-d)); box-shadow: var(--shadow-sm); z-index: 2; }
+  .roller::before, .roller::after { content: ''; position: absolute; top: -4px; width: 16px; height: 28px; border-radius: var(--radius-sm);
+    background: linear-gradient(90deg, var(--sc-knob-d), var(--sc-knob) 50%, var(--sc-knob-d)); }
+  .roller::before { left: -12px; }
+  .roller::after { right: -12px; }
+  .roller.is-bottom { height: 24px; }
+  .roller.is-bottom::before, .roller.is-bottom::after { top: -4px; height: 32px; }
+  .mount { background: var(--sc-mount); padding: 0 12px; position: relative; }
+  .band { height: 8px; background: var(--sc-gilt); }
+  .paper { position: relative; background: var(--sc-paper); color: var(--sc-ink); overflow: hidden; contain: layout paint; }
+  .item { position: absolute; left: 0; right: 0; }
+  .item svg.layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+  /* Ink: washes are the ink at low opacity, so dark mode needs no second set. */
+  .ink   { color: var(--sc-ink); }
+  .wa  { fill: currentColor; fill-opacity: 0.1; }
+  .wb  { fill: currentColor; fill-opacity: 0.2; }
+  .wc  { fill: currentColor; fill-opacity: 0.38; }
+  .wd  { fill: currentColor; fill-opacity: 0.7; }
+  .pa  { fill: var(--sc-paper); }
+  .ln  { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: 0.8; }
+  .lt  { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: 0.6; }
+  .pk  { fill: var(--sc-pink); }
+  .pk2 { fill: var(--sc-pink-d); }
+  .rd  { fill: var(--sc-red); }
+  .gr  { fill: var(--sc-green); }
+  .gr2 { fill: var(--sc-green-d); }
+  .gd  { fill: var(--sc-gold); }
+  .or  { fill: var(--sc-orange); }
+  .grs { fill: none; stroke: var(--sc-green-d); stroke-width: 1.6; stroke-linecap: round; }
+  /* Opaque mixes, not opacity, so the pieces' 2px overlaps don't show. */
+  .river-wide { fill: none; stroke: color-mix(in srgb, var(--sc-river) 24%, var(--sc-paper)); stroke-linecap: butt; }
+  .river-core { fill: none; stroke: color-mix(in srgb, var(--sc-river) 42%, var(--sc-paper)); stroke-linecap: butt; }
+  .river-ripple { fill: none; stroke: var(--sc-river); stroke-opacity: 0.5; stroke-width: 1.3; stroke-linecap: round; }
+  .is-ink-edge .scene { filter: url(#ink-edge); }
+
+  /* A segment: the whole of it is one button. */
+  .seg { display: block; width: 100%; border: 0; padding: 0; margin: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+  .seg:focus-visible { outline: var(--stroke-thick) solid var(--color-border-focus); outline-offset: calc(-1 * var(--spacing-xs)); border-radius: var(--radius-md); }
+  .tint { position: absolute; inset: 0; pointer-events: none; }
+  .word { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: var(--spacing-sm); pointer-events: none; }
+  .word .v { writing-mode: vertical-rl; text-orientation: upright; font-family: var(--sc-font); font-weight: var(--font-weight-black); color: var(--sc-ink); line-height: 1; letter-spacing: 0.04em; }
+  .is-centred .word .v { text-shadow: 0 0 8px var(--sc-paper), 0 0 16px var(--sc-paper); }
+  .seal { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--sc-red); color: var(--sc-seal-text); font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); font-size: 14px; line-height: 1; transform: rotate(-4deg); }
+  @media (hover: hover) { .seg:hover .word .v { color: var(--sc-red); } }
+  .seg:active .word .v { color: var(--sc-red); }
+
+  /* A loss, when shown: rain, washed out, the seal only outlined. */
+  .is-loss .scene { opacity: 0.45; --sc-pink: currentColor; --sc-pink-d: currentColor; --sc-red: currentColor; --sc-green: currentColor; --sc-green-d: currentColor; --sc-gold: currentColor; --sc-orange: currentColor; }
+  .is-loss .word .v { color: var(--sc-ink-faint); }
+  .is-loss .seal { background: none; color: var(--sc-ink-faint); box-shadow: inset 0 0 0 1.5px var(--sc-ink-faint); }
+  .rain { stroke: currentColor; stroke-opacity: 0.28; stroke-width: 1.1; stroke-linecap: round; }
+
+  /* The chapter marker. */
+  .mark-seal { position: absolute; top: 50%; width: 56px; height: 56px; margin-top: -40px; border-radius: var(--radius-md); background: var(--sc-red); color: var(--sc-seal-text); display: grid; place-items: center; font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); font-size: 32px; transform: translateX(-50%) rotate(3deg); box-shadow: inset 0 0 0 3px var(--sc-red), inset 0 0 0 4px var(--sc-seal-text); }
+  .mark-text { position: absolute; top: 50%; margin-top: 24px; transform: translateX(-50%); white-space: nowrap; font-size: var(--font-size-xs); letter-spacing: var(--font-tracking-caps); text-transform: uppercase; color: var(--sc-ink-soft); background: var(--sc-paper); padding: 0 var(--spacing-sm); border-radius: var(--radius-full); }
+
+  /* The head: the Daruma on top. */
+  .head-daruma { position: absolute; left: 50%; top: var(--spacing-md); transform: translateX(-50%); width: 216px; height: 216px; }
+  .head-daruma svg { width: 100%; height: 100%; overflow: visible; }
+  .head-cap { position: absolute; left: 50%; top: 236px; transform: translateX(-50%); text-align: center; background: var(--sc-paper); padding: var(--spacing-xs) var(--spacing-md); border-radius: var(--radius-lg); white-space: nowrap; }
+  .head-cap .c1 { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); color: var(--sc-ink); }
+  .head-cap .c2 { font-size: var(--font-size-xs); color: var(--sc-ink-soft); }
+  .art-kan { font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); fill: var(--sc-gilt-l); stroke: var(--sc-art-line); stroke-width: 7; paint-order: stroke; stroke-linejoin: round; }
+  .art-shadow { fill: currentColor; opacity: 0.12; }
+  @media (prefers-reduced-motion: no-preference) {
+    .head-daruma .bob { animation: al-bob 3.2s ease-in-out infinite; transform-origin: 50% 90%; }
+    @keyframes al-bob { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+  }
+  .empty { position: absolute; left: 0; right: 0; top: 300px; text-align: center; color: var(--sc-ink-soft); font-size: var(--font-size-md); padding: 0 var(--spacing-lg); }
+
+  .fab { position: fixed; right: var(--spacing-md); bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom)); z-index: 5; display: flex; flex-direction: column; gap: var(--spacing-sm); }
+  .fab .btn { box-shadow: var(--shadow-md); }
+
+  /* The word's card. */
+  dialog.card { border: 0; padding: 0; border-radius: var(--radius-xl); max-width: min(92vw, 400px); width: 100%; background: var(--color-bg-surface); color: var(--color-text-primary); box-shadow: var(--shadow-lg); }
+  dialog.card::backdrop { background: var(--color-bg-overlay); }
+  .card-in { padding: var(--spacing-lg); position: relative; }
+  .card-x { position: absolute; top: var(--spacing-sm); right: var(--spacing-sm); }
+  .card-word { font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); font-size: var(--font-size-3xl); line-height: 1.1; margin: var(--spacing-sm) 0 var(--spacing-xs); }
+  .card-read { color: var(--color-text-secondary); font-size: var(--font-size-md); margin-bottom: var(--spacing-md); }
+  .card-mean { margin: 0 0 var(--spacing-xs); }
+  .card-mean.ja { color: var(--color-text-secondary); font-size: var(--font-size-md); }
+  .card-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--spacing-xs) var(--spacing-md); margin: var(--spacing-md) 0 0; font-size: var(--font-size-md); }
+  .card-rows dt { color: var(--color-text-secondary); }
+  .card-rows dd { margin: 0; }
+  .card-kanji { margin-top: var(--spacing-md); border-top: var(--stroke-thin) solid var(--color-border-subtle); padding-top: var(--spacing-sm); font-size: var(--font-size-md); }
+  .card-kanji div { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--spacing-sm); align-items: baseline; padding: var(--spacing-xs) 0; }
+  .card-kanji b { font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); font-size: var(--font-size-xl); }
+  .card-kanji span { color: var(--color-text-secondary); }
+  .badge { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-sm); color: var(--sc-seal-text); font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); font-size: 14px; vertical-align: middle; margin-right: var(--spacing-xs); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- A soft, wobbly edge, like ink bleeding into paper. -->
+    <filter id="ink-edge" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="al">
+  <aside class="al-side">
+    <h1 class="al-title">Album scroll</h1>
+    <p class="al-lede">Prototype for step 10.3: every win adds a segment, newest at the top, under the Daruma. Tap a segment for its card. Placeholder art.</p>
+    <details id="ctl-box" open>
+      <summary>Playground</summary>
+      <div class="ctl">
+        <span class="ctl-label">History from</span>
+        <div class="seg-ctl" id="c-source"></div>
+        <div class="status" id="source-status"></div>
+      </div>
+      <div class="ctl" id="paste-box" hidden>
+        <span class="ctl-label">Paste your save</span>
+        <textarea class="paste" id="paste" placeholder="On the live site or your phone: Settings → Move to another device → Copy the save text, then paste it here." spellcheck="false"></textarea>
+        <button class="btn" id="paste-go" type="button">Use this save</button>
+        <div class="status" id="paste-status">Kept in this browser only. The game's own save is never touched.</div>
+      </div>
+      <div class="ctl" id="sample-box" hidden>
+        <span class="ctl-label">Sample size</span>
+        <div class="seg-ctl" id="c-sample"></div>
+      </div>
+      <div class="ctl"><span class="ctl-label">Chapter length (wins)</span><div class="seg-ctl" id="c-chapter"></div></div>
+      <div class="ctl"><span class="ctl-label">Losses</span><div class="seg-ctl" id="c-losses"></div></div>
+      <div class="ctl"><span class="ctl-label">Layout</span><div class="seg-ctl" id="c-layout"></div></div>
+      <div class="ctl"><span class="ctl-label">Word font</span><div class="seg-ctl" id="c-font"></div></div>
+      <div class="ctl"><span class="ctl-label">Ink edge on the scenery</span><div class="seg-ctl" id="c-edge"></div></div>
+      <div class="ctl"><span class="ctl-label">Scheme</span><div class="seg-ctl" id="c-scheme"></div></div>
+      <div class="ctl"><span class="ctl-label">Draw</span><div class="seg-ctl" id="c-window"></div>
+        <div class="hud" id="hud"></div>
+      </div>
+    </details>
+  </aside>
+
+  <main class="al-main">
+    <div class="scroll" id="scroll">
+      <svg class="cord" viewBox="0 0 96 40" aria-hidden="true"><path d="M8 40 L48 6 L88 40"/><path d="M44 6 a4 4 0 1 1 8 0"/></svg>
+      <div class="roller" aria-hidden="true"></div>
+      <div class="mount">
+        <div class="band" aria-hidden="true"></div>
+        <div class="paper" id="paper" role="list" aria-label="Album: newest first"></div>
+        <div class="band" aria-hidden="true"></div>
+      </div>
+      <div class="roller is-bottom" aria-hidden="true"></div>
+    </div>
+  </main>
+</div>
+
+<div class="fab">
+  <button class="btn" id="to-top" type="button" aria-label="Back to the top">↑ Top</button>
+</div>
+
+<dialog class="card" id="card" aria-labelledby="card-word">
+  <div class="card-in" id="card-in"></div>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+  var T = window.TOKENS, C = T.primitives.color;
+  var $ = function (id) { return document.getElementById(id); };
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function f(n) { return Math.round(n * 10) / 10; }
+
+  // ── Scroll colours, from tokens.js primitives, one block per scheme ──
+  (function scrollColours() {
+    var light = {
+      paper: C.ivory[50], ink: C.sumi[900], 'ink-soft': C.sumi[700], 'ink-faint': C.sumi[300],
+      river: C.ai[500], pink: C.sakura[300], 'pink-d': C.sakura[500], red: C.vermilion[600], 'seal-text': C.white,
+      green: C.matcha[300], 'green-d': C.matcha[500], gold: C.kin[300], orange: 'color-mix(in srgb, ' + C.vermilion[400] + ' 60%, ' + C.kin[500] + ')',
+      mount: 'color-mix(in srgb, ' + C.matcha[700] + ' 45%, ' + C.sumi[700] + ')', gilt: C.kin[300], 'gilt-l': C.kin[300], 'art-line': C.vermilion[900],
+      wood: C.wood[500], 'wood-l': C.wood[300], 'wood-d': C.wood[700], knob: C.sumi[700], 'knob-d': C.sumi[950], cord: C.vermilion[700],
+      spring: C.sakura[300], summer: C.matcha[300], autumn: C.vermilion[300], winter: C.ai[300]
+    };
+    var dark = Object.assign({}, light, {
+      paper: 'color-mix(in srgb, ' + C.sumi[900] + ' 88%, ' + C.kin[700] + ')', ink: C.ivory[100], 'ink-soft': C.sumi[300], 'ink-faint': C.sumi[500],
+      river: C.ai[300], red: C.vermilion[500], green: C.matcha[500], 'green-d': C.matcha[300],
+      mount: 'color-mix(in srgb, ' + C.matcha[900] + ' 50%, ' + C.sumi[950] + ')', gilt: C.kin[700],
+      wood: C.wood[700], 'wood-l': C.wood[500], 'wood-d': C.wood[900], knob: C.sumi[500], 'knob-d': C.sumi[900],
+      spring: C.sakura[700], summer: C.matcha[700], autumn: C.vermilion[700], winter: C.ai[700]
+    });
+    var block = function (sel, o) { return sel + ' {' + Object.keys(o).map(function (k) { return '--sc-' + k + ': ' + o[k] + ';'; }).join(' ') + ' --sc-font: var(--font-family-kanji); }'; };
+    var st = document.createElement('style');
+    st.textContent = block(':root', light) + '\n' + block('[data-scheme="dark"]', dark)
+      + '\n.is-brush { --sc-font: "Yuji Syuku", var(--font-family-kanji); }';
+    document.head.appendChild(st);
+  })();
+
+  // ── Catalogues for the prototype ──
+  var MODES = {
+    main: { name: 'Classic', badge: '漢', seal: C.vermilion[600], rows: 6 },
+    reverse: { name: 'Reverse', badge: '逆', seal: C.ai[500], rows: 4 },
+    idiom: { name: 'Idioms', badge: '四', seal: C.matcha[700], rows: 6 }
+  };
+  var LEVELS = { normal: 'Normal', hard: 'Hard', guided: 'Guided', 'guided-hard': 'Guided, Hard', kanji: 'Normal', 'kanji-hard': 'Hard', easy: 'Easy' };
+  var SEASONS = [
+    { id: 'spring', en: 'Spring', ja: '春', set: ['cherry', 'hut'] },
+    { id: 'summer', en: 'Summer', ja: '夏', set: ['bamboo', 'rice'] },
+    { id: 'autumn', en: 'Autumn', ja: '秋', set: ['maple', 'hut'] },
+    { id: 'winter', en: 'Winter', ja: '冬', set: ['snowpine', 'hut'] }
+  ];
+  // Picture kanji: the word's first one paints its own object.
+  var PICTURE = { '山': 'mountain', '川': 'reeds', '木': 'pine', '森': 'forest', '林': 'forest', '鳥': 'birds', '月': 'moon', '日': 'sun',
+    '花': 'blossom', '船': 'boat', '家': 'hut', '雨': 'rain', '雪': 'snowpine' };
+  var ART_NAME = { mountain: 'mountains', reeds: 'reeds by the river', pine: 'a pine', forest: 'a forest', birds: 'birds', moon: 'the moon', sun: 'the sun',
+    blossom: 'blossom', boat: 'a boat', hut: 'a hut', rain: 'rain', snowpine: 'a snowy pine', cherry: 'cherry trees', bamboo: 'bamboo', rice: 'rice fields', maple: 'a maple' };
+
+  // ── Placeholder ink-wash art, each in a 120 × 100 box ──
+  var ART = {
+    mountain: '<path class="wa" d="M-6 96 L30 34 L46 56 L72 14 L126 96Z"/><path class="wb" d="M18 96 L52 46 L66 62 L84 40 L116 96Z"/>'
+      + '<path class="ln" d="M30 34 L40 50 M72 14 L64 30 L70 34 M72 14 L86 38"/><path class="lt" d="M52 46 L58 58 M84 40 L92 54"/>'
+      + '<ellipse class="pa" cx="60" cy="86" rx="70" ry="6" opacity="0.8"/>',
+    reeds: '<path class="lt" d="M10 92 Q40 88 70 92 T120 92"/><path class="lt" d="M24 98 Q56 94 90 98"/>'
+      + '<path class="ln" d="M40 92 Q38 60 30 24 M50 92 Q52 56 60 20 M60 92 Q62 66 76 38 M32 92 Q28 70 16 48"/>'
+      + '<path class="wc" d="M30 24 q-3 -10 1 -18 q4 8 -1 18Z M60 20 q-2 -10 3 -17 q3 9 -3 17Z M76 38 q0 -10 6 -15 q1 9 -6 15Z"/>'
+      + '<path class="lt" d="M46 70 q-14 -6 -22 -2 M54 60 q14 -8 22 -6 M58 80 q10 -4 18 0"/>',
+    pine: '<path class="ln" d="M60 96 Q54 72 62 58 Q70 44 58 30" stroke-width="5"/><path class="ln" d="M60 64 Q76 60 90 50 M58 44 Q44 40 32 34"/>'
+      + '<ellipse class="wc" cx="92" cy="46" rx="22" ry="8"/><ellipse class="wc" cx="32" cy="30" rx="20" ry="7"/><ellipse class="wb" cx="58" cy="22" rx="24" ry="9"/>'
+      + '<path class="lt" d="M76 44 l4 -5 M84 44 l3 -5 M92 44 l2 -6 M100 44 l1 -5 M22 28 l3 -5 M30 28 l2 -5 M38 28 l2 -6 M48 18 l3 -6 M58 16 l2 -6 M68 18 l1 -6"/>',
+    forest: '<path class="wb" d="M8 96 L20 40 L32 96Z"/><path class="wc" d="M26 96 L42 24 L58 96Z"/><path class="wb" d="M50 96 L64 36 L78 96Z"/>'
+      + '<path class="wc" d="M70 96 L86 30 L102 96Z"/><path class="wa" d="M94 96 L106 46 L118 96Z"/>'
+      + '<path class="lt" d="M42 24 V96 M86 30 V96 M20 40 V96 M64 36 V96"/>',
+    birds: '<path class="ln" d="M20 40 q8 -8 14 0 q6 -8 14 0"/><path class="ln" d="M58 24 q6 -6 11 0 q5 -6 11 0"/><path class="lt" d="M84 46 q5 -5 9 0 q4 -5 9 0"/>'
+      + '<path class="ln" d="M0 86 Q40 76 80 82 T124 70" stroke-width="3.5"/><path class="lt" d="M60 80 q4 -10 14 -12 M30 82 q-2 -8 6 -14"/>'
+      + '<ellipse class="wc" cx="74" cy="66" rx="6" ry="4"/>',
+    moon: '<circle class="wa" cx="70" cy="40" r="26"/><circle class="lt" cx="70" cy="40" r="26"/>'
+      + '<path class="pa" d="M24 54 q16 -10 34 -2 q14 -8 30 0 q-10 8 -30 6 q-18 6 -34 -4Z" opacity="0.9"/>'
+      + '<path class="ln" d="M0 96 Q20 80 18 62 M18 70 Q30 66 34 56"/><circle class="wb" cx="34" cy="56" r="4"/>',
+    sun: '<circle class="rd" cx="62" cy="38" r="22" opacity="0.85"/><path class="wa" d="M-6 96 Q30 60 64 78 T126 70 V96Z"/>'
+      + '<path class="wb" d="M-6 96 Q40 76 80 88 T126 86 V96Z"/><path class="lt" d="M10 70 h20 M90 64 h22"/>',
+    blossom: '<path class="ln" d="M0 80 Q40 70 64 46 Q80 30 112 22" stroke-width="3.4"/><path class="ln" d="M44 64 Q50 84 70 92 M80 34 Q86 50 100 56"/>'
+      + '<g class="pk"><circle cx="64" cy="44" r="5"/><circle cx="88" cy="30" r="4.5"/><circle cx="104" cy="22" r="4"/><circle cx="50" cy="66" r="4"/><circle cx="70" cy="90" r="4.5"/><circle cx="100" cy="56" r="4"/><circle cx="30" cy="72" r="3.5"/></g>'
+      + '<g class="pk2"><circle cx="64" cy="44" r="1.6"/><circle cx="88" cy="30" r="1.4"/><circle cx="70" cy="90" r="1.4"/></g>',
+    boat: '<path class="wd" d="M14 70 Q60 84 106 70 L96 80 Q60 90 24 80Z"/><path class="ln" d="M60 70 V44 M60 46 L78 64"/>'
+      + '<circle class="wd" cx="52" cy="60" r="4"/><path class="wd" d="M46 70 q6 -10 12 0Z"/><path class="ln" d="M44 54 L30 46" stroke-width="1.8"/>'
+      + '<path class="lt" d="M6 88 q14 -4 28 0 M80 90 q14 -4 30 0"/>',
+    hut: '<path class="wc" d="M20 58 L60 26 L100 58Z"/><path class="ln" d="M16 60 L60 24 L104 60"/><path class="wa" d="M30 58 H90 V92 H30Z"/>'
+      + '<path class="ln" d="M30 58 V92 M90 58 V92 M24 92 H96"/><path class="wb" d="M52 70 H66 V92 H52Z"/><path class="lt" d="M40 44 l8 -6 M70 38 l10 8 M34 52 l10 -8"/>'
+      + '<path class="lt" d="M100 84 h20 M104 78 v14 M112 78 v14"/>',
+    rain: '<path class="wb" d="M10 34 q2 -18 22 -16 q8 -14 26 -8 q14 -10 30 2 q22 0 20 20Z"/>'
+      + '<path class="lt" d="M22 48 l-6 18 M36 50 l-6 18 M50 48 l-6 18 M64 50 l-6 18 M78 48 l-6 18 M92 50 l-6 18 M28 74 l-5 14 M56 76 l-5 14 M84 74 l-5 14"/>'
+      + '<path class="lt" d="M10 96 q20 -4 40 0 t40 0"/>',
+    snowpine: '<path class="ln" d="M60 96 Q56 74 62 60 Q68 46 58 30" stroke-width="5"/><path class="ln" d="M60 64 Q76 60 90 50 M58 44 Q44 40 32 34"/>'
+      + '<ellipse class="wc" cx="92" cy="48" rx="22" ry="8"/><ellipse class="wc" cx="32" cy="32" rx="20" ry="7"/><ellipse class="wb" cx="58" cy="24" rx="24" ry="9"/>'
+      + '<path class="pa" d="M72 44 q20 -8 42 0 q-20 -3 -42 0Z M14 28 q18 -8 38 0 q-18 -3 -38 0Z M36 18 q22 -10 46 0 q-22 -3 -46 0Z" stroke="currentColor" stroke-opacity="0.25" stroke-width="0.8"/>'
+      + '<g class="wb"><circle cx="16" cy="60" r="1.6"/><circle cx="106" cy="20" r="1.6"/><circle cx="96" cy="72" r="1.6"/><circle cx="30" cy="84" r="1.4"/><circle cx="84" cy="10" r="1.4"/></g>'
+      + '<path class="pa" d="M0 96 q60 -12 124 0Z" stroke="currentColor" stroke-opacity="0.2"/>',
+    cherry: '<path class="ln" d="M58 96 Q56 76 60 64 M60 70 Q48 60 40 54 M60 66 Q74 58 84 50" stroke-width="4"/>'
+      + '<g class="pk" opacity="0.85"><circle cx="40" cy="46" r="16"/><circle cx="62" cy="36" r="20"/><circle cx="86" cy="44" r="16"/><circle cx="52" cy="54" r="12"/><circle cx="76" cy="56" r="12"/></g>'
+      + '<g class="pk2"><circle cx="46" cy="40" r="2"/><circle cx="66" cy="30" r="2"/><circle cx="84" cy="48" r="2"/><circle cx="58" cy="52" r="1.6"/></g>'
+      + '<g class="pk"><circle cx="20" cy="80" r="2"/><circle cx="100" cy="76" r="2"/><circle cx="92" cy="90" r="1.6"/></g>',
+    bamboo: '<g class="gr"><rect x="34" y="6" width="8" height="90" rx="3"/><rect x="58" y="16" width="7" height="80" rx="3"/><rect x="82" y="0" width="6" height="96" rx="3"/></g>'
+      + '<path class="grs" d="M34 30 h8 M34 56 h8 M34 80 h8 M58 40 h7 M58 66 h7 M82 24 h6 M82 50 h6 M82 76 h6"/>'
+      + '<g class="gr2"><path d="M42 30 q18 -6 26 -2 q-14 4 -26 2Z"/><path d="M34 54 q-18 -4 -26 2 q14 2 26 -2Z"/><path d="M88 22 q16 -8 26 -4 q-12 6 -26 4Z"/><path d="M65 64 q14 2 22 10 q-14 -2 -22 -10Z"/></g>',
+    rice: '<path class="gr" d="M-4 52 Q60 40 124 52 L124 62 Q60 50 -4 62Z" opacity="0.7"/><path class="gr" d="M-4 68 Q60 56 124 68 L124 78 Q60 66 -4 78Z" opacity="0.55"/>'
+      + '<path class="gr" d="M-4 84 Q60 72 124 84 L124 96 Q60 84 -4 96Z" opacity="0.4"/>'
+      + '<path class="grs" d="M14 50 v-6 M30 48 v-6 M46 46 v-6 M62 45 v-6 M78 46 v-6 M94 47 v-6 M110 49 v-6 M22 66 v-6 M42 63 v-6 M62 62 v-6 M82 63 v-6 M102 65 v-6"/>'
+      + '<path class="ln" d="M96 30 l10 -14 l10 14Z" stroke-width="1.8"/><path class="lt" d="M106 30 v10"/>',
+    maple: '<path class="ln" d="M60 96 Q58 78 62 66 M61 74 Q50 66 42 60 M62 70 Q74 62 82 54" stroke-width="4"/>'
+      + '<g class="rd" opacity="0.8"><circle cx="44" cy="50" r="14"/><circle cx="62" cy="38" r="18"/><circle cx="82" cy="48" r="14"/></g>'
+      + '<g class="or" opacity="0.8"><circle cx="54" cy="58" r="10"/><circle cx="74" cy="60" r="10"/><circle cx="66" cy="26" r="8"/></g>'
+      + '<g class="rd"><path d="M24 78 l3 -4 l3 4 l-3 3Z"/><path d="M96 84 l3 -4 l3 4 l-3 3Z"/><path d="M84 92 l2 -3 l2 3 l-2 2Z"/></g>'
+  };
+
+  // ── Data ──
+  var DATA = null;        // { answers, idioms, kanji }
+  var GAMES = [];         // oldest first: { mode, key, word, won, gaveUp, date, guesses, level, powers }
+  var STORE = 'kanjiru-album-proto';
+  var picks = { source: 'device', sample: 60, chapter: 6, losses: 'out', layout: 'alt', font: 'serif', edge: 'on', scheme: null, windowing: 'on', pasted: null };
+  try { Object.assign(picks, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* fresh */ }
+  function keep() { try { localStorage.setItem(STORE, JSON.stringify(picks)); } catch (e) { /* full or private */ } }
+
+  function keyTime(key) { var m = /^p([0-9a-z]+)$/.exec(String(key)); var ms = m ? parseInt(m[1], 36) : 0; return isFinite(ms) ? ms : 0; }
+  function fromHistory(history) {
+    var out = [];
+    Object.keys(history || {}).forEach(function (mode) {
+      var games = history[mode];
+      if (!games || typeof games !== 'object') return;
+      Object.keys(games).forEach(function (key) {
+        var g = games[key];
+        if (!g || typeof g.answer !== 'string') return;
+        out.push({ mode: mode, key: key, word: g.answer, won: !!g.won, gaveUp: !!g.gaveUp, date: String(g.date || ''),
+          guesses: Array.isArray(g.guesses) ? g.guesses.length : 0, level: g.level || 'normal', powers: Array.isArray(g.powers) ? g.powers.length : 0 });
+      });
+    });
+    out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : keyTime(a.key) - keyTime(b.key); });
+    return out;
+  }
+
+  // Seeded, so a sample stays the same between visits.
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function ymd(d) { var p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function sample(wins) {
+    var r = rng(wins * 7919 + 17), out = [], main = DATA.answers.answers.main, idioms = DATA.idioms.answers;
+    var day = 0, won = 0, recent = [];   // day: days from the first, dated once the last is known
+    while (won < wins) {
+      var perDay = Math.floor(r() * 3);   // 0 to 2 games a day
+      for (var i = 0; i < perDay && won < wins; i++) {
+        var x = r(), mode = x < 0.6 ? 'main' : x < 0.8 ? 'reverse' : 'idiom';
+        var list = mode === 'idiom' ? idioms : main, word;
+        do { word = list[Math.floor(r() * list.length)]; } while (recent.indexOf(word) !== -1);
+        recent.push(word); if (recent.length > 30) recent.shift();
+        var win = r() < 0.8, rows = MODES[mode].rows;
+        out.push({ day: day, hour: 9 + i * 4, mode: mode, word: word, won: win, gaveUp: !win && r() < 0.3,
+          guesses: win ? Math.min(rows, 2 + Math.floor(r() * (rows - 1))) : rows,
+          level: mode === 'idiom' ? (r() < 0.2 ? 'kanji-hard' : 'kanji') : (r() < 0.15 ? 'hard' : r() < 0.2 ? 'guided' : 'normal'),
+          powers: r() < 0.3 ? 1 : 0 });
+        if (win) won++;
+      }
+      day++;
+    }
+    // The last game is today.
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    out.forEach(function (g) {
+      var when = new Date(today.getTime()); when.setDate(when.getDate() - (day - 1 - g.day)); when.setHours(g.hour);
+      g.date = ymd(when); g.key = 'p' + when.getTime().toString(36);
+      delete g.day; delete g.hour;
+    });
+    return out;
+  }
+
+  function deviceHistory() {
+    try { var raw = localStorage.getItem('kanjiru'); return raw ? JSON.parse(raw).history || null : null; } catch (e) { return null; }
+  }
+
+  function loadGames() {
+    var st = $('source-status');
+    if (picks.source === 'device') {
+      var h = deviceHistory();
+      GAMES = h ? fromHistory(h) : [];
+      st.textContent = h ? 'This browser’s save: ' + GAMES.length + ' games.' : 'No save in this browser (localhost has its own). Paste one, or try the sample.';
+    } else if (picks.source === 'paste') {
+      GAMES = picks.pasted ? fromHistory(picks.pasted) : [];
+      st.textContent = picks.pasted ? 'Pasted save: ' + GAMES.length + ' games.' : 'Nothing pasted yet.';
+    } else {
+      GAMES = sample(picks.sample);
+      st.textContent = 'Sample: ' + picks.sample + ' wins and ' + (GAMES.length - picks.sample) + ' losses, from the real answer lists.';
+    }
+  }
+
+  // Word facts: reading, meanings, each kanji's readings.
+  var KF = null;
+  function kanjiRow(k) {
+    if (!KF) { KF = {}; DATA.kanji.fields.forEach(function (n, i) { KF[n] = i; }); }
+    var row = DATA.kanji.kanji[k];
+    return row ? { meanings: row[KF.meanings] || [], on: row[KF.on] || [], kun: row[KF.kun] || [] } : null;
+  }
+  function facts(g) {
+    var A = DATA.answers, I = DATA.idioms, w = g.word, reading = '', en = [], ja = '';
+    if (g.mode === 'idiom') {
+      var iw = I.words[w]; if (iw) { reading = iw[0]; en = iw[1]; }
+      ja = (I.meanings.ja || {})[w] || '';
+    } else {
+      var aw = A.words[w];
+      if (aw) { reading = aw[0]; en = aw[1]; }
+      else if (w.length === 1) { var kr = kanjiRow(w); if (kr) en = kr.meanings; if (A.forms[w]) reading = A.forms[w]; }
+      ja = (A.meanings.ja || {})[w] || '';
+    }
+    var kanji = Array.from(w).filter(function (c) { return c !== '々'; }).filter(function (c, i, a) { return a.indexOf(c) === i; })
+      .map(function (c) { var r = kanjiRow(c); return { k: c, r: r }; });
+    return { reading: reading, en: en, ja: ja, kanji: kanji };
+  }
+
+  // ── Layout: a list of items with fixed heights, newest first ──
+  var H = { head: 324, seg: 184, mark: 136 };
+  var ITEMS = [], TOTAL = 0, PAPER_W = 360;
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+
+  function build() {
+    var N = picks.chapter, shown = [], winsBefore = 0;
+    GAMES.forEach(function (g) {
+      var chapter = Math.floor(winsBefore / N) + 1;
+      if (g.won) { chapter = Math.floor(winsBefore / N) + 1; winsBefore++; }
+      if (g.won || picks.losses === 'rain') shown.push(Object.assign({ chapter: chapter }, g));
+    });
+    var wins = winsBefore;
+    var newestWin = null;
+    for (var i = GAMES.length - 1; i >= 0; i--) if (GAMES[i].won) { newestWin = GAMES[i]; break; }
+    var current = wins ? Math.floor((wins - 1) / N) + 1 : 1;
+    ITEMS = [{ type: 'head', h: H.head, newest: newestWin, wins: wins, chapter: current, inChapter: wins ? (wins - 1) % N + 1 : 0, total: GAMES.length }];
+    var segIdx = 0;
+    for (var j = shown.length - 1; j >= 0; j--) {
+      var g = shown[j];
+      ITEMS.push({ type: 'seg', h: H.seg, g: g, side: segIdx % 2 ? 'L' : 'R', season: SEASONS[(g.chapter - 1) % 4], n: segIdx });
+      segIdx++;
+      var next = shown[j - 1];
+      if (!next || next.chapter !== g.chapter) ITEMS.push({ type: 'mark', h: H.mark, chapter: g.chapter, season: SEASONS[(g.chapter - 1) % 4] });
+    }
+    var top = 0;
+    ITEMS.forEach(function (it, k) { it.top = top; top += it.h; it.k = k; });
+    TOTAL = top;
+    // The river: an x (share of the width) at the bottom of every item, so
+    // each item's piece meets the next one's, with a vertical tangent.
+    var L = picks.layout;
+    ITEMS.forEach(function (it, k) {
+      var j2 = hash('b' + k) - 0.5;
+      it.bx = L === 'centred' ? (k % 2 ? 0.3 : 0.7) + j2 * 0.1 : L === 'right' ? 0.5 + j2 * 0.14 : 0.5 + j2 * 0.12;
+      it.tx = k ? ITEMS[k - 1].bx : 0.5;
+    });
+    $('paper').style.height = TOTAL + 'px';
+  }
+
+  // ── Drawing one item ──
+  function riverPiece(x0, xm, x1, h, W) {
+    var a = x0 * W, m = xm * W, b = x1 * W;
+    // 2px past each end, so neighbouring pieces overlap instead of leaving a hairline.
+    var d = 'M' + f(a) + ' -2 L' + f(a) + ' 0 C' + f(a) + ' ' + f(h / 4) + ' ' + f(m) + ' ' + f(h / 4) + ' ' + f(m) + ' ' + f(h / 2)
+      + ' C' + f(m) + ' ' + f(3 * h / 4) + ' ' + f(b) + ' ' + f(3 * h / 4) + ' ' + f(b) + ' ' + h + ' L' + f(b) + ' ' + (h + 2);
+    return '<path class="river-wide" d="' + d + '" stroke-width="28"/><path class="river-core" d="' + d + '" stroke-width="10"/>'
+      + '<path class="river-ripple" d="M' + f(m - 8) + ' ' + f(h / 2 - 6) + ' q8 -3 16 0 M' + f(m - 4) + ' ' + f(h / 2 + 8) + ' q6 -2 12 0"/>';
+  }
+  function scene(id, cx, cy, s, flip) {
+    return '<g class="scene" transform="translate(' + f(cx) + ' ' + f(cy) + ') scale(' + (flip ? -s : s) + ' ' + s + ') translate(-60 -50)">' + ART[id] + '</g>';
+  }
+  function artFor(g, season) {
+    var chars = Array.from(g.word);
+    for (var i = 0; i < chars.length; i++) if (PICTURE[chars[i]]) return { id: PICTURE[chars[i]], by: chars[i] };
+    return { id: season.set[Math.floor(hash(g.word) * season.set.length)], by: null };
+  }
+  function wordSize(len) { return len <= 1 ? 52 : len === 2 ? 44 : len === 3 ? 36 : 30; }
+
+  function drawSeg(it) {
+    var W = PAPER_W, h = it.h, g = it.g, L = picks.layout, art = artFor(g, it.season);
+    var wordX, artX, bow, s = Math.min(1.35, W / 290), artY = h / 2;
+    if (L === 'centred') { wordX = 0.5; artX = it.side === 'R' ? 0.3 : 0.7; bow = it.side === 'R' ? 0.62 : 0.38; s *= 1.25; }
+    else if (L === 'right') { wordX = 0.85; artX = 0.25; bow = 0.56; }
+    else { wordX = it.side === 'R' ? 0.8 : 0.2; artX = it.side === 'R' ? 0.24 : 0.76; bow = it.side === 'R' ? 0.56 : 0.44; }
+    if (art.id === 'boat') { artX = bow; s *= 0.8; artY = h / 2 - 14 * s; }
+    var flip = (L === 'alt' && it.side === 'L') !== (hash(g.word + 'f') < 0.3);
+    var svg = riverPiece(it.tx, bow, it.bx, h, W);
+    var sceneSvg = scene(art.id, artX * W, artY, s, flip);
+    var rain = '';
+    if (!g.won) {
+      var r = rng(Math.floor(hash(g.key) * 1e9));
+      for (var i = 0; i < 26; i++) { var x = r() * W, y = r() * h; rain += 'M' + f(x) + ' ' + f(y) + ' l-5 14 '; }
+      rain = '<path class="rain" d="' + rain + '"/>';
+    }
+    var tintSide = L === 'centred' ? '50%' : (artX < 0.5 ? '15%' : '85%');
+    var mode = MODES[g.mode] || MODES.main, len = Array.from(g.word).length;
+    var label = g.word + ', ' + mode.name + ', ' + (g.won ? 'won' : 'lost') + (g.date ? ', ' + g.date : '');
+    return '<div class="item' + (g.won ? '' : ' is-loss') + '" role="listitem" style="top:' + it.top + 'px;height:' + h + 'px">'
+      + '<button class="seg" type="button" data-k="' + it.k + '" style="height:' + h + 'px" aria-label="' + esc(label) + '">'
+      + '<span class="tint" style="background:radial-gradient(ellipse 42% 40% at ' + tintSide + ' 50%, color-mix(in srgb, var(--sc-' + it.season.id + ') 28%, transparent), transparent)"></span>'
+      + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + svg + sceneSvg + rain + '</svg>'
+      + '<span class="word" style="left:' + f(wordX * 100) + '%"><span class="v" lang="ja" style="font-size:' + wordSize(len) + 'px">' + esc(g.word) + '</span>'
+      + '<span class="seal" lang="ja">' + esc(mode.badge) + '</span></span>'
+      + '</button></div>';
+  }
+  function drawMark(it) {
+    // The seal sits over the river, in the middle, like a stamp on a painting.
+    var W = PAPER_W, h = it.h, x = 0.5;
+    var mist = '<ellipse class="wa" cx="' + f(W / 2) + '" cy="' + f(h / 2 + 4) + '" rx="' + f(W * 0.5) + '" ry="16"/>';
+    return '<div class="item" role="listitem" style="top:' + it.top + 'px;height:' + h + 'px">'
+      + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + riverPiece(it.tx, (it.tx + it.bx) / 2, it.bx, h, W) + mist + '</svg>'
+      + '<span class="mark-seal" lang="ja" style="left:' + f(x * 100) + '%">' + it.season.ja + '</span>'
+      + '<span class="mark-text" style="left:' + f(x * 100) + '%">Chapter ' + it.chapter + ' · ' + it.season.en + ' begins</span></div>';
+  }
+  function drawHead(it) {
+    var W = PAPER_W, h = it.h, feet = 214, k = it.newest ? Array.from(it.newest.word)[0] : '字';
+    var season = SEASONS[(it.chapter - 1) % 4];
+    var river = '<ellipse class="river-wide" cx="' + f(W / 2) + '" cy="' + (feet + 76) + '" rx="22" ry="6" stroke-width="10"/>'
+      + '<path class="river-wide" d="M' + f(W / 2) + ' ' + (feet + 80) + ' C' + f(W / 2) + ' ' + (feet + 96) + ' ' + f(it.bx * W) + ' ' + (h - 20) + ' ' + f(it.bx * W) + ' ' + h + '" stroke-width="28"/>'
+      + '<path class="river-core" d="M' + f(W / 2) + ' ' + (feet + 80) + ' C' + f(W / 2) + ' ' + (feet + 96) + ' ' + f(it.bx * W) + ' ' + (h - 20) + ' ' + f(it.bx * W) + ' ' + h + '" stroke-width="10"/>';
+    var hill = '<ellipse class="wa" cx="' + f(W / 2) + '" cy="' + feet + '" rx="' + f(W * 0.36) + '" ry="22"/>'
+      + '<path class="wa" d="M0 ' + (feet - 30) + ' Q' + f(W * 0.2) + ' ' + (feet - 80) + ' ' + f(W * 0.36) + ' ' + (feet - 20) + ' L0 ' + (feet + 10) + 'Z"/>'
+      + '<path class="wa" d="M' + W + ' ' + (feet - 40) + ' Q' + f(W * 0.78) + ' ' + (feet - 100) + ' ' + f(W * 0.62) + ' ' + (feet - 20) + ' L' + W + ' ' + (feet + 10) + 'Z"/>';
+    var cap = it.wins
+      ? '<div class="c1">Chapter ' + it.chapter + ' · <span lang="ja">' + season.ja + '</span> ' + season.en + ' · ' + it.inChapter + ' of ' + picks.chapter + '</div>'
+        + '<div class="c2">' + it.wins + ' words won' + (it.newest ? ' · newest <span lang="ja">' + esc(it.newest.word) + '</span>' : '') + '</div>'
+      : '<div class="c1">No wins yet</div>';
+    return '<div class="item" role="listitem" style="top:0;height:' + h + 'px">'
+      + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + hill + river + '</svg>'
+      + '<div class="head-daruma ink">' + daruma(k, season.id) + '</div>'
+      + '<div class="head-cap">' + cap + '</div>'
+      + (it.total ? '' : '<div class="empty" style="top:' + (h + 24) + 'px">Nothing here yet. Paste your save, or pick Sample.</div>')
+      + '</div>';
+  }
+  function drawItem(it) { return it.type === 'seg' ? drawSeg(it) : it.type === 'mark' ? drawMark(it) : drawHead(it); }
+
+  // ── The Daruma, from review/mascot-art (as review/mascot.html builds it) ──
+  var PARTS = null, TUNE = {};
+  var ZD = { face: 40, kanji: 20, hat: 50 };
+  var DEF = { face: { x: 0, y: 0, s: 1, r: 0, z: 40 }, kanji: { x: 0, y: 74, s: 38, r: 0, z: 20 } };
+  var SINK = { kagami: 8, kasa: 26, kabuto: 24, knit: 32, sprout: 6 };
+  var SEASON_HAT = { spring: 'sprout', summer: 'kasa', autumn: 'kabuto', winter: 'knit' };
+  function tune(key) {
+    var d = DEF[key] || (key.indexOf('hat.') === 0 ? { x: 0, y: -70 + (SINK[key.slice(4)] || 0), s: 1, r: 0, z: ZD.hat } : { x: 0, y: 0, s: 1, r: 0, z: 30 });
+    return Object.assign({}, d, TUNE[key] || {});
+  }
+  function img(name, x, y, s) {
+    var p = PARTS[name];
+    return '<image href="mascot-art/parts/' + name + '.png" x="' + f(x - p.ax * s) + '" y="' + f(y - p.ay * s) + '" width="' + f(p.w * s) + '" height="' + f(p.h * s) + '"/>';
+  }
+  function placed(t, inner) { return '<g transform="translate(' + f(t.x) + ' ' + f(t.y) + ') rotate(' + f(t.r) + ')">' + inner + '</g>'; }
+  function daruma(k, season) {
+    var vb = '-170 -190 340 340';
+    if (!PARTS) {
+      // A simple drawn one, if the pictures can't load.
+      return '<svg viewBox="' + vb + '" role="img" aria-label="Daruma with ' + esc(k) + '"><g class="bob">'
+        + '<ellipse class="art-shadow" cx="0" cy="135" rx="72" ry="8"/><ellipse cx="0" cy="20" rx="110" ry="118" fill="' + C.vermilion[600] + '"/>'
+        + '<ellipse cx="0" cy="-20" rx="62" ry="48" fill="' + C.ivory[50] + '"/><circle cx="-22" cy="-24" r="10" fill="' + C.sumi[900] + '"/><circle cx="22" cy="-24" r="10" fill="' + C.sumi[900] + '"/>'
+        + '<text class="art-kan" x="0" y="74" font-size="38" text-anchor="middle" dominant-baseline="central" lang="ja">' + esc(k) + '</text></g></svg>';
+    }
+    var pose = 'wave', face = 'happy', hat = SEASON_HAT[season];
+    var B = PARTS['body-' + pose], layers = [];
+    var add = function (z, svg) { layers.push({ z: z, i: layers.length, svg: svg }); };
+    add(0, '<ellipse class="art-shadow" cx="0" cy="135" rx="72" ry="8"/>');
+    add(10, img('body-' + pose, 0, 0, 1));
+    var kt = tune('kanji');
+    add(kt.z, placed(kt, '<text class="art-kan" x="0" y="0" font-size="' + f(kt.s) + '" text-anchor="middle" dominant-baseline="central" lang="ja">' + esc(k) + '</text>'));
+    var ft = tune('face');
+    add(ft.z, placed(ft, img('face-' + face, 0, 0, ft.s * B.pw / PARTS['face-' + face].pw)));
+    if (hat && PARTS['hat-' + hat]) { var ht = tune('hat.' + hat); add(ht.z, placed(ht, img('hat-' + hat, 0, 0, ht.s))); }
+    layers.sort(function (a, b) { return a.z - b.z || a.i - b.i; });
+    return '<svg viewBox="' + vb + '" role="img" aria-label="Daruma with ' + esc(k) + ' on its belly"><g class="bob">' + layers.map(function (l) { return l.svg; }).join('') + '</g></svg>';
+  }
+
+  // ── Windowing: only the items near the screen are in the page ──
+  var mounted = {};   // k → element
+  var paper = $('paper');
+  function paperTop() { return paper.getBoundingClientRect().top + window.scrollY; }
+  function firstAt(y) { var lo = 0, hi = ITEMS.length - 1; while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (ITEMS[mid].top <= y) lo = mid; else hi = mid - 1; } return lo; }
+  function render() {
+    var from = 0, to = ITEMS.length - 1;
+    if (picks.windowing === 'on') {
+      var vh = window.innerHeight, y0 = window.scrollY - paperTop() - vh * 0.75, y1 = y0 + vh * 2.5;
+      from = firstAt(Math.max(0, y0)); to = firstAt(Math.max(0, y1));
+    }
+    Object.keys(mounted).forEach(function (k) { k = +k; if (k < from || k > to) { mounted[k].remove(); delete mounted[k]; } });
+    var frag = null;
+    for (var k = from; k <= to; k++) {
+      if (mounted[k]) continue;
+      var tpl = document.createElement('template');
+      tpl.innerHTML = drawItem(ITEMS[k]);
+      var el = tpl.content.firstChild;
+      mounted[k] = el;
+      (frag || (frag = document.createDocumentFragment())).appendChild(el);
+    }
+    if (frag) paper.appendChild(frag);
+    hud();
+  }
+  function redraw() { Object.keys(mounted).forEach(function (k) { mounted[k].remove(); }); mounted = {}; PAPER_W = paper.clientWidth || 360; render(); }
+  function rebuild() { loadGames(); build(); redraw(); }
+
+  // Scrolling: one render a frame at most, and a frame-rate readout.
+  var ticking = false, frames = 0, frameStart = 0, fps = null, lastScroll = 0, worst = 0, lastFrame = 0;
+  function onScroll() {
+    lastScroll = performance.now();
+    if (!frameStart) { frameStart = lastScroll; frames = 0; worst = 0; lastFrame = lastScroll; requestAnimationFrame(count); }
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () { ticking = false; render(); });
+  }
+  function count(now) {
+    frames++; worst = Math.max(worst, now - lastFrame); lastFrame = now;
+    if (now - lastScroll < 250) { requestAnimationFrame(count); return; }
+    var secs = (now - frameStart) / 1000;
+    if (secs > 0.3) fps = { fps: Math.round(frames / secs), worst: Math.round(worst) };
+    frameStart = 0; hud();
+  }
+  function hud() {
+    var segs = ITEMS.filter(function (i) { return i.type === 'seg'; }).length;
+    $('hud').textContent = 'In the page: ' + Object.keys(mounted).length + ' of ' + ITEMS.length + ' pieces (' + segs + ' segments). '
+      + (fps ? 'Last scroll: ' + fps.fps + ' fps, slowest frame ' + fps.worst + ' ms.' : 'Scroll to measure.');
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  var resizeT = 0;
+  window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { if ((paper.clientWidth || 360) !== PAPER_W) redraw(); else render(); }, 120); });
+
+  // ── The card ──
+  paper.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg'); if (!b) return;
+    openCard(ITEMS[+b.dataset.k], b);
+  });
+  var lastFocus = null;
+  function openCard(it, from) {
+    var g = it.g, F = facts(g), mode = MODES[g.mode] || MODES.main, art = artFor(g, it.season);
+    var result = g.won ? 'Won in ' + g.guesses + ' of ' + mode.rows : g.gaveUp ? 'Gave up' : 'Not solved';
+    var html = '<button class="btn card-x" type="button" id="card-close" aria-label="Close">✕</button>'
+      + '<div><span class="badge" lang="ja" style="background:' + mode.seal + '">' + mode.badge + '</span>Kanjiru ' + mode.name + '</div>'
+      + '<div class="card-word" id="card-word" lang="ja">' + esc(g.word) + '</div>'
+      + (F.reading ? '<div class="card-read" lang="ja">' + esc(F.reading) + '</div>' : '')
+      + (F.en.length ? '<p class="card-mean">' + esc(F.en.slice(0, 3).join('; ')) + '</p>' : '')
+      + (F.ja ? '<p class="card-mean ja" lang="ja">' + esc(F.ja) + '</p>' : '')
+      + '<dl class="card-rows"><dt>Result</dt><dd>' + esc(result) + '</dd>'
+      + '<dt>Level</dt><dd>' + esc(LEVELS[g.level] || g.level) + (g.powers ? ' · hints used' : '') + '</dd>'
+      + '<dt>Played</dt><dd>' + esc(g.date || '—') + '</dd>'
+      + '<dt>Picture</dt><dd>' + esc(ART_NAME[art.id]) + (art.by ? ' (from <span lang="ja">' + esc(art.by) + '</span>)' : ' · ' + it.season.en + ', chapter ' + g.chapter) + '</dd></dl>'
+      + '<div class="card-kanji">' + F.kanji.map(function (x) {
+        if (!x.r) return '';
+        var rd = x.r.on.slice(0, 3).concat(x.r.kun.slice(0, 3)).join('、');
+        return '<div><b lang="ja">' + esc(x.k) + '</b><span><span lang="ja">' + esc(rd) + '</span><br>' + esc(x.r.meanings.slice(0, 3).join(', ')) + '</span></div>';
+      }).join('') + '</div>'
+      + '<p class="status">In the game: stroke order and every game it was in, each to its final board.</p>';
+    $('card-in').innerHTML = html;
+    lastFocus = from;
+    $('card').showModal();
+    $('card-close').addEventListener('click', function () { $('card').close(); });
+  }
+  $('card').addEventListener('click', function (e) { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  $('card').addEventListener('close', function () { if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true }); });
+
+  // ── Controls ──
+  function seg(id, key, options, after) {
+    var box = $(id);
+    box.innerHTML = options.map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (String(picks[key]) === String(o[0])) + '">' + o[1] + '</button>'; }).join('');
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var v = b.dataset.v; picks[key] = /^\d+$/.test(v) ? +v : v; keep();
+      box.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      after();
+    });
+  }
+  function applyClasses() {
+    var sc = $('scroll');
+    sc.classList.toggle('is-ink-edge', picks.edge === 'on');
+    sc.classList.toggle('is-brush', picks.font === 'brush');
+    sc.classList.toggle('is-centred', picks.layout === 'centred');
+    if (picks.font === 'brush' && !$('brush-font')) {
+      var l = document.createElement('link'); l.id = 'brush-font'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Syuku&display=swap'; document.head.appendChild(l);
+    }
+    $('paste-box').hidden = picks.source !== 'paste';
+    $('sample-box').hidden = picks.source !== 'sample';
+  }
+  function applyScheme() {
+    var s = picks.scheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    T.applyLook('default', s);
+  }
+
+  seg('c-source', 'source', [['device', 'This browser'], ['paste', 'Pasted save'], ['sample', 'Sample']], function () { applyClasses(); rebuild(); });
+  seg('c-sample', 'sample', [[60, '60 wins'], [200, '200'], [600, '600']], rebuild);
+  seg('c-chapter', 'chapter', [[6, '6'], [10, '10'], [20, '20']], function () { build(); redraw(); });
+  seg('c-losses', 'losses', [['out', 'Left out'], ['rain', 'Rainy, faded']], function () { build(); redraw(); });
+  seg('c-layout', 'layout', [['alt', 'Alternating'], ['right', 'Word right'], ['centred', 'Centred']], function () { applyClasses(); build(); redraw(); });
+  seg('c-font', 'font', [['serif', 'Noto Serif (game)'], ['brush', 'Brush (Yuji Syuku)']], applyClasses);
+  seg('c-edge', 'edge', [['on', 'On'], ['off', 'Off']], applyClasses);
+  if (!picks.scheme) picks.scheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  seg('c-scheme', 'scheme', [['light', 'Light'], ['dark', 'Dark']], applyScheme);
+  seg('c-window', 'windowing', [['on', 'Near the screen only'], ['off', 'Everything']], redraw);
+
+  $('paste-go').addEventListener('click', function () {
+    var st = $('paste-status');
+    try {
+      var save = JSON.parse($('paste').value.trim());
+      if (!save || typeof save.history !== 'object') throw new Error('no history');
+      picks.pasted = save.history; keep();
+      $('paste').value = '';
+      st.textContent = 'Read. Kept in this browser only; the game’s own save is untouched.';
+      rebuild();
+    } catch (e) { st.textContent = 'That doesn’t look like a Kanjiru save. Copy the whole text from Settings.'; }
+  });
+  $('to-top').addEventListener('click', function () { window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); });
+  // On a phone the controls start folded, so the scroll is the first thing seen.
+  if (window.innerWidth < 960) $('ctl-box').open = false;
+
+  // ── Start ──
+  applyScheme(); applyClasses();
+  Promise.all([
+    fetch('../data/game/answers.json').then(function (r) { return r.json(); }),
+    fetch('../data/game/idioms.json').then(function (r) { return r.json(); }),
+    fetch('../data/game/kanji.json').then(function (r) { return r.json(); }),
+    fetch('mascot-art/parts/parts.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+    fetch('mascot-art/tuning.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+  ]).then(function (res) {
+    DATA = { answers: res[0], idioms: res[1], kanji: res[2] };
+    PARTS = res[3]; TUNE = res[4] || {};
+    if (picks.source === 'device' && !deviceHistory() && !picks.pasted) {
+      picks.source = 'sample';
+      $('c-source').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.v === 'sample')); });
+      applyClasses();
+    }
+    rebuild();
+  }).catch(function (e) { $('source-status').textContent = 'Could not load the game data: ' + e.message; console.error(e); });
+
+  window.albumProto = { items: function () { return ITEMS; }, games: function () { return GAMES; }, render: render };   // for the console
+})();
+</script>
+</body>
+</html>
