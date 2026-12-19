@@ -34,7 +34,6 @@ import { coin } from './coin.js';
 import { hintIcon } from './play/hint-art.js';
 import { bump } from './toast.js';
 
-const pts = (n) => t('currency.amount', { n });
 const sep = () => t('reward.sep');
 // How many past fortunes the page lists.
 const RECENT = 5;
@@ -82,7 +81,6 @@ const tierReading = (id) => t(`omikuji.tier.${id}.reading`);
 const stickText = (n) => t('omikuji.stick', { n, kanji: kanjiNumber(n) });
 const lookName = (slot, id) => t(`skin.${slot}.${id}`);
 
-// What a tier gives, in words, for the odds table.
 // A tier's prizes as short chips for the odds table: an icon and a word
 // or number each (a look, hints, points), or Nothing. What a look tier
 // pays once every look is owned goes in the note under the table.
@@ -400,7 +398,7 @@ export function openShrine(root, ctx) {
             el('th', { scope: 'col' }, t('omikuji.odds.tier')),
             el('th', { scope: 'col' }, t('omikuji.odds.prize')),
             el('th', { scope: 'col', class: 'odds-share' }, t('omikuji.odds.chance')))),
-          el('tbody', {}, OMIKUJI.tiers.map((tier, i) => el('tr', { class: tier.prize && Object.keys(tier.prize).length ? '' : 'is-blank' },
+          el('tbody', {}, OMIKUJI.tiers.map((tier, i) => el('tr', { class: tier.prize && Object.keys(tier.prize).length ? null : 'is-blank' },
             el('th', { scope: 'row' },
               el('span', { class: 'odds-kanji', lang: 'ja' }, tierName(tier.id)),
               el('span', { class: 'odds-reading' }, tierReading(tier.id))),

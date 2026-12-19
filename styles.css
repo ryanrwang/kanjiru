@@ -5523,7 +5523,6 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 }
 .odds-reading { color: var(--color-text-secondary); }
 .odds .odds-share { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.odds-prize { color: var(--color-text-primary); }
 
 /* Past fortunes, newest first. */
 .fortunes-card { padding: var(--spacing-xs) var(--spacing-md); }
@@ -5607,6 +5606,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   .result-gift.is-new * { animation: none; }
   /* The omikuji draw (js/shrine.js): the slip is simply there. */
   .swatch.is-spotlight,
+  .swatch.is-spotlight.is-leaving,
   .omikuji.is-shaking,
   .omikuji.is-new .omikuji-stick,
   .slip.is-new { animation: none; }
