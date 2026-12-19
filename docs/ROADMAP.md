@@ -47,7 +47,7 @@ You: review words  (any time; the game only uses words marked Keep)
   2. ~~The Apps page card (item 4 of step 8b).~~ Done 2026-11-11 (Clearful PR #11).
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
-- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done, so 10.3, the album, is next (10.4b, Idioms Hard with parts, waits for the user). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
+- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done, so 10.3, the album, is next: its concept changed to a picture scroll on 2026-12-19, so a prototype (10.3p, `review/album.html`) and the scenery art (10.3b) come first (10.4b, Idioms Hard with parts, waits for the user). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
 - **Waiting: step 9, the audit follow-ups (agreed 2026-11-11).** Four PRs, planned in full below. 9.1 (tests before every deploy) is small and worth doing before step 10; 9.4 comes before kanji fonts.
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
 - **Words:** 448 answers from 598 Keep words (2026-12-18, after 10 came in with the added JLPT levels: 自分's 分, 無理's 無 …) are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
@@ -321,7 +321,8 @@ Read CLAUDE.md, docs/DESIGN.md and docs/ROADMAP.md first; step 9 holds the agree
 ```
 10.1 Shop ──► 10.2 Modes ──► 10.4 四字熟語 ──► 10.3 Album
               10.4a Idiom word list (done) ──┘          │
-              10.3a Mascot art (done) ──────────────────┘
+              10.3a Mascot art (done) ──────────────────┤
+              10.3p Prototype ──► 10.3b Scenery art ─────┘
 ```
 
 **Every bundle:** a new branch from `main`. The self-checks in step 9's "Every PR" (both test suites, the pages at phone and desktop sizes in light and dark, contrast in all 8 skins, no console errors or `[kanjiru config]` warnings). Every new word in English and Japanese. New save keys only where possible (no version bump). The docs updated: CLAUDE.md's key files, DESIGN.md (Proposed → Decided as the user confirms), this step ticked. Before merging, a local server link so the user can test on the PC and phone; the user says when to push to prod.
@@ -370,11 +371,21 @@ A dev page, `review/mascot.html`, like `review/hint-art.html`: a few styles for 
 
 **Done (2026-12-18):** after a first round of four styles with the kanji as the body (Sticker, Tile pal, Brush, Puni), the user asked for a hanko-like character whose kanji swaps, with a drum like Taiko's as one variant among others (our own drum, side on, not that game's character). So the page now leads with five: a round hanko, a hanko print, a taiko drum, a daruma and a chōchin, each with fixed slots for the kanji, face, arms, legs and hat, so any kanji and part fits. Then the user shortlisted **Hanko** (the round seal) and **Daruma** and asked for more polish and props made for each: both now have stubby limbs in the body's colour, glossy eyes with a hatched blush, a shine and a shade, and their own props (Hanko: ink-pad cap, stamped slip, little hanko, a trail of ink prints; Daruma: kagami mochi, lucky mallet, ema, gold crest, and a Wish face with one eye painted). A part made for one style has `for` and shows only on it. The other three things and the first four stay below to compare; their parts are placed from the kanji's KanjiVG strokes (`TUNE` nudges the face and arms). Shown on 山, 木 and 字 (人 and 語 test the placing), with four hats, three outfits, five held items (Bachi for the drum), four faces and three poses. **Picked (2026-12-18): Daruma** (docs/DESIGN.md, "Shop, modes and album"). The final art is still open: the page's drawings are placeholders for the layout and the slots. **Art (2026-12-18):** ChatGPT and Gemini each drew sprite sheets; the user picked Gemini's second sheet (ChatGPT's round shape, Gemini's polish). `review/mascot-art/cut.py` cuts it into layers (bodies per pose with a blank face patch, faces, hats, outfits, held items), and `review/mascot.html` builds the Daruma from them, the kanji as text on the belly. The page's Tune editor lets the user place each part by hand (saved in `review/mascot-art/tuning.json`); read that file when the mascot moves into the game. Prompts used: `docs/MASCOT-PROMPTS.md` (a character sheet, then bodies, faces and props as separate layers, the belly left blank for the kanji).
 
-### 10.3 Album: the kanji album, its shop and the mascot
+### 10.3p Album prototype (2026-12-19)
 
-1. **The album page** (`#album`), in place of the history list on the play page: a card per kanji solved, from history, and the count collected. A card opens to its readings, meanings, stroke order (KanjiVG strokes for answer kanji, loaded only when a card opens) and every game it was in, each opening to its final board with Delete, as history does now.
-2. **The album's shop:** a catalogue, `js/config/album.js`, with the looks' unlock shape, bought through `js/shop.js`: covers, page paper, card frames, stickers in fixed spots.
-3. **The mascot**, in the style the user picked in 10.3a: its kanji (any solved), face, hats, outfits, held items, all from the album's shop. On the album's cover, and a reaction on the result card.
+**The concept changed on 2026-12-19:** the album is an endless vertical picture scroll, not a grid of cards (docs/DESIGN.md, "Shop, modes and album", Proposed). The user liked it in a mockup and wants to see it for real first. `review/album.html`, dev-only: the scroll drawn from real history (this device's save, a save pasted from Settings → Moving devices, or about 60 sample wins), the Daruma on top, placeholder ink-wash art in SVG, a tap opening a word's card, and switches for the open questions. Nothing in the game changes.
+
+**Open questions, for the user after trying it:** do losses add anything (left out, or a rainy, faded segment); the chapter length (6, 10 or 20 wins); whether a desktop stays vertical (and the word on alternating sides, or the river down the middle); whether the Daruma always wears the newest win's kanji or the player picks one.
+
+### 10.3b Scenery art (after the prototype)
+
+Like 10.3a's Daruma: prompts for an image tool's ink-wash sprite sheet (each picture kanji's object, each season's set, the river's pieces, the rollers, the chapter seal), cut into layers with anchors, placed on a review page. Only once the user has settled the scroll on the prototype.
+
+### 10.3 Album: the picture scroll, its shop and the mascot
+
+1. **The album page** (`#album`), in place of the history list on the play page: the scroll, newest at the top, a segment per win worked out from history, the Daruma on top. A segment opens to its word's card: readings, meanings, stroke order (KanjiVG strokes for answer kanji, loaded only when a card opens) and every game it was in, each opening to its final board with Delete, as history does now. Only the segments near the screen are drawn (the prototype checks this with 500+ wins).
+2. **The album's shop:** a catalogue, `js/config/album.js`, with the looks' unlock shape, bought through `js/shop.js`: seasons, scenery sets and the Daruma's clothes.
+3. **The mascot**, the Daruma from 10.3a: on top of the scroll with the newest win's kanji, its face, hats, outfits and held items from the album's shop, and a reaction on the result card.
 4. Album items join the omikuji's prizes, if the user agrees.
 
 ```
