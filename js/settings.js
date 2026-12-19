@@ -5,6 +5,7 @@
  *   Language    the interface language (follows the device until picked)
  *   Appearance  light, dark, or the device's (a skin with one scheme fixes it)
  *   Hints       whether buying a hint asks first (Don't ask again turns it off)
+ *   Omikuji     whether a draw asks first (the same)
  *   Home screen how to add Kanjiru to it (js/install.js), with the browser's
  *               own Install button where it offers one; gone once installed
  *   Move your progress to another device:
@@ -40,7 +41,7 @@
  * redraws itself, in the language now set.
  */
 import { t, has, lang, LANGUAGES } from './i18n.js';
-import { ECONOMY, SKINS, ACHIEVEMENTS, RULES } from './registry.js';
+import { ECONOMY, SKINS, ACHIEVEMENTS, RULES, OMIKUJI } from './registry.js';
 import { toast } from './toast.js';
 import { el, switchRow, segmented, smoothFold, crossfade } from './dom.js';
 import * as store from './store.js';
@@ -102,6 +103,7 @@ function render() {
     renderLanguage(),
     renderScheme(),
     renderHints(),
+    renderOmikuji(),
     renderInstall(),
     fold('transfer', 'transfer.title',
       el('p', { class: 'sheet-note' }, t('transfer.intro')),
@@ -184,6 +186,19 @@ function renderHints() {
       id: 'confirm-hint-buy', name: t('settings.hints.name'), note: t('settings.hints.body'),
       on: store.get().settings.confirmHintBuy !== false,
       onChange: (value) => { store.update((s) => { s.settings.confirmHintBuy = value; }); changed(); }
+    }));
+}
+
+// Omikuji's draw asks first; its Don't ask again turns this off, and here
+// it comes back on.
+function renderOmikuji() {
+  if (!OMIKUJI.on) return null;
+  return el('section', { class: 'sheet-section', 'aria-labelledby': 'omikuji-settings-title' },
+    el('h2', { class: 'sheet-section-title', id: 'omikuji-settings-title' }, t('settings.omikuji.title')),
+    switchRow({
+      id: 'confirm-omikuji', name: t('settings.omikuji.name'), note: t('settings.omikuji.body'),
+      on: store.get().settings.confirmOmikuji !== false,
+      onChange: (value) => { store.update((s) => { s.settings.confirmOmikuji = value; }); changed(); }
     }));
 }
 

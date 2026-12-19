@@ -6,7 +6,7 @@
  * Shape (v3: v2's shape, every save started afresh at the launch)
  *   v             schema version
  *   settings      { theme, tiles, effect, scheme, lang, level, debug, installLater,
- *                 confirmHintBuy, langAsked, langTipSeen, hintTipSeen }
+ *                 confirmHintBuy, confirmOmikuji, langAsked, langTipSeen, hintTipSeen }
  *                 scheme and lang null = follow the device; level: the
  *                 difficulty for new games (js/config/levels.js); debug:
  *                 the answer on the game's keys and free hints (Settings,
@@ -23,6 +23,10 @@
  *                 inventory { [powerId]: count } instead
  *   unlocked      { [slotId]: [skinId, …] }           skins bought; free skins
  *                 and those an achievement unlocks aren't listed
+ *   tried         { [slotId]: [skinId, …] }   looks put on at least once, so
+ *                 the Points page can mark the rest New (js/shop.js isNew).
+ *                 A save from before it (2026-12-18) counts every look it
+ *                 owns and wears as tried, so nothing old shows New
  *   achievements  { [achievementId]: 'YYYY-MM-DD' }
  *   history       { [modeId]: { [key]: { date, guesses, won, powers, answer, level } } }
  *                 key: the puzzle number for a daily, "p" + a timestamp for
@@ -92,9 +96,10 @@ export function fresh() {
     // the gear tapped. hintTipSeen: the first game's welcome bonus card,
     // pointing at the hints button, has been used or closed (app.js,
     // js/play/screen.js).
-    settings: { ...DEFAULT_LOOK, scheme: null, lang: null, level: DEFAULT_LEVEL, debug: false, installLater: null, confirmHintBuy: true, langAsked: false, langTipSeen: false, hintTipSeen: false },
+    settings: { ...DEFAULT_LOOK, scheme: null, lang: null, level: DEFAULT_LEVEL, debug: false, installLater: null, confirmHintBuy: true, confirmOmikuji: true, langAsked: false, langTipSeen: false, hintTipSeen: false },
     ledger: start,
     unlocked: {},
+    tried: {},
     achievements: {},
     history: {},
     deleted: {},
@@ -125,6 +130,17 @@ function migrate(save) {
     v += 1;
   }
   save.v = VERSION;
+  // Looks tried on came later (2026-12-18), without a version: a save
+  // from before counts what it owns and wears as tried.
+  if (!isObject(save.tried)) {
+    save.tried = {};
+    const owned = isObject(save.unlocked) ? save.unlocked : {};
+    Object.entries(owned).forEach(([slot, ids]) => { if (Array.isArray(ids)) save.tried[slot] = [...ids]; });
+    const worn = isObject(save.settings) ? save.settings : {};
+    Object.keys(DEFAULT_LOOK).forEach((slot) => {
+      if (typeof worn[slot] === 'string') save.tried[slot] = [...new Set([...(save.tried[slot] || []), worn[slot]])];
+    });
+  }
   return save;
 }
 
@@ -477,6 +493,8 @@ export const MERGE = {
   ledger: ledger.mergeLedgers,
   // Skins bought on either device, in the order they were bought here.
   unlocked: eachKey((a, b) => [...new Set([...list(a), ...list(b)])]),
+  // Looks tried on either device.
+  tried: eachKey((a, b) => [...new Set([...list(a), ...list(b)])]),
   // Achievements from both, with the earlier date.
   achievements: eachKey((a, b) => (String(b) < String(a) ? b : a)),
   // Games from both; streaks and stats are worked out again from these.

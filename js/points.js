@@ -33,7 +33,7 @@ import { OFFERED_POWERS, SLOTS, SKINS, ECONOMY, ACHIEVEMENTS, ACHIEVEMENT, MODES
 import { t, lang } from './i18n.js';
 import { el, openSheet, closeSheet, dismissable, growIn, shrinkOut, crossfade } from './dom.js';
 import * as store from './store.js';
-import { isUnlocked, powerOffer, skinOffer, buyPower, buySkin, onShelf } from './shop.js';
+import { isUnlocked, powerOffer, skinOffer, buyPower, buySkin, onShelf, wear, isNew } from './shop.js';
 import { stats, progress } from './engine/stats.js';
 import { localDate } from './engine/daily.js';
 import { amounts, skinsFor, achievementStats } from './play/rewards.js';
@@ -270,7 +270,7 @@ export function openPoints(root, ctx) {
   function use(slot, item) {
     const key = `skin:${slot}:${item.id}`;
     const change = () => {
-      store.update((s) => { s.settings[slot] = item.id; });
+      wear(slot, item.id);
       ui.offer = null;
       ui.done = null;
       ui.picked = key;
@@ -365,13 +365,17 @@ export function openPoints(root, ctx) {
     const state = on ? t('looks.inUse') : !unlocked ? lockText(item.unlock) : item.soon ? t('shop.soon') : '';
     // A seasonal look not owned yet: its window, on a line of its own.
     const season = item.available && !unlocked ? el('span', { class: 'swatch-season' }, seasonText(item.available)) : null;
-    const badge = on ? icon(CHECK, `swatch-badge is-on${ui.picked === key ? ' is-new' : ''}`) : !unlocked ? icon(LOCK, 'swatch-badge') : null;
+    // Owned but never put on: New, until it's tried (save.tried).
+    const fresh = isNew(slot, item, save);
+    const badge = on ? icon(CHECK, `swatch-badge is-on${ui.picked === key ? ' is-new' : ''}`)
+      : !unlocked ? icon(LOCK, 'swatch-badge')
+        : fresh ? el('span', { class: 'swatch-new' }, t('looks.new')) : null;
     const shown = example(slot, item, key);
     // Named by what it shows: its name and its state, so what's seen is
     // what's said (and what a voice command can ask for). The lock is a
     // picture, so a locked look says so in words read but not shown.
     const card = el('button', {
-      class: `swatch${usable ? '' : ' is-locked'}${ui.offer === key ? ' is-open' : ''}`,
+      class: `swatch${usable ? '' : ' is-locked'}${ui.offer === key ? ' is-open' : ''}${ctx.focus === key ? ' is-target' : ''}`,
       type: 'button', 'data-key': key,
       'aria-pressed': String(on),
       'aria-expanded': usable ? null : String(ui.offer === key),
@@ -386,6 +390,7 @@ export function openPoints(root, ctx) {
       season,
       el('span', { class: `swatch-state${on ? ' is-on' : ''}` },
         !unlocked ? el('span', { class: 'visually-hidden' }, `${sep()}${t('looks.locked')}${sep()}`) : state ? el('span', { class: 'visually-hidden' }, sep()) : null,
+        fresh ? el('span', { class: 'visually-hidden' }, `${sep()}${t('looks.new')}`) : null,
         el('span', { class: 'swatch-state-text' }, state)));
     if ((slot === 'tiles' || slot === 'effect') && hoverable()) card.addEventListener('mouseenter', () => play(shown));
     return card;
@@ -404,7 +409,7 @@ export function openPoints(root, ctx) {
     const pay = () => {
       if (!buySkin(slot.id, item.id)) return;
       const change = () => {
-        store.update((s) => { s.settings[slot.id] = item.id; });
+        wear(slot.id, item.id);
         ui.offer = null;
         ui.playing = key;
         ui.picked = key;
@@ -536,6 +541,13 @@ export function openPoints(root, ctx) {
 
   root.replaceChildren(page);
   render();
+  // Opened for one look (the shrine's See it in Points): bring its card
+  // into view, ringed for a moment (.is-target).
+  if (ctx.focus) {
+    const card = page.querySelector(`.swatch[data-key="${ctx.focus}"]`);
+    if (card) requestAnimationFrame(() => card.scrollIntoView({ block: 'center' }));
+    ctx.focus = null;
+  }
   return {
     refresh: () => render(),
     destroy() {

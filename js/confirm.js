@@ -17,6 +17,9 @@
  *   step     optional { n, of }: "Step 2 of 3", for a run of asks
  *   closeX   true: an × in the corner in place of the Cancel button (End
  *            game, 2026-11-10); it cancels the same way
+ *   check    optional { label, onPick(ticked) }: a tick box over the
+ *            options (Don't ask again); onPick hears whether it was ticked
+ *            when an option is picked, never when cancelled
  *
  * One dialog serves every ask, so a run of them (the reset's three steps)
  * reads as one sheet changing: its content fades from one step to the next
@@ -38,7 +41,7 @@ function close(value) {
   if (done) done(value);
 }
 
-export function ask({ icon = null, title, body = null, options, typed = null, step = null, cancel = null, closeX = false }) {
+export function ask({ icon = null, title, body = null, options, typed = null, step = null, cancel = null, closeX = false, check = null }) {
   if (!dialog) {
     dialog = el('dialog', { class: 'sheet confirm-sheet ask-sheet', 'aria-labelledby': 'ask-sheet-title' });
     // The backdrop and Esc cancel, fading like the buttons do.
@@ -57,10 +60,14 @@ export function ask({ icon = null, title, body = null, options, typed = null, st
     autocorrect: 'off', spellcheck: 'false', 'aria-label': typed.label, placeholder: typed.word,
     'aria-describedby': 'ask-typed-hint'
   }) : null;
+  const box = check ? el('input', { type: 'checkbox', id: 'ask-check', 'data-id': 'ask-check' }) : null;
   const buttons = options.map((o) => el('button', {
     class: `ask-option${o.danger ? ' is-danger' : ''}`, type: 'button', 'data-id': `ask-${o.id}`,
     lang: o.lang || null, disabled: !!typed,
-    onclick: () => close(o.id)
+    onclick: () => {
+      if (check && check.onPick) check.onPick(box.checked);
+      close(o.id);
+    }
   },
     el('span', { class: 'ask-option-name' }, o.name),
     o.desc ? el('span', { class: 'ask-option-desc' }, o.desc) : null));
@@ -92,6 +99,7 @@ export function ask({ icon = null, title, body = null, options, typed = null, st
     field ? el('label', { class: 'ask-typed-row' },
       el('span', { class: 'ask-typed-hint', id: 'ask-typed-hint' }, typed.hint || typed.label),
       field) : null,
+    box ? el('label', { class: 'check-row', for: 'ask-check' }, box, el('span', {}, check.label)) : null,
     el('div', { class: 'ask-options' }, buttons),
     closeX ? null : el('div', { class: 'btn-row' },
       el('button', { class: 'btn btn-ghost', type: 'button', 'data-id': 'ask-cancel', onclick: () => close(null) },

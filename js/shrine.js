@@ -15,17 +15,18 @@
  * draw itself js/shop.js drawOmikuji(): one ledger entry, so a merge never
  * draws again.
  *
- *   const page = openShrine(root, { onWallet, onLook });
+ *   const page = openShrine(root, { onWallet, onView });
  *   page.destroy();
  *
- *   onWallet()   the points changed: redraw the header
- *   onLook()     a look won was put on: apply it
+ *   onWallet()    the points changed: redraw the header
+ *   onView(key)   a look won's See it in Points: the Points page opens
+ *                 with that look's card in view ('skin:<slot>:<id>')
  */
-import { OMIKUJI, POWER, SKINS, SLOTS } from './registry.js';
+import { OMIKUJI, POWER, SLOTS } from './registry.js';
 import { t } from './i18n.js';
 import { el, motion } from './dom.js';
 import * as store from './store.js';
-import { omikujiOffer, drawOmikuji, isUnlocked } from './shop.js';
+import { omikujiOffer, drawOmikuji } from './shop.js';
 import { drawsOf, oddsOf, guaranteed, untilGuarantee, kanjiNumber } from './omikuji.js';
 import { amounts } from './play/rewards.js';
 import { ask } from './confirm.js';
@@ -37,6 +38,44 @@ const pts = (n) => t('currency.amount', { n });
 const sep = () => t('reward.sep');
 // How many past fortunes the page lists.
 const RECENT = 5;
+
+// The box, drawn on a 96 × 176 grid (tokens.js layout: omikujiW wide,
+// omikujiH + stickRise tall): the stick's room on top (to y 56, the hole's
+// middle), then a six-sided box seen a little from above, its lid from y
+// 48 to 64 and its foot at 168. Two side faces in shade and the front,
+// brass bands near the top and foot, wood grain, the hole in the lid, and
+// a soft shadow under it. Colours are tokens (tokens.js color.shrine).
+const c = (name) => `var(--color-shrine-${name})`;
+const stop = (at, name) => `<stop offset="${at}" style="stop-color:${c(name)}"/>`;
+const band = (y) => `<polygon points="6,${y - 8} 24,${y} 24,${y + 4} 6,${y - 4}" fill="url(#omk-band-side)"/>`
+  + `<rect x="24" y="${y}" width="48" height="4" fill="url(#omk-band)"/>`
+  + `<polygon points="72,${y} 90,${y - 8} 90,${y - 4} 72,${y + 4}" fill="url(#omk-band-side)"/>`;
+const BOX = `<svg class="omikuji-art" viewBox="0 0 96 176" aria-hidden="true" focusable="false">
+<defs>
+<linearGradient id="omk-front" x1="0" x2="1">${stop(0, 'boxLight')}${stop(0.55, 'box')}${stop(1, 'boxSide')}</linearGradient>
+<linearGradient id="omk-left" x1="0" x2="1">${stop(0, 'boxDeep')}${stop(1, 'boxSide')}</linearGradient>
+<linearGradient id="omk-right" x1="0" x2="1">${stop(0, 'boxSide')}${stop(1, 'boxDeep')}</linearGradient>
+<linearGradient id="omk-top" x1="0" y1="0" x2="0" y2="1">${stop(0, 'stick')}${stop(1, 'boxLight')}</linearGradient>
+<linearGradient id="omk-band" x1="0" y1="0" x2="0" y2="1">${stop(0, 'bandLight')}${stop(0.5, 'band')}${stop(1, 'bandDeep')}</linearGradient>
+<linearGradient id="omk-band-side" x1="0" y1="0" x2="0" y2="1">${stop(0, 'band')}${stop(1, 'bandDeep')}</linearGradient>
+</defs>
+<ellipse cx="48" cy="170" rx="44" ry="5" style="fill:${c('hole')};opacity:.3"/>
+<polygon points="6,56 24,64 24,168 6,160" fill="url(#omk-left)"/>
+<polygon points="24,64 72,64 72,168 24,168" fill="url(#omk-front)"/>
+<polygon points="72,64 90,56 90,160 72,168" fill="url(#omk-right)"/>
+<g style="stroke:${c('boxLine')};opacity:.3" fill="none" stroke-width="1" stroke-linecap="round">
+<path d="M31 68c-1 30 1 60 0 96M38 70c1 26-1 58 1 94M58 68c-1 34 1 64-1 96M65 70c1 30 0 60 1 94"/>
+<path d="M14 62c-1 30 1 64 0 94M82 62c1 30-1 64 0 94"/>
+</g>
+${band(76)}${band(152)}
+<g style="stroke:${c('boxLine')}" fill="none" stroke-width="1" stroke-linejoin="round">
+<path d="M24 64v104M72 64v104" style="opacity:.6"/>
+<polygon points="6,56 24,64 24,168 6,160" style="opacity:.5"/>
+<polygon points="72,64 90,56 90,160 72,168" style="opacity:.5"/>
+</g>
+<polygon points="6,56 24,48 72,48 90,56 72,64 24,64" fill="url(#omk-top)" style="stroke:${c('boxLine')}" stroke-width="1.5" stroke-linejoin="round"/>
+<ellipse cx="48" cy="56" rx="10" ry="3.5" style="fill:${c('hole')};stroke:${c('boxDeep')}" stroke-width="1"/>
+</svg>`;
 
 const tierName = (id) => t(`omikuji.tier.${id}.name`);
 const tierReading = (id) => t(`omikuji.tier.${id}.reading`);
@@ -110,19 +149,18 @@ export function openShrine(root, ctx) {
       el('p', { class: 'shrine-have' }, withCoin((icon) => t('omikuji.have', { icon, n: store.points(save) }))));
   }
 
-  // The box: three faces of a six-sided box seen from the front, a red
-  // label down the middle, the hole on top, and the stick behind it.
+  // The box (BOX), the label over its front, and the stick in its slot
+  // above the hole, out once a stick is drawn.
   function box(stick, fresh) {
     const drawn = stick !== null;
-    return el('div', { class: `omikuji${drawn ? ' has-stick' : ''}${drawn && fresh ? ' is-new' : ''}`, 'aria-hidden': 'true' },
-      el('div', { class: 'omikuji-stick' },
-        el('span', { class: 'omikuji-stick-number', lang: 'ja' }, drawn ? kanjiNumber(stick) : '')),
-      el('div', { class: 'omikuji-box' },
-        el('span', { class: 'omikuji-top' }, el('span', { class: 'omikuji-hole' })),
-        el('span', { class: 'omikuji-face is-side' }),
-        el('span', { class: 'omikuji-face is-front' },
-          el('span', { class: 'omikuji-label', lang: 'ja' }, t('omikuji.label'))),
-        el('span', { class: 'omikuji-face is-side' })));
+    const node = el('div', { class: `omikuji${drawn ? ' has-stick' : ''}${drawn && fresh ? ' is-new' : ''}`, 'aria-hidden': 'true' });
+    node.innerHTML = BOX;
+    node.append(
+      el('div', { class: 'omikuji-slot' },
+        el('div', { class: 'omikuji-stick' },
+          el('span', { class: 'omikuji-stick-number', lang: 'ja' }, drawn ? kanjiNumber(stick) : ''))),
+      el('span', { class: 'omikuji-label', lang: 'ja' }, t('omikuji.label')));
+    return node;
   }
 
   function stage(save) {
@@ -152,11 +190,17 @@ export function openShrine(root, ctx) {
     if (ui.busy || offer.why) return;
     // Debug mode's draws are free: no ask, so they can be drawn one after
     // another.
-    if (offer.free) { play(); return; }
+    // Don't ask again turns the ask off (settings.confirmOmikuji; Settings
+    // turns it back on).
+    if (offer.free || store.get().settings.confirmOmikuji === false) { play(); return; }
     const pick = await ask({
       icon: '⛩️',
       title: t('omikuji.ask.title'),
       options: [{ id: 'draw', name: t('omikuji.ask.name', { price: OMIKUJI.price }), desc: t('omikuji.ask.desc', { left: offer.have - OMIKUJI.price }) }],
+      check: {
+        label: t('omikuji.ask.never'),
+        onPick: (never) => { if (never) store.update((s) => { s.settings.confirmOmikuji = false; }); }
+      },
       cancel: t('shop.cancel')
     });
     if (pick === 'draw') play();
@@ -179,14 +223,19 @@ export function openShrine(root, ctx) {
     const wallet = page.querySelector('.shrine-have');
     if (wallet) bump(wallet, result.pts);
     const node = page.querySelector('.omikuji');
-    if (shake) node.classList.add('is-shaking');
+    // One of the shakes, at random (js/config/omikuji.js shakes).
+    const way = OMIKUJI.shakes[Math.floor(Math.random() * OMIKUJI.shakes.length)];
+    if (shake) node.classList.add('is-shaking', `is-${way}`);
     later(() => {
       ui.shown = entry;
       ui.fresh = !!(rise || unfold);
       render();
-      // The slip may open below the fold on a phone: bring it into view.
-      const shown = page.querySelector('.slip');
-      if (shown) shown.scrollIntoView({ block: 'nearest', behavior: unfold ? 'smooth' : 'auto' });
+      // The slip may open below the fold on a phone: once the stick is out
+      // of the box, bring it into view as it unfolds.
+      later(() => {
+        const shown = page.querySelector('.slip');
+        if (shown) shown.scrollIntoView({ block: 'nearest', behavior: unfold ? 'smooth' : 'auto' });
+      }, rise);
       // Done: Draw again wakes; nothing is drawn again, so a scroll on its
       // way to the slip isn't cut short.
       later(() => {
@@ -251,22 +300,15 @@ export function openShrine(root, ctx) {
     const cells = [];
     if (draw.look) {
       const [slot, id] = String(draw.look).split('/');
-      const item = (SKINS[slot] || []).find((x) => x.id === id);
-      const on = store.get().settings[slot] === id;
-      const wear = item && isUnlocked(slot, item)
-        ? el('button', {
-          class: 'btn btn-secondary btn-small', type: 'button', disabled: on,
-          onclick: () => {
-            store.update((s) => { s.settings[slot] = id; });
-            ctx.onLook();
-            render();
-          }
-        }, t(on ? 'omikuji.won.wearing' : 'omikuji.won.wear'))
-        : null;
+      // To the Points page, where it shows New, to try it on.
+      const view = el('a', {
+        class: 'btn btn-secondary btn-small', href: '#points',
+        onclick: () => ctx.onView(`skin:${slot}:${id}`)
+      }, t('omikuji.won.view'));
       // A coin shows itself; any other look, its slot's icon.
       const icon = slot === 'coin' ? coin(id) : (SLOTS.find((x) => x.id === slot) || {}).icon || '';
       cells.push(cell('look', icon, lookName(slot, id),
-        el('span', { class: 'slip-cell-detail' }, t(`slot.${slot}`), wear)));
+        el('span', { class: 'slip-cell-detail' }, t(`slot.${slot}`), view)));
     }
     Object.entries(entry.hints || {}).forEach(([id, n]) => {
       if (!(n > 0) || !POWER[id]) return;

@@ -31,6 +31,9 @@
  *              merge of two devices keeps it right
  *   fullHint   a hint won while held at its limit turns into this share of
  *              its price in points (1: its whole price)
+ *   shakes     the ways the box shakes before a stick comes out, one at
+ *              random each draw; each is a keyframes in styles.css
+ *              (omikuji-<id>), played by .omikuji.is-<id>
  *
  * The numbers (2026-12-18, a first try to tune after play): the average
  * draw gives back about 73% of its price, owning nothing (72%) or every
@@ -52,5 +55,8 @@ export const OMIKUJI = {
     { id: 'daikyo',   odds: 5,  prize: {} }
   ],
   guarantee: { every: 10, tier: 'chukichi' },
-  fullHint: 1
+  fullHint: 1,
+  // Rocks on its foot, rattles side to side, hops, swirls, or is turned
+  // upside down and shaken (the user asked for five, 2026-12-18).
+  shakes: ['rock', 'side', 'hop', 'swirl', 'flip']
 };

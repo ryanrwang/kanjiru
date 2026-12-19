@@ -224,6 +224,7 @@ export function validate() {
   if (OMIKUJI.dailyCap !== null && !(Number.isInteger(OMIKUJI.dailyCap) && OMIKUJI.dailyCap >= 1)) say('omikuji.dailyCap needs a whole number from 1, or null');
   if (!(Number.isInteger(OMIKUJI.sticks) && OMIKUJI.sticks >= 1)) say('omikuji.sticks needs a whole number from 1');
   if (!(OMIKUJI.fullHint >= 0)) say('omikuji.fullHint needs a number from 0');
+  if (!Array.isArray(OMIKUJI.shakes) || !OMIKUJI.shakes.length) say('omikuji.shakes needs at least one shake');
   OMIKUJI.tiers.forEach((tier) => {
     const prize = tier.prize || {};
     if (!(tier.odds > 0)) say(`omikuji tier "${tier.id}" needs odds above 0`);

@@ -14,6 +14,7 @@ export default {
     home: 'Play',
     points: 'Points',
     wallet: 'Your points: {amount}. Open Points',
+    walletNew: 'Your points: {amount}, and a new look. Open Points',
     shrine: 'Omikuji: draw a fortune',
     game: 'Play',
     hints: 'Hints: you have {n}. Open hints',
@@ -298,6 +299,8 @@ export default {
     lockAchievement: '{name}',
     locked: 'Locked',
     inUse: 'In use',
+    // A look owned but never put on (bought, won or earned).
+    new: 'New',
     // A seasonal look's window (skins.js available), under its name.
     season: 'Seasonal · {from}–{to}'
   },
@@ -383,6 +386,12 @@ export default {
       title: 'Hints',
       name: 'Ask before buying',
       body: 'Buying a hint asks first, with its price and the points left.'
+    },
+    // Omikuji's draw asks first; its Don't ask again turns this off.
+    omikuji: {
+      title: 'Omikuji',
+      name: 'Ask before drawing',
+      body: 'A draw asks first, with its price and the points left.'
     },
     debug: {
       title: 'Debug',
@@ -697,7 +706,8 @@ export default {
     ask: {
       title: 'Draw a fortune?',
       name: 'Draw for {price} pts',
-      desc: 'You’ll have {left} pts left.'
+      desc: 'You’ll have {left} pts left.',
+      never: 'Don’t ask again before drawing'
     },
     odds: {
       title: 'The odds',
@@ -724,8 +734,7 @@ export default {
       nothing: 'Nothing this time.',
       list: 'You won {prizes}.',
       look: 'New look: {name} ({slot})',
-      wear: 'Put it on',
-      wearing: 'In use',
+      view: 'See it in Points',
       turnedLook: 'Every look is yours: +{n} pts instead',
       turnedHint: '{name} is full: +{n} pts instead'
     },

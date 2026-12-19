@@ -94,6 +94,30 @@ export function buySkin(slot, id) {
   return entry;
 }
 
+// ── New looks ────────────────────────────────────────────────────────
+
+// Puts a look on, and remembers it was tried (save.tried), so it isn't New.
+export function wear(slot, id) {
+  store.update((s) => {
+    s.settings[slot] = id;
+    s.tried = s.tried && typeof s.tried === 'object' ? s.tried : {};
+    s.tried[slot] = [...new Set([...(s.tried[slot] || []), id])];
+  });
+}
+
+// A look is New when it's owned but never put on: bought, won at the
+// shrine or earned, not a free one.
+export function isNew(slot, item, save = store.get()) {
+  if (item.unlock.type === 'free' || item.soon || !isUnlocked(slot, item, save)) return false;
+  if (save.settings[slot] === item.id) return false;
+  return !((save.tried || {})[slot] || []).includes(item.id);
+}
+
+// Whether any look is New (the header's points show a dot).
+export function anyNew(save = store.get()) {
+  return Object.entries(SKINS).some(([slot, list]) => list.some((item) => isNew(slot, item, save)));
+}
+
 // ── Omikuji ──────────────────────────────────────────────────────────
 
 // The looks a draw may give: those the shop sells now (points to buy,

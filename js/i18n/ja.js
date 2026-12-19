@@ -11,6 +11,7 @@ export default {
     home: 'プレイ',
     points: 'ポイント',
     wallet: 'ポイント {amount}。ポイント画面を開く',
+    walletNew: 'ポイント {amount}。新しいきせかえがあります。ポイント画面を開く',
     shrine: 'おみくじを引く',
     game: 'プレイ',
     hints: 'ヒント {n}個。ヒントを開く',
@@ -287,6 +288,7 @@ export default {
     lockAchievement: '{name}',
     locked: 'ロック中',
     inUse: '使用中',
+    new: 'NEW',
     season: '期間限定・{from}〜{to}'
   },
 
@@ -371,6 +373,11 @@ export default {
       title: 'ヒント',
       name: '買う前に確認する',
       body: 'ヒントを買うとき、値段と残りのポイントを表示して確認します。'
+    },
+    omikuji: {
+      title: 'おみくじ',
+      name: '引く前に確認する',
+      body: 'おみくじを引くとき、値段と残りのポイントを表示して確認します。'
     },
     debug: {
       title: 'デバッグ',
@@ -675,7 +682,8 @@ export default {
     ask: {
       title: 'おみくじを引きますか？',
       name: '{price}ptで引く',
-      desc: '残りは{left}ptになります。'
+      desc: '残りは{left}ptになります。',
+      never: '次から引くときに確認しない'
     },
     odds: {
       title: '出る確率',
@@ -700,8 +708,7 @@ export default {
       nothing: '今回は何もありません。',
       list: '当たり：{prizes}。',
       look: '新しいきせかえ：{name}（{slot}）',
-      wear: '使う',
-      wearing: '使用中',
+      view: 'ポイント画面で見る',
       turnedLook: 'きせかえは全部持っているので、代わりに+{n}pt',
       turnedHint: '{name}はいっぱいなので、代わりに+{n}pt'
     },

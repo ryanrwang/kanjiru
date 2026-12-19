@@ -323,7 +323,12 @@
         boxLight:  c.wood[400],
         boxDeep:   c.wood[700],
         boxLine:   c.wood[800],
+        boxSide:   c.wood[600],
         hole:      c.wood[900],
+        // The brass bands round it, and the label's gilt edge.
+        band:      c.kin[500],
+        bandLight: c.kin[300],
+        bandDeep:  c.kin[700],
         label:     c.vermilion[600],
         labelText: c.white,
         stick:     c.wood[100],
@@ -445,13 +450,13 @@
       // kanji's layout splits, and the width of a meaning.
       hintBox:   s[80],
       // The shrine's omikuji box (js/shrine.js): its width and height, the
-      // stick's width and length (wide enough for its number, 八十七, in
-      // xs kanji), how far the stick rises out of it, and the least width
-      // of a prize's box on the slip.
+      // stick's width (wide enough for its number, 八十七, in xs kanji),
+      // how far it rises out of the hole, and the least width of a prize's
+      // box on the slip. The box's drawing (js/shrine.js BOX) is on a
+      // 96 × 176 grid: the stick's room on top, the box under it.
       omikujiW:  s[96],
       omikujiH:  s[128],
-      stickW:    s[20],
-      stickH:    s[96],
+      stickW:    s[16],
       stickRise: s[48],
       slipCell:  s[96]
     },

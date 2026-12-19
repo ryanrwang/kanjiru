@@ -10,8 +10,8 @@ import assert from 'node:assert/strict';
 import { OMIKUJI, SKINS, OFFERED_POWERS, POWER } from '../js/registry.js';
 import * as omikuji from '../js/omikuji.js';
 import * as ledger from '../js/ledger.js';
-import { fresh, mergeSaves, points, held, get, update, enter } from '../js/store.js';
-import { inSeason, onShelf, skinOffer, omikujiLooks, omikujiHints, omikujiOffer, drawOmikuji } from '../js/shop.js';
+import { fresh, mergeSaves, points, held, get, update, enter, readSave } from '../js/store.js';
+import { inSeason, onShelf, skinOffer, omikujiLooks, omikujiHints, omikujiOffer, drawOmikuji, wear, isNew, anyNew } from '../js/shop.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -235,4 +235,37 @@ test('the stick\'s number in kanji', () => {
   assert.equal(omikuji.kanjiNumber(27), '二十七');
   assert.equal(omikuji.kanjiNumber(100), '百');
   assert.equal(omikuji.kanjiNumber(111), '百十一');
+});
+
+test('New looks: owned but never put on, until worn', () => {
+  update((s) => { Object.assign(s, fresh()); enter(s, 'debug', { pts: 5000 }); });
+  const look = ALL_LOOKS[0];
+  const item = SKINS[look.slot].find((x) => x.id === look.id);
+  assert.equal(isNew(look.slot, item), false);   // not owned
+  update((s) => { s.unlocked[look.slot] = [look.id]; });
+  assert.equal(isNew(look.slot, item), true);
+  assert.equal(anyNew(), true);
+  wear(look.slot, look.id);
+  assert.equal(isNew(look.slot, item), false);
+  // Back to another look: still tried, so not New again.
+  wear(look.slot, SKINS[look.slot][0].id);
+  assert.equal(isNew(look.slot, item), false);
+  assert.equal(anyNew(), false);
+  // Free looks are never New.
+  assert.equal(isNew(look.slot, SKINS[look.slot][0]), false);
+});
+
+test('a save from before tried counts what it owns and wears as tried; a merge joins them', () => {
+  const look = ALL_LOOKS[0];
+  const old = fresh();
+  delete old.tried;
+  old.unlocked[look.slot] = [look.id];
+  const read = readSave(JSON.stringify(old));
+  assert.ok(read.tried[look.slot].includes(look.id));
+  const other = ALL_LOOKS.find((x) => x.slot !== look.slot);
+  const b = fresh();
+  b.tried[other.slot] = [other.id];
+  const merged = mergeSaves(read, b);
+  assert.ok(merged.tried[look.slot].includes(look.id));
+  assert.ok(merged.tried[other.slot].includes(other.id));
 });

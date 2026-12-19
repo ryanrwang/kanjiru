@@ -42,6 +42,7 @@ import { openSettings } from './js/settings.js';
 import { openPoints } from './js/points.js';
 import { openAbout } from './js/about.js';
 import { openShrine } from './js/shrine.js';
+import { anyNew } from './js/shop.js';
 import { tipDue, platform, canPrompt, promptInstall, onInstallChange, installSteps } from './js/install.js';
 import { toast, bump } from './js/toast.js';
 import { coin } from './js/coin.js';
@@ -181,9 +182,11 @@ function renderHeader() {
   const now = store.points(save);
   const amount = el('span', { class: 'wallet-amount' },
     el('span', { class: 'wallet-icon', 'aria-hidden': 'true' }, coin()), String(now));
-  walletBtn.replaceChildren(amount);
+  // A look owned but never put on: a dot on the points (js/shop.js isNew).
+  const fresh = anyNew(save);
+  walletBtn.replaceChildren(amount, fresh ? el('span', { class: 'head-dot', 'aria-hidden': 'true' }) : null);
   walletBtn.title = t('header.points');
-  walletBtn.setAttribute('aria-label', t('header.wallet', { amount: pts(now) }));
+  walletBtn.setAttribute('aria-label', t(fresh ? 'header.walletNew' : 'header.wallet', { amount: pts(now) }));
   // The shrine to the right of them, where the points show (the user
   // asked, 2026-12-18), unless the omikuji is off.
   shrineBtn.hidden = hidden || !OMIKUJI.on;
@@ -764,6 +767,8 @@ function slide(way, draw, native = false) {
 // points, the gear). With a mouse or a finger nothing takes the focus, so
 // no ring shows; and in a game it stays where the game's keys expect it.
 const routeStatus = byId('route-status');
+// The look the Points page opens on, from the shrine's See it in Points.
+let pointsFocus = null;
 const OPENERS = { points: walletBtn, shrine: shrineBtn, settings: settingsBtn };
 let keyed = false;   // the last move came from the keyboard
 document.addEventListener('keydown', (event) => { if (!event.metaKey && !event.ctrlKey && !event.altKey) keyed = true; }, true);
@@ -838,12 +843,15 @@ function renderAll() {
   } else if (p.name === 'points') {
     view = openPoints(app, {
       onLook: () => { save = store.get(); applyLook(); renderHeader(); },
-      onWallet: renderHeader
+      onWallet: renderHeader,
+      focus: pointsFocus
     });
+    pointsFocus = null;
   } else if (p.name === 'shrine') {
     view = openShrine(app, {
-      onLook: () => { save = store.get(); applyLook(); renderHeader(); },
-      onWallet: renderHeader
+      onWallet: renderHeader,
+      // See it in Points: the link goes there; this says which card.
+      onView: (key) => { pointsFocus = key; }
     });
   } else if (p.name === 'settings') view = openSettings(app, { onChange: settingsChanged });
   else if (p.name === 'about') view = openAbout(app);

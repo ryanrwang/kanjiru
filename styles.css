@@ -4262,6 +4262,45 @@ button.clue-chip {
   height: var(--font-size-xs);
 }
 
+/* A look owned but never put on (js/shop.js isNew): New on its corner, in
+   the brand colour, until it's tried. */
+.swatch-new {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0 var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: var(--color-action-primary-bg);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-action-primary-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--layout-headIcon);
+  transform: translate(var(--spacing-xs), calc(var(--spacing-xs) * -1));
+}
+
+/* The card the Points page opened on (the shrine's See it in Points): a
+   ring swells from it twice. */
+.swatch.is-target { animation: swatch-target var(--transition-shake) var(--transition-ease) 2; }
+@keyframes swatch-target {
+  0%   { box-shadow: 0 0 0 0 var(--color-border-focus); }
+  100% { box-shadow: 0 0 0 var(--spacing-sm) transparent; }
+}
+
+/* The header's points with a New look waiting: a dot on their corner. */
+#wallet { position: relative; }
+.head-dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--spacing-sm);
+  height: var(--spacing-sm);
+  border: var(--stroke-thin) solid var(--color-bg-surface);
+  border-radius: var(--radius-full);
+  background: var(--color-action-primary-bg);
+  box-sizing: content-box;
+}
+
 /* Three tiles in the skin's own colours, on its own page colour. One
    height for every example (a tile's, and its padding), whatever it holds,
    so every card is as tall. */
@@ -5083,86 +5122,50 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 .shrine-why { color: var(--color-text-secondary); }
 .shrine-guarantee { font-size: var(--font-size-xs); color: var(--color-text-muted); }
 
-/* The box: a six-sided box seen from the front (two side faces in shade
-   and the front), its top with the hole, a red label down the front; the
-   stick behind it, hidden until it rises. Wood in either scheme. */
+/* The box: a six-sided wooden box seen a little from above, with brass
+   bands, a hole in its lid and a red label with a gilt edge (an SVG,
+   js/shrine.js BOX, on a 96 × 176 grid: the stick's room, then the box).
+   The stick waits in a slot above the hole and rises out of it; the label
+   is text over the front face. Wood in either scheme. */
 .omikuji {
   position: relative;
   width: var(--layout-omikujiW);
   height: calc(var(--layout-omikujiH) + var(--layout-stickRise));
   transform-origin: 50% 100%;
 }
-.omikuji-box {
+.omikuji-art {
   position: absolute;
-  bottom: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* The stick's room: from the top down to the middle of the hole, so a
+   stick inside shows only above the hole. */
+.omikuji-slot {
+  position: absolute;
+  top: 0;
   left: 0;
   right: 0;
-  height: var(--layout-omikujiH);
-  display: flex;
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-md);
-}
-.omikuji-face { height: 100%; }
-.omikuji-face.is-side {
-  flex: 1 1 0;
-  background: linear-gradient(var(--color-shrine-box), var(--color-shrine-boxDeep));
-}
-.omikuji-face.is-side:first-of-type { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
-.omikuji-face.is-side:last-of-type { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
-.omikuji-face.is-front {
-  flex: 2 1 0;
-  display: flex;
-  justify-content: center;
-  padding-top: var(--spacing-lg);
-  border-inline: var(--stroke-thin) solid var(--color-shrine-boxLine);
-  background: linear-gradient(var(--color-shrine-boxLight), var(--color-shrine-box));
-}
-.omikuji-top {
-  position: absolute;
-  top: calc(var(--spacing-xs) * -1);
-  left: 0;
-  right: 0;
-  height: var(--spacing-sm);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  border-radius: var(--radius-full);
-  background: var(--color-shrine-boxLight);
-  box-shadow: inset 0 calc(var(--stroke-thin) * -1) 0 var(--color-shrine-boxLine);
-}
-.omikuji-hole {
-  width: var(--layout-stickW);
-  height: var(--spacing-xs);
-  border-radius: var(--radius-full);
-  background: var(--color-shrine-hole);
-}
-.omikuji-label {
-  height: max-content;
-  padding: var(--spacing-sm) var(--spacing-xs);
-  border-radius: var(--radius-sm);
-  background: var(--color-shrine-label);
-  color: var(--color-shrine-labelText);
-  font-family: var(--font-family-kanji);
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-bold);
-  line-height: var(--font-lineHeight-tight);
-  writing-mode: vertical-rl;
-  letter-spacing: var(--font-tracking-wide);
+  height: calc(var(--layout-stickRise) + var(--spacing-sm));
+  overflow: hidden;
 }
 .omikuji-stick {
   position: absolute;
+  bottom: 0;
   left: calc(50% - var(--layout-stickW) / 2);
-  bottom: calc(var(--layout-omikujiH) - var(--layout-stickH));
   width: var(--layout-stickW);
-  height: var(--layout-stickH);
+  height: 100%;   /* the whole slot: its number clears the hole */
   display: flex;
   justify-content: center;
   padding-top: var(--spacing-xs);
   border: var(--stroke-thin) solid var(--color-shrine-stickEdge);
+  border-bottom: 0;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  background: var(--color-shrine-stick);
+  background: linear-gradient(90deg, var(--color-shrine-stick), var(--color-shrine-stick) 60%, var(--color-shrine-stickEdge));
+  transform: translateY(100%);
 }
-.omikuji.has-stick .omikuji-stick { transform: translateY(calc(var(--layout-stickRise) * -1)); }
+.omikuji.has-stick .omikuji-stick { transform: translateY(0); }
 .omikuji-stick-number {
   color: var(--color-shrine-stickText);
   font-family: var(--font-family-kanji);
@@ -5171,11 +5174,36 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   line-height: var(--font-lineHeight-tight);
   writing-mode: vertical-rl;
 }
+/* The label, between the bands on the front face. */
+.omikuji-label {
+  position: absolute;
+  top: calc(var(--layout-stickRise) + var(--spacing-xl));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--spacing-xs) var(--stroke-thick);
+  border: var(--stroke-thin) solid var(--color-shrine-bandLight);
+  border-radius: var(--radius-sm);
+  outline: var(--stroke-thin) solid var(--color-shrine-boxLine);
+  background: var(--color-shrine-label);
+  color: var(--color-shrine-labelText);
+  font-family: var(--font-family-kanji);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-tight);
+  writing-mode: vertical-rl;
+}
 
-/* The draw: the box shakes (a decaying rock about its foot), the stick
-   rises out of it, then the slip unfolds from the top. */
-.omikuji.is-shaking { animation: omikuji-shake var(--transition-shake) var(--transition-ease) both; }
-@keyframes omikuji-shake {
+/* The draw: the box shakes one of five ways, picked at random
+   (js/config/omikuji.js shakes), then the stick rises out of it and the
+   slip unfolds from the top. */
+.omikuji.is-shaking { animation: var(--transition-shake) var(--transition-ease) both; }
+.omikuji.is-shaking.is-rock  { animation-name: omikuji-rock; }
+.omikuji.is-shaking.is-side  { animation-name: omikuji-side; }
+.omikuji.is-shaking.is-hop   { animation-name: omikuji-hop; }
+.omikuji.is-shaking.is-swirl { animation-name: omikuji-swirl; }
+.omikuji.is-shaking.is-flip  { animation-name: omikuji-flip; transform-origin: 50% 60%; }
+/* Rocks on its foot, side to side, smaller each time. */
+@keyframes omikuji-rock {
   0%, 100% { transform: rotate(0deg); }
   15% { transform: rotate(-12deg); }
   30% { transform: rotate(10deg); }
@@ -5183,8 +5211,48 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   60% { transform: rotate(6deg); }
   75% { transform: rotate(-3deg); }
 }
+/* A quick rattle from side to side. */
+@keyframes omikuji-side {
+  0%, 100% { transform: translateX(0); }
+  10%, 50% { transform: translateX(calc(var(--spacing-sm) * -1)); }
+  20%, 60% { transform: translateX(var(--spacing-sm)); }
+  30%, 70% { transform: translateX(calc(var(--spacing-xs) * -1)); }
+  40%, 80% { transform: translateX(var(--spacing-xs)); }
+  90% { transform: translateX(calc(var(--stroke-thick) * -1)); }
+}
+/* Three hops, each lower, landing with a little tilt. */
+@keyframes omikuji-hop {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  15% { transform: translateY(calc(var(--spacing-lg) * -1)) rotate(-4deg); }
+  30% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(calc(var(--spacing-md) * -1)) rotate(4deg); }
+  60% { transform: translateY(0) rotate(0deg); }
+  75% { transform: translateY(calc(var(--spacing-sm) * -1)) rotate(-2deg); }
+  90% { transform: translateY(0) rotate(0deg); }
+}
+/* Swirled in small circles, as if stirring the sticks. */
+@keyframes omikuji-swirl {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  12% { transform: translate(var(--spacing-sm), calc(var(--spacing-xs) * -1)) rotate(5deg); }
+  25% { transform: translate(0, calc(var(--spacing-sm) * -1)) rotate(0deg); }
+  37% { transform: translate(calc(var(--spacing-sm) * -1), calc(var(--spacing-xs) * -1)) rotate(-5deg); }
+  50% { transform: translate(0, 0) rotate(0deg); }
+  62% { transform: translate(var(--spacing-xs), calc(var(--stroke-thick) * -1)) rotate(3deg); }
+  75% { transform: translate(0, calc(var(--spacing-xs) * -1)) rotate(0deg); }
+  87% { transform: translate(calc(var(--spacing-xs) * -1), calc(var(--stroke-thick) * -1)) rotate(-3deg); }
+}
+/* Turned upside down and shaken, as at a shrine, then set upright. */
+@keyframes omikuji-flip {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(165deg); }
+  35% { transform: rotate(155deg) translateY(var(--spacing-xs)); }
+  45% { transform: rotate(170deg) translateY(calc(var(--spacing-xs) * -1)); }
+  55% { transform: rotate(155deg) translateY(var(--spacing-xs)); }
+  65% { transform: rotate(168deg); }
+  85% { transform: rotate(-6deg); }
+}
 .omikuji.is-new .omikuji-stick { animation: stick-rise var(--transition-stick) var(--transition-bounce) both; }
-@keyframes stick-rise { from { transform: translateY(0); } }
+@keyframes stick-rise { from { transform: translateY(100%); } }
 
 /* The slip, drawn like a paper omikuji (in either scheme: a thing you
    hold): a red double rule round it, 御神籤 over the stick's number, the
@@ -5435,9 +5503,11 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   .result-gift.is-new,
   .result-gift.is-new * { animation: none; }
   /* The omikuji draw (js/shrine.js): the slip is simply there. */
+  .swatch.is-target,
   .omikuji.is-shaking,
   .omikuji.is-new .omikuji-stick,
   .slip.is-new { animation: none; }
+  .swatch.is-target { outline: var(--stroke-thick) solid var(--color-border-focus); }
   html[data-keys] .picker.is-keyboard :is(.palette-tile, .palette .btn):active:not(:disabled) { transform: none; }
 }
 
