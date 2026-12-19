@@ -43,10 +43,10 @@ You: review words  (any time; the game only uses words marked Keep)
   2. ~~The Apps page card (item 4 of step 8b).~~ Done 2026-11-11 (Clearful PR #11).
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
-- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; start with 10.1. 10.3a can run in a parallel thread any time. 10.4a's list is built (2026-12-18) and waits on the user's Keep or Cut on `review/idioms.html`.
+- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; start with 10.1. 10.3a can run in a parallel thread any time. 10.4a is done (2026-12-18): 405 idioms in the `idiom` list, ready for 10.4.
 - **Waiting: step 9, the audit follow-ups (agreed 2026-11-11).** Four PRs, planned in full below. 9.1 (tests before every deploy) is small and worth doing before step 10; 9.4 comes before kanji fonts.
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
-- **Words:** 460 answers from 603 Keep words are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
+- **Words:** 448 answers from 598 Keep words (2026-12-18, after 10 came in with the added JLPT levels: 自分's 分, 無理's 無 …) are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
 
 **Running threads at the same time:** every thread shares this one folder, and Git can only have one branch checked out in it. Two threads in the same folder will switch each other's branches. So either run one thread at a time, or start each one in its own worktree (the app's worktree option when you start a session).
 
@@ -350,7 +350,7 @@ A dev page, `review/mascot.html`, like `review/hint-art.html`: a few styles for 
 
 Data only (`tools/`, `data/`). The full JMdict (pinned, like the others) for 四字熟語 whose kanji are all jōyō; a native reader's pass like `docs/NATIVE-AUDIT.md` (real idioms only, not plain compounds); hand-written meanings in English and Japanese that never use the answer's own kanji; the words on the review page for the user's Keep or Cut; an idiom list in `data/game/answers.json` (`LISTS` in `tools/compile_game.py`). Pin the new source in `data/ATTRIBUTION.md`.
 
-**Built 2026-12-18:** 1,414 candidates (`tools/build_idioms.py`, `data/idioms.json`), 405 suggested keeps with meanings (`docs/IDIOM-AUDIT.md`, `data/idioms-hand.json`), the review page `review/idioms.html`, and the `idiom` list, empty until the user keeps some. Left: the user's Keep or Cut, then `tools/compile_game.py --today <last compile>`.
+**Built 2026-12-18:** 1,414 candidates (`tools/build_idioms.py`, `data/idioms.json`), 405 suggested keeps with meanings (`docs/IDIOM-AUDIT.md`, `data/idioms-hand.json`), the review page `review/idioms.html`, and and the `idiom` list. The user took all 405 suggested keeps (marked on the review page, compiled the same day): 405 answers, each with English and Japanese meanings.
 
 ### 10.4 四字熟語: the idiom mode
 
