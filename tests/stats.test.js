@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stats, newAchievements, streakRewards, passes } from '../js/engine/stats.js';
+import { stats, streaks, modeStreak, newAchievements, streakRewards, passes } from '../js/engine/stats.js';
 import { ACHIEVEMENTS, KNOWN_STATS, ECONOMY } from '../js/registry.js';
 
 const win = (date, answer, guesses = 3, powers = []) =>
@@ -38,6 +38,21 @@ test('streak: a day\'s games go in the order they finished', () => {
   assert.equal(stats(history).currentStreak, 1);
   const flipped = { main: { [at(5000)]: win('2026-11-02', '明'), [at(9000)]: loss('2026-11-02', '時') } };
   assert.equal(stats(flipped).currentStreak, 0);
+});
+
+test('streaks: each mode counts its own games; overall counts them all', () => {
+  const history = {
+    main: { [at(1000)]: win('2026-11-01', '明'), [at(3000)]: win('2026-11-01', '時') },
+    reverse: { [at(2000)]: loss('2026-11-01', '間'), [at(4000)]: win('2026-11-01', '林') }
+  };
+  const s = streaks(history);
+  assert.deepEqual({ current: s.current, best: s.best }, { current: 2, best: 2 }, 'the loss in Reverse broke the overall run');
+  assert.deepEqual(s.modes.main, { current: 2, best: 2 }, 'a loss in another mode leaves Classic\'s run');
+  assert.deepEqual(s.modes.reverse, { current: 1, best: 1 });
+  assert.equal(s.current, stats(history).currentStreak, 'the same overall streak as stats()');
+  assert.equal(modeStreak(history, 'main'), 2);
+  assert.equal(modeStreak(history, 'idiom'), 0, 'a mode never played: 0');
+  assert.deepEqual(streaks({}), { current: 0, best: 0, modes: {} });
 });
 
 test('wins, fastest, clean wins and kanji collected count practice too', () => {

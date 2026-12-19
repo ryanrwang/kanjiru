@@ -9,6 +9,9 @@
  * The rules (docs/DESIGN.md, "Dailies and stats"):
  *   - One streak across modes: wins in a row, in the order the games were
  *     played, dailies and keep-playing games alike. A loss ends it.
+ *     Streak rewards pay on it alone.
+ *   - And a streak per mode, the same count over that mode's games alone
+ *     (streaks(), step 10.2): its card and the result card show it.
  *   - Wins, fastest win, clean wins, Hard wins and kanji collected count
  *     every game.
  *   - Full-set days count dailies only.
@@ -50,6 +53,21 @@ export function winRuns(all) {
   });
   return { best, current: run };
 }
+
+// Wins in a row overall and per mode: { current, best, modes: { [modeId]:
+// { current, best } } }. A mode with no games isn't in modes; read it as 0.
+export function streaks(history = {}) {
+  const all = games(history);
+  const modes = {};
+  Object.keys(history).forEach((id) => {
+    const mine = all.filter((g) => g.modeId === id);
+    if (mine.length) modes[id] = winRuns(mine);
+  });
+  return { ...winRuns(all), modes };
+}
+
+// One mode's wins in a row now (0 with none).
+export const modeStreak = (history, modeId) => (streaks(history).modes[modeId] || { current: 0 }).current;
 
 // options.dailyModes: the mode ids that have a daily now (with answers); a
 // full-set day needs a won daily in each. options.levels: the level

@@ -56,7 +56,7 @@ import { dailyStatus, practiceStatus, currentLevel, setLevel, openPractice, skip
 import { earnAchievements, describe } from './js/play/rewards.js';
 import { howTo } from './js/howto.js';
 import { historyCard, PAGE } from './js/history.js';
-import { games } from './js/engine/stats.js';
+import { games, streaks, modeStreak } from './js/engine/stats.js';
 
 const TOKENS = window.TOKENS;
 // Reassigned when a save arrives from another device (js/settings.js).
@@ -108,6 +108,7 @@ const TITLE = document.title;
 // The controls stay put between redraws, so the focus stays on them.
 const hintsBtn = byId('hints-open');
 const walletBtn = byId('wallet');
+const streakBtn = byId('streak');
 const shrineBtn = byId('shrine-open');
 const settingsBtn = byId('settings-open');
 const closeBtn = byId('page-close');
@@ -186,6 +187,16 @@ function renderHeader() {
   walletBtn.replaceChildren(...[amount, fresh ? el('span', { class: 'head-dot', 'aria-hidden': 'true' }) : null].filter(Boolean));
   walletBtn.title = t('header.points');
   walletBtn.setAttribute('aria-label', t(fresh ? 'header.walletNew' : 'header.wallet', { amount: pts(now) }));
+  // The overall streak to their left, while one is going (step 10.2, the
+  // user's pick: 🔥 3, hidden at 0). It opens the Points page too, which
+  // shows it beside each mode's.
+  const run = streaks(save.history).current;
+  streakBtn.hidden = hidden || run === 0;
+  streakBtn.replaceChildren(
+    el('span', { class: 'head-streak-icon', 'aria-hidden': 'true' }, ECONOMY.rewardIcons.streak),
+    el('span', {}, String(run)));
+  streakBtn.title = t('header.streakTitle');
+  streakBtn.setAttribute('aria-label', t('header.streak', { n: run }));
   // The shrine to the right of them, where the points show (the user
   // asked, 2026-12-18), unless the omikuji is off.
   shrineBtn.hidden = hidden || !OMIKUJI.on;
@@ -496,7 +507,7 @@ async function endFromCard(mode) {
 // be played yet says Soon and doesn't open.
 
 // What a mode's card shows: { can, soon, random, status, done, going, line,
-// row, level }. A mode with a daily offers it first, then keep playing; one
+// closedLine, row, streak }. A mode with a daily offers it first, then keep playing; one
 // without (every mode, since 2026-11-09) starts a random puzzle, or carries
 // on the one on the go.
 function cardInfo(mode) {
@@ -522,7 +533,8 @@ function cardInfo(mode) {
   else line = t('play.ready', { rows: mode.guesses });
   // A closed card with a game on the go says where it stands instead.
   const closedLine = going && random ? t('play.rowLevel', { n: Math.min(random.guesses + 1, random.rows), rows: random.rows, level }) : line;
-  return { can, soon, random, status, done, going, line, closedLine, row };
+  const streak = modeStreak(store.get().history, mode.id);
+  return { can, soon, random, status, done, going, line, closedLine, row, streak };
 }
 
 // The card open now: the one picked last, if it can open, else the first
@@ -542,6 +554,10 @@ function cardHead(mode, info, open) {
       el('span', { class: `play-line${info.done && info.status.entry.won ? ' is-won' : ''}` },
         info.soon ? [el('span', { class: 'pill play-soon' }, t('play.soonTag')), ' '] : null,
         open ? info.line : info.closedLine)),
+    // The mode's own streak, while one is going.
+    info.streak ? el('span', { class: 'play-streak' },
+      el('span', { 'aria-hidden': 'true' }, `${ECONOMY.rewardIcons.streak} ${info.streak}`),
+      el('span', { class: 'visually-hidden' }, t('play.streak', { n: info.streak }))) : null,
     info.soon ? null : el('span', { class: 'fold-chevron', 'aria-hidden': 'true' })
   ];
   // A mode that can't be played yet doesn't open: its head is a heading.

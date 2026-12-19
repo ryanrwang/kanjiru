@@ -34,7 +34,7 @@ import { t, lang } from './i18n.js';
 import { el, openSheet, closeSheet, dismissable, growIn, shrinkOut, crossfade, motion, scrollToCentre } from './dom.js';
 import * as store from './store.js';
 import { isUnlocked, powerOffer, skinOffer, buyPower, buySkin, onShelf, wear, isNew } from './shop.js';
-import { stats, progress } from './engine/stats.js';
+import { stats, progress, modeStreak } from './engine/stats.js';
 import { localDate } from './engine/daily.js';
 import { amounts, skinsFor, achievementStats } from './play/rewards.js';
 import { bump } from './toast.js';
@@ -220,7 +220,12 @@ export function openPoints(root, ctx) {
       el('dl', { class: 'wallet-stats' },
         stat(t('points.hints'), String(held)),
         stat(t('points.streak'), t('result.streakDays', { n: values.currentStreak })),
-        stat(t('points.achievements'), t('points.of', { n: earned, total: shown.length }))));
+        stat(t('points.achievements'), t('points.of', { n: earned, total: shown.length }))),
+      // Each mode's own streak under them (step 10.2), the modes that play.
+      el('p', { class: 'wallet-modes' },
+        MODES.filter((m) => m.listed && m.playable).map((m, i) => [
+          i ? el('span', { class: 'credit-sep', 'aria-hidden': 'true' }, ' · ') : null,
+          t('points.modeStreak', { mode: t(`mode.${m.id}.short`), n: modeStreak(save.history, m.id) })])));
   }
 
   // The shrine's card: what omikuji is, and the way there (#shrine).

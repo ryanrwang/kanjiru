@@ -12,6 +12,8 @@ export default {
     points: 'ポイント',
     wallet: 'ポイント {amount}。ポイント画面を開く',
     walletNew: 'ポイント {amount}。新しいきせかえがあります。ポイント画面を開く',
+    streak: '連勝：{n}回連続。ポイント画面を開く',
+    streakTitle: '連勝',
     shrine: 'おみくじを引く',
     game: 'プレイ',
     hints: 'ヒント {n}個。ヒントを開く',
@@ -92,6 +94,7 @@ export default {
     startMode: '{mode}をプレイ',
     continueMode: '{mode}を続ける',
     newGame: '新しいゲーム',
+    streak: '連勝：{n}回連続',
     result: '結果を見る',
     more: 'もう一度遊ぶ',
     nextDaily: '次のデイリーまで'
@@ -261,6 +264,7 @@ export default {
     spend: 'ポイントを使う',
     streak: '連勝',
     streakDays: '{n}回連続',
+    streakMode: '{mode}：{n}回連続',
     share: 'シェア',
     copied: 'コピーしました。好きな場所に貼り付けてください。',
     copyManually: '上のテキストを選択して、コピーしてください。',
@@ -283,6 +287,7 @@ export default {
     wallet: '所持ポイント',
     hints: '所持ヒント',
     streak: '連勝',
+    modeStreak: '{mode}：{n}回連続',
     achievements: '実績',
     of: '{total}個中{n}個'
   },

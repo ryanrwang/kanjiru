@@ -60,7 +60,7 @@ import { el } from '../dom.js';
 import * as store from '../store.js';
 import { tilesForPlace, keyCorners } from '../engine/palette.js';
 import { MARKS } from '../engine/score.js';
-import { stats, games } from '../engine/stats.js';
+import { stats, games, modeStreak } from '../engine/stats.js';
 import { localDate, answersFor } from '../engine/daily.js';
 import * as session from './session.js';
 import { renderClues, hintsFor, whyNot, openHints, closeHints } from './hints.js';
@@ -1490,6 +1490,7 @@ export function openGame(root, ctx) {
       engine, data, mode, game, glyph,
       points: ui.points || engine.points(state()),
       streak: streak(),
+      modeStreak: modeStreak(store.get().history, mode.id),
       // A bonus hint gets a gift of its own on the card (2026-11-13, the
       // user asked for it to feel like a celebration); the rest list.
       rewards: rewards.filter((e) => e.why !== 'drop').map(describe),

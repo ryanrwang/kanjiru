@@ -221,6 +221,10 @@ body [lang="ja"], .kanji { font-family: var(--font-family-kanji); }
    edge with a soft glow round it, and a lit bulb (app.js BULB). The edge
    is faint and the glow blurs it, so the curve reads smooth even where a
    hairline would step (2026-11-11, the user asked). */
+/* The overall streak, beside the points while one is going (app.js). */
+.head-streak { padding: 0 var(--spacing-md) 0 var(--spacing-sm); }
+.head-streak-icon { font-weight: var(--font-weight-regular); }
+
 #hints-open {
   border-color: color-mix(in srgb, var(--color-text-accent) calc(var(--opacity-disabled) * 100%), transparent);
   background: var(--color-interactive-selected);
@@ -460,6 +464,10 @@ body [lang="ja"], .kanji { font-family: var(--font-family-kanji); }
 @media (max-width: 419px) {
   html[lang="en"] .brand-kanji,
   html:not([lang="en"]) .brand-name { display: none; }
+  /* With the streak showing too, the controls sit closer and the streak
+     is snug, so the name keeps its room (step 10.2). */
+  .header-actions:has(.head-streak:not([hidden])) { gap: var(--spacing-xs); }
+  .head-streak { padding: 0 var(--spacing-sm); }
 }
 
 .app-main {
@@ -659,6 +667,15 @@ body:not([data-page="play"]) .app-footer { display: none; }
 .play-line.is-won {
   color: var(--color-text-accent);
   font-weight: var(--font-weight-bold);
+}
+
+/* The mode's own streak, on the head's right while one is going. */
+.play-streak {
+  flex: 0 0 auto;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
 }
 
 .play-soon { margin-inline-end: var(--spacing-xs); vertical-align: middle; }
@@ -4166,6 +4183,13 @@ button.clue-chip {
   margin: var(--spacing-sm) 0 0;
 }
 
+.wallet-modes {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
 .wallet-stat {
   display: flex;
   flex-direction: column-reverse;
@@ -5184,7 +5208,14 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 .shrine-hero .wallet-label { color: var(--color-shrine-heroGold); }
 .shrine-hero .wallet-unit,
 .shrine-hero .shrine-note { color: var(--color-shrine-heroMuted); }
-.shrine-hero .wallet-stat { background: var(--color-shrine-heroStat); }
+.shrine-hero .wallet-modes {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.wallet-stat { background: var(--color-shrine-heroStat); }
 .shrine-hero .wallet-stat dt { color: var(--color-shrine-heroMuted); }
 
 .shrine-card {

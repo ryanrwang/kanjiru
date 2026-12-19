@@ -16,6 +16,9 @@ export default {
     wallet: 'Your points: {amount}. Open Points',
     walletNew: 'Your points: {amount}, and a new look. Open Points',
     shrine: 'Omikuji: draw a fortune',
+    // The overall streak, beside the points while one is going.
+    streak: 'Win streak: {n} in a row. Open Points',
+    streakTitle: 'Win streak',
     game: 'Play',
     hints: 'Hints: you have {n}. Open hints',
     // Points, Settings and About: back where you came from.
@@ -103,6 +106,8 @@ export default {
     startMode: 'Play {mode}',
     continueMode: 'Continue {mode}',
     newGame: 'New game',
+    // A card's streak, read out (it shows as 🔥 and the number).
+    streak: 'Win streak: {n} in a row',
     result: 'See result',
     more: 'Play again',
     nextDaily: 'Next daily in'
@@ -275,6 +280,8 @@ export default {
     spend: 'Spend them',
     streak: 'Win streak',
     streakDays: '{n} in a row',
+    // Under the overall streak: this mode's own.
+    streakMode: '{mode}: {n} in a row',
     share: 'Share',
     copied: 'Copied. Paste it anywhere.',
     copyManually: 'Select the text above and copy it.',
@@ -297,6 +304,8 @@ export default {
     wallet: 'Your points',
     hints: 'Hints held',
     streak: 'Win streak',
+    // Under the wallet: each mode's own streak.
+    modeStreak: '{mode}: {n} in a row',
     achievements: 'Achievements',
     of: '{n} of {total}'
   },

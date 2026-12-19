@@ -94,7 +94,7 @@ function solutionRow(answer, data, glyph, tiles, reveal) {
       data.kanji[ch].parts.map((p) => el('span', { class: 'tile is-cell is-hit', lang: 'ja', style: { '--i': i++ } }, glyph(p.form || p.el))))));
 }
 
-export function renderResult({ engine, data, mode, game, points, streak, glyph, rewards = [], gifts = [], quick = 0, balance = null, fresh = false, tiles = null, reveal = false, onPractice, onHome }) {
+export function renderResult({ engine, data, mode, game, points, streak, modeStreak = 0, glyph, rewards = [], gifts = [], quick = 0, balance = null, fresh = false, tiles = null, reveal = false, onPractice, onHome }) {
   const { state } = game;
   const won = state.status === 'won';
   const info = engine.answerInfo(state.answer);
@@ -156,7 +156,9 @@ export function renderResult({ engine, data, mode, game, points, streak, glyph, 
         earned,
         el('div', { class: 'result-streak' },
           el('p', { class: 'result-label' }, t('result.streak')),
-          el('p', { class: 'result-big' }, t('result.streakDays', { n: streak })))),
+          el('p', { class: 'result-big' }, t('result.streakDays', { n: streak })),
+          // And this mode's own (step 10.2): wins in a row here alone.
+          el('p', { class: 'result-why' }, t('result.streakMode', { mode: t(`mode.${mode.id}.short`), n: modeStreak })))),
       // Laid out like the points above: a label, then each reward.
       rewards.length ? el('div', { class: 'result-rewards-part' },
         el('p', { class: 'result-label', id: 'result-rewards-label' }, t('result.rewards')),
