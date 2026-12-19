@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stats, streaks, modeStreak, newAchievements, streakRewards, passes, statsFor } from '../js/engine/stats.js';
+import { stats, streaks, modeStreak, newAchievements, streakRewards, passes, statsFor, listedAchievements } from '../js/engine/stats.js';
 import { ACHIEVEMENTS, KNOWN_STATS, ECONOMY } from '../js/registry.js';
 
 const win = (date, answer, guesses = 3, powers = []) =>
@@ -128,6 +128,16 @@ test('achievements with a mode count that mode alone, and wait for it to play', 
   // Idioms doesn't play yet, so neither its own nor All-rounder.
   assert.ok(!ids.some((id) => id.startsWith('idiom-')) && !ids.includes('all-modes'));
   assert.deepEqual(statsFor({ mode: 'idiom' }, values), {});
+});
+
+test('an achievement with needs counts wins in those modes alone; the list matches what can be earned', () => {
+  const won = { date: '2026-12-19', guesses: ['甲'], won: true, powers: [] };
+  const values = stats({ main: { p1: won }, reverse: { p2: won }, k1: { p3: won } });
+  assert.equal(values.modesWon, 3);
+  assert.equal(statsFor({ needs: ['main', 'reverse', 'idiom'] }, values).modesWon, 2);
+  const listed = listedAchievements({ achievements: { 'streak-7': '2026-11-01' } }).map((a) => a.id);
+  assert.ok(listed.includes('streak-7') && listed.includes('reverse-quick'));
+  assert.ok(!listed.includes('all-modes') && !listed.includes('idiom-hard') && !listed.includes('streak-30'));
 });
 
 test('streak rewards: each length passed pays', () => {

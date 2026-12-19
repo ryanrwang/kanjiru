@@ -645,14 +645,14 @@ body:not([data-page="play"]) .app-footer { display: none; }
    sealMove; the user asked, 2026-12-19). press: pushed down like a hanko
    and springing back; flip: a whole turn about its upright, its kanji
    mirrored halfway, for Reverse; count: a pop on each numeral it counts. */
-.play-head { perspective: 400px; }
+.play-head { perspective: var(--layout-perspective); }
 .play-seal.is-moving[data-move="press"] { animation: seal-press var(--transition-sealPress) var(--transition-ease); }
 .play-seal.is-moving[data-move="flip"] { animation: seal-flip var(--transition-sealFlip) var(--transition-glide); }
 .play-seal.is-moving[data-move="count"] { animation: seal-tick var(--transition-sealCount) var(--transition-bounce); }
 
 @keyframes seal-press {
   0% { transform: scale(1) translateY(0); box-shadow: var(--shadow-sm); }
-  35% { transform: scale(0.84) translateY(2px); box-shadow: none; }
+  35% { transform: scale(0.84) translateY(var(--stroke-thick)); box-shadow: none; }
   70% { transform: scale(1.06) translateY(0); }
   100% { transform: scale(1) translateY(0); box-shadow: var(--shadow-sm); }
 }

@@ -29,12 +29,12 @@
  * Under the wallet, the shrine's card: omikuji, a fortune drawn for points
  * (js/shrine.js, #shrine), while js/config/omikuji.js has it on.
  */
-import { OFFERED_POWERS, SLOTS, SKINS, ECONOMY, ACHIEVEMENTS, ACHIEVEMENT, MODES, OMIKUJI } from './registry.js';
+import { OFFERED_POWERS, SLOTS, SKINS, ECONOMY, ACHIEVEMENT, MODES, OMIKUJI } from './registry.js';
 import { t, lang } from './i18n.js';
 import { el, openSheet, closeSheet, dismissable, growIn, shrinkOut, crossfade, motion, scrollToCentre } from './dom.js';
 import * as store from './store.js';
 import { isUnlocked, powerOffer, skinOffer, buyPower, buySkin, onShelf, wear, isNew } from './shop.js';
-import { stats, progress, modeStreak, statsFor, achievementLive } from './engine/stats.js';
+import { stats, progress, modeStreak, statsFor, listedAchievements } from './engine/stats.js';
 import { localDate } from './engine/daily.js';
 import { amounts, skinsFor, achievementStats } from './play/rewards.js';
 import { bump } from './toast.js';
@@ -209,7 +209,7 @@ export function openPoints(root, ctx) {
 
   function wallet(save, values) {
     const held = Object.values(store.held(save)).reduce((a, n) => a + n, 0);
-    const shown = ACHIEVEMENTS.filter((a) => !a.retired || save.achievements[a.id]);
+    const shown = listedAchievements(save);
     const earned = shown.filter((a) => save.achievements[a.id]).length;
     return el('section', { class: 'card wallet-hero', 'aria-labelledby': 'wallet-title' },
       el('p', { class: 'wallet-label', id: 'wallet-title' }, t('points.wallet')),
@@ -540,7 +540,7 @@ export function openPoints(root, ctx) {
   // 2026-12-19). One that can't be earned yet (its mode doesn't play) isn't
   // listed; a retired one only once earned.
   function achievements(save, values) {
-    const shown = ACHIEVEMENTS.filter((a) => (achievementLive(a) && !a.retired) || save.achievements[a.id]);
+    const shown = listedAchievements(save);
     const earned = shown.filter((a) => save.achievements[a.id]).length;
     const groups = [{ id: null, list: shown.filter((a) => !a.mode) }]
       .concat(MODES.filter((m) => m.listed).map((m) => ({ mode: m, list: shown.filter((a) => a.mode === m.id) })))

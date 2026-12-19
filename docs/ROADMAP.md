@@ -340,7 +340,7 @@ Read CLAUDE.md, docs/DESIGN.md and docs/ROADMAP.md first; step 9 holds the agree
 2. **Streaks per mode and overall** (`js/engine/stats.js`), from history. Streak rewards pay on the overall streak only. The overall streak sits beside the points in the header, each mode's on its card; the Points page and result card show both.
 3. **Reverse:** a new mode on the main answers, with the meaning shown from the start (the mode's own setting, not the level's). The meaning sits above the board from the first guess, with "2 kanji · 5 parts" under it; 4 rows, 0.75 points, no Meaning hint (agreed 2026-12-18).
 
-**Built 2026-12-19:** all three, with tests (`tests/stats.test.js` streaks, `tests/game.test.js` Reverse); docs/DESIGN.md, "Shop, modes and album", has the user's calls (each card its own level, New game asks, the header's 🔥 pill).
+**Built 2026-12-19:** all three, with tests (`tests/stats.test.js` streaks, `tests/game.test.js` Reverse); docs/DESIGN.md, "Shop, modes and album", has the user's calls (each card its own level, New game asks, the header's 🔥 pill, hidden for now). Then, the same day: the cards' titles picked on `review/mode-titles.html`, each badge's move when its card opens, and achievements by mode (every mode's, then each mode's own four).
 
 ### 10.3a Mascot art (any time, in parallel)
 

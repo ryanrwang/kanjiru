@@ -90,6 +90,8 @@ export function stats(history, { dailyModes = [], levels = LEVELS, since = null 
     dailyPlayed: all.filter((g) => g.daily).length,
     dailyWins: wins.filter((g) => g.daily).length,
     fullSetDays: fullSets(wins, dailyModes),
+    // Modes with a win; an achievement with needs counts those modes alone
+    // (statsFor), so a mode added later can't stand in for one of them.
     modesWon: Object.values(modes).filter((m) => m.wins > 0).length,
     modes
   };
@@ -128,12 +130,22 @@ function counts(all, levels) {
 
 // The stats an achievement reads: its mode's (achievements.js mode), or
 // every game's. A mode with no games yet reads as none.
-export const statsFor = (a, values) => (a.mode ? (values.modes || {})[a.mode] || {} : values);
+export function statsFor(a, values) {
+  if (a.mode) return (values.modes || {})[a.mode] || {};
+  if (!a.needs) return values;
+  const modes = values.modes || {};
+  return { ...values, modesWon: a.needs.filter((id) => (modes[id] || {}).wins > 0).length };
+}
 
 // Whether an achievement can be earned and is listed now: not retired, and
 // every mode it names (mode, needs) plays (modes.js playable).
 export const achievementLive = (a) => !a.retired
   && [a.mode, ...(a.needs || [])].filter(Boolean).every((id) => MODE[id] && MODE[id].playable);
+
+// The achievements a save lists (the Points page's wallet and section):
+// the ones that can be earned now, and any it has earned.
+export const listedAchievements = (save, achievements = ACHIEVEMENTS) =>
+  achievements.filter((a) => achievementLive(a) || (save.achievements || {})[a.id]);
 
 // Whether a stat meets an achievement's test ({ stat, atLeast } or { stat, atMost }).
 export function passes(test, value) {

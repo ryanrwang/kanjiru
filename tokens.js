@@ -167,7 +167,7 @@
     letterSpacing: { '-2': '-0.02em', 0: '0', 2: '0.02em', 8: '0.08em' },
 
     // Larger fixed sizes (layout widths), still on the 4px grid.
-    size: { 120: '120px', 240: '240px', 280: '280px', 560: '560px' },
+    size: { 120: '120px', 240: '240px', 280: '280px', 400: '400px', 560: '560px' },
 
     radius: {
       0: '0px', 4: '4px', 8: '8px', 12: '12px', 16: '16px', 24: '24px', full: '9999px'
@@ -436,6 +436,9 @@
       // The first game's tip under the hints in the header (app.js), and
       // its arrow's box (app.js TIP_ARROW is drawn to it).
       tip:       primitives.size[280],
+      // How deep a badge turning in 3D looks (styles.css .play-head, the
+      // Reverse badge's flip): nearer is more dramatic.
+      perspective: primitives.size[400],
       tipArrowW: s[20],
       tipArrowH: s[12],
       swatch:    s[96],
