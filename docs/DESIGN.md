@@ -336,6 +336,23 @@ The user asked for smooth moves between states (pages, folds, hovers, switches, 
 - **Coming soon (replaced 2026-11-10):** Ink bleed, Hanko, Petal fall and Hanabi were marked `soon` until they were built. The field stays in `skins.js` for a look that isn't built yet.
 - **Decided — Brand colour:** vermilion 朱 (#B8331F on buttons).
 
+## Shop, modes and album (agreed 2026-12-18)
+
+A friend had saved over 2,000 points with nothing left to buy: every look together costs 3,600 (about 21 wins), and hints stop at their hold limits. The user chose four bundles of new things to spend on and play; `docs/ROADMAP.md`, step 10, has the steps.
+
+- **Decided — Every look stays buyable:** nothing is sold only by chance. Omikuji prizes are looks from the shop, so a player can always buy the one they want instead.
+- **Decided — Omikuji, a draw for 500 points:** shake the shrine's box, a numbered stick falls out, the slip unfolds; its fortune (大吉 … 凶) is the prize's tier. Prizes: points, hints, and shop looks the player doesn't own. The average return stays under the price (about 75% to start).
+  - **Every number is a setting** in its own catalogue, `js/config/omikuji.js`: the price, each tier's odds and prizes, the guarantee, what a duplicate or a hint over its hold limit turns into, and a daily cap (off to start). A test fails if the average return reaches the price.
+  - **A guarantee, adjustable:** every N draws without a tier this good or better, the next draw is at least that tier (both numbers in the catalogue). Worked out from the ledger, so a merge keeps it right.
+  - **Each draw is a ledger entry with its result,** so merging devices never draws again. The odds show beside the box.
+- **Decided — New look slots:** board paper, key style and coin design, each an even number of looks, some free and the rest to buy. A look can be **seasonal**: an `available` window (month and day, every year); out of season it leaves the shop but stays with those who own it. Kanji fonts and sound packs come later (fonts after step 9.4).
+- **Decided — Modes are free,** each a card in a new mode picker on the play page with only the switches (Hard, Guided) it supports.
+- **Decided — Streaks per mode and overall:** each mode has its own streak, and one runs across every mode. Streak rewards pay on the overall streak only, so one win isn't paid twice. Both come from history, like every stat.
+- **Decided — Reverse is "the meaning is the clue":** the meaning shows from the start (English, or the hand-written Japanese), on the main mode's answers. **Proposed:** 4 rows, 0.75 points, no Meaning hint. The other ideas, word → parts and reading → word, were set aside: some splits are debatable, and a reading only one word has gives the answer away.
+- **Decided — The kanji album replaces the history list:** a card per kanji solved, worked out from history, with its readings, meanings, stroke order and every game it was in (each still opens to its final board, with Delete). It has its own shop: covers, page paper, card frames and stickers in fixed spots.
+- **Decided — A kanji mascot:** a kanji come to life, with a face, little arms and legs. The player picks the kanji (one they've solved) and dresses it from the album's shop. It sits on the album's cover and reacts on the result card. Its style is picked first on a review page, as the hint icons were.
+- **Decided — 四字熟語, a mode of its own:** idioms have 10 to 20 parts, too many for the board, so a guess is four whole kanji, each coloured green, yellow or grey (the retired Easy level's `guess: 'kanji'`). **Proposed:** a small mark on a guessed kanji that shares a part with the answer's kanji in that cell, so parts still matter. The answers may use any jōyō kanji (the common words have only 11 idioms in N3 kanji), so the list needs the full JMdict and a native reader's review.
+
 ## Saving and devices
 
 - **Decided — Storage:** saves live in the browser (`localStorage` key `kanjiru`, versioned, migrations in `js/store.js`).
