@@ -292,11 +292,13 @@ export default {
 
   looks: {
     title: 'Looks',
-    note: 'Mix colours, tiles, effects and icons',
+    note: 'Mix and match every slot',
     lockPoints: '{cost} pts',
     lockAchievement: '{name}',
     locked: 'Locked',
-    inUse: 'In use'
+    inUse: 'In use',
+    // A seasonal look's window (skins.js available), under its name.
+    season: 'Seasonal · {from}–{to}'
   },
 
   powers: {
@@ -324,6 +326,8 @@ export default {
     full: 'The most you can hold is {hold}',
     short: '{n} more pts needed',
     soon: 'Coming soon',
+    season: 'Out of season',
+    seasonal: 'Sold only in its season, {from} to {to}, every year. Once bought, it’s yours all year.',
     owned: 'Yours',
     ownedSoon: 'Yours · coming soon',
     byAchievement: 'Achievement',
@@ -597,7 +601,10 @@ export default {
     theme: 'Colours',
     tiles: 'Tile reveal',
     effect: 'Win effect',
-    icons: 'Hint icons'
+    icons: 'Hint icons',
+    paper: 'Board paper',
+    keys: 'Key style',
+    coin: 'Coin design'
   },
 
   skin: {
@@ -636,6 +643,89 @@ export default {
       badge: 'Badge',
       seal: 'Seal',
       illustrated: 'Illustrated'
+    },
+    paper: {
+      plain: 'Plain 無地',
+      washi: 'Washi 和紙',
+      genko: 'Genko 原稿用紙',
+      newyear: 'New Year 正月'
+    },
+    keys: {
+      flat: 'Flat',
+      raised: 'Raised',
+      wood: 'Wood 木札',
+      tile: 'Tile 牌'
+    },
+    coin: {
+      gold: 'Gold 金',
+      silver: 'Silver 銀',
+      mon: 'Mon 文',
+      jade: 'Jade 翡翠'
+    }
+  },
+
+  // The shrine (js/shrine.js, #shrine) and its card on the Points page.
+  // A tier's name is its kanji in every language; reading is how it's
+  // said (English: what it means).
+  omikuji: {
+    title: 'Omikuji',
+    heading: 'Omikuji おみくじ',
+    intro: 'Shake the box and draw a fortune. Each draw costs {price} pts and gives points, hints or a look you don’t own.',
+    have: 'You have {icon} {n} pts',
+    label: 'おみくじ',
+    draw: 'Draw · {price} pts',
+    again: 'Draw again · {price} pts',
+    short: '{n} more pts needed',
+    cap: 'That’s today’s {n} draws. Come back tomorrow.',
+    off: 'The shrine is closed for now.',
+    guarantee: '{tier} or better at least once in every {every} draws',
+    guaranteeNext: 'Your next draw is sure to be {tier} or better.',
+    guaranteeLeft: '{tier} or better within {n} draws.',
+    stick: 'No. {n}',
+    announce: '{stick}: {tier}. {fortune} You won {prizes}.',
+    card: {
+      title: 'Omikuji おみくじ',
+      body: 'Draw a fortune at the shrine for {price} pts: points, hints or a look you don’t own.',
+      visit: 'Visit the shrine'
+    },
+    ask: {
+      title: 'Draw a fortune?',
+      name: 'Draw for {price} pts',
+      desc: 'You’ll have {left} pts left.'
+    },
+    odds: {
+      title: 'The odds',
+      tier: 'Fortune',
+      chance: 'Chance',
+      prize: 'Prize'
+    },
+    prize: {
+      dearest: 'the dearest look you don’t own',
+      any: 'a look you don’t own',
+      hints: '{n} hints',
+      hint: '1 hint',
+      and: ' + ',
+      noLook: '{n} pts once you own every look'
+    },
+    won: {
+      title: 'You won',
+      look: 'New look: {name} ({slot})',
+      wear: 'Put it on',
+      wearing: 'In use',
+      turnedLook: 'Every look is yours: +{n} pts instead',
+      turnedHint: '{name} is full: +{n} pts instead'
+    },
+    history: {
+      title: 'Your fortunes',
+      none: 'No fortunes drawn yet.'
+    },
+    tier: {
+      daikichi: { name: '大吉', reading: 'Great blessing', fortune: 'Everything you hope for comes your way.' },
+      chukichi: { name: '中吉', reading: 'Middle blessing', fortune: 'Good things are close. Keep going.' },
+      shokichi: { name: '小吉', reading: 'Small blessing', fortune: 'Small joys add up.' },
+      kichi:    { name: '吉', reading: 'Blessing', fortune: 'A calm, steady day.' },
+      suekichi: { name: '末吉', reading: 'Future blessing', fortune: 'Luck comes late, but it comes.' },
+      kyo:      { name: '凶', reading: 'Bad luck', fortune: 'Tie this slip at the shrine and leave the bad luck behind.' }
     }
   },
 

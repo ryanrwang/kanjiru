@@ -8,12 +8,20 @@
  * A purchase is a ledger entry (js/ledger.js); a skin bought also goes into
  * save.unlocked.
  *
+ * Omikuji (the shrine, js/shrine.js) is bought here too: a draw is one
+ * ledger entry, its price less what it won (rules in js/omikuji.js,
+ * numbers in js/config/omikuji.js).
+ *
  *   isUnlocked(slot, item)
+ *   inSeason(item, date), onShelf(slot, item)
  *   powerOffer(id), buyPower(id)
  *   skinOffer(slot, item), buySkin(slot, id)
+ *   omikujiOffer(), drawOmikuji()
  */
-import { POWER, SKINS } from './registry.js';
+import { POWER, OFFERED_POWERS, SKINS, OMIKUJI } from './registry.js';
 import * as store from './store.js';
+import { today } from './ledger.js';
+import * as omikuji from './omikuji.js';
 
 // Free, bought, or unlocked by an achievement the save has.
 export function isUnlocked(slot, item, save = store.get()) {
@@ -21,6 +29,22 @@ export function isUnlocked(slot, item, save = store.get()) {
   return u.type === 'free'
     || (save.unlocked[slot] || []).includes(item.id)
     || (u.type === 'achievement' && !!save.achievements[u.id]);
+}
+
+// Whether a seasonal look (skins.js available) is in season on a day
+// ('YYYY-MM-DD', the player's own); a look with no window always is. A
+// window may cross the new year: '12-20' to '01-15'.
+export function inSeason(item, date = today()) {
+  const w = item.available;
+  if (!w) return true;
+  const day = String(date).slice(5);
+  return w.from <= w.to ? (day >= w.from && day <= w.to) : (day >= w.from || day <= w.to);
+}
+
+// Whether the Points page shows a look: one owned always; one out of
+// season leaves the shop, unless debug mode is on (for testing).
+export function onShelf(slot, item, save = store.get(), date = today()) {
+  return isUnlocked(slot, item, save) || inSeason(item, date) || !!save.settings.debug;
 }
 
 // Whether a power can be bought now: { cost, held, have, why, need }.
@@ -39,13 +63,14 @@ export function powerOffer(id, save = store.get()) {
 
 // Whether a skin can be bought now: { cost, owned, have, why, need }.
 //   why   null, 'owned', 'achievement' (earned, not bought), 'soon' (not
-//         built yet) or 'short'
-export function skinOffer(slot, item, save = store.get()) {
+//         built yet), 'season' (out of season, and debug mode off) or 'short'
+export function skinOffer(slot, item, save = store.get(), date = today()) {
   const have = store.points(save);
   const out = { cost: item.unlock.cost || 0, owned: isUnlocked(slot, item, save), have, why: null, need: 0 };
   if (out.owned) out.why = 'owned';
   else if (item.unlock.type !== 'points') out.why = 'achievement';
   else if (item.soon) out.why = 'soon';
+  else if (!inSeason(item, date) && !save.settings.debug) out.why = 'season';
   else if (have < out.cost) { out.why = 'short'; out.need = out.cost - have; }
   return out;
 }
@@ -67,4 +92,51 @@ export function buySkin(slot, id) {
     s.unlocked[slot] = [...new Set([...(s.unlocked[slot] || []), id])];
   });
   return entry;
+}
+
+// ── Omikuji ──────────────────────────────────────────────────────────
+
+// The looks a draw may give: those the shop sells now (points to buy,
+// built, in season) that the save doesn't own. Debug mode doesn't widen
+// it, so a test draw gives what a player's would.
+export function omikujiLooks(save = store.get(), date = today()) {
+  return Object.entries(SKINS).flatMap(([slot, list]) => list
+    .filter((item) => item.unlock.type === 'points' && !item.soon && inSeason(item, date) && !isUnlocked(slot, item, save))
+    .map((item) => ({ slot, id: item.id, cost: item.unlock.cost })));
+}
+
+// The hints a draw may give: those on sale, with the room left under each
+// one's hold limit.
+export function omikujiHints(save = store.get()) {
+  const held = store.held(save);
+  return OFFERED_POWERS.filter((p) => p.cost !== null)
+    .map((p) => ({ id: p.id, cost: p.cost, drop: p.drop, room: p.hold - (held[p.id] || 0) }));
+}
+
+// Whether a draw can be made now: { price, have, why, need } (js/omikuji.js
+// drawOffer(): why null, 'off', 'cap' or 'short').
+export function omikujiOffer(save = store.get(), date = today()) {
+  const have = store.points(save);
+  return { price: OMIKUJI.price, have, ...omikuji.drawOffer(OMIKUJI, { points: have, ledger: save.ledger, date }) };
+}
+
+// A draw: the ledger entry (the price less what it won), a look won into
+// save.unlocked. Returns js/omikuji.js draw()'s result with the entry's
+// id, or null when no draw can be made.
+export function drawOmikuji({ rng = Math.random, now = Date.now() } = {}) {
+  if (omikujiOffer().why) return null;
+  let result = null;
+  store.update((s) => {
+    result = omikuji.draw(OMIKUJI, { ledger: s.ledger, looks: omikujiLooks(s), hints: omikujiHints(s), rng });
+    const look = result.look ? `${result.look.slot}/${result.look.id}` : null;
+    const details = { stick: result.stick, time: now };
+    if (look) details.look = look;
+    if (result.turned.length) details.turned = result.turned;
+    result.entry = store.enter(s, 'omikuji', { pts: result.pts, hints: result.hints, what: result.tier, draw: details });
+    if (result.look) {
+      const { slot, id } = result.look;
+      s.unlocked[slot] = [...new Set([...(s.unlocked[slot] || []), id])];
+    }
+  });
+  return result;
 }

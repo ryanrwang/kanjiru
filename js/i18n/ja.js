@@ -281,11 +281,12 @@ export default {
 
   looks: {
     title: 'きせかえ',
-    note: '色・タイル・演出・アイコンを組み合わせよう',
+    note: '好きに組み合わせよう',
     lockPoints: '{cost}pt',
     lockAchievement: '{name}',
     locked: 'ロック中',
-    inUse: '使用中'
+    inUse: '使用中',
+    season: '期間限定・{from}〜{to}'
   },
 
   powers: {
@@ -313,6 +314,8 @@ export default {
     full: '{hold}個まで持てます',
     short: 'あと{n}pt必要',
     soon: '近日公開',
+    season: '販売期間外',
+    seasonal: '毎年{from}〜{to}だけの販売です。買えば一年中使えます。',
     owned: '入手済み',
     ownedSoon: '入手済み・近日公開',
     byAchievement: '実績',
@@ -580,7 +583,10 @@ export default {
     theme: 'カラー',
     tiles: 'タイルの演出',
     effect: 'クリア演出',
-    icons: 'ヒントのアイコン'
+    icons: 'ヒントのアイコン',
+    paper: '盤の紙',
+    keys: 'キーの形',
+    coin: 'コインの柄'
   },
 
   skin: {
@@ -619,6 +625,87 @@ export default {
       badge: 'バッジ',
       seal: '角印',
       illustrated: 'イラスト'
+    },
+    paper: {
+      plain: '無地',
+      washi: '和紙',
+      genko: '原稿用紙',
+      newyear: '正月'
+    },
+    keys: {
+      flat: 'フラット',
+      raised: '立体',
+      wood: '木札',
+      tile: '牌'
+    },
+    coin: {
+      gold: '金',
+      silver: '銀',
+      mon: '文銭',
+      jade: '翡翠'
+    }
+  },
+
+  // 神社（js/shrine.js、#shrine）と、ポイント画面のその入口
+  omikuji: {
+    title: 'おみくじ',
+    heading: 'おみくじ',
+    intro: '箱を振って、おみくじを引こう。1回{price}pt。ポイント・ヒント・まだ持っていないきせかえが当たります。',
+    have: '所持 {icon} {n}pt',
+    label: 'おみくじ',
+    draw: '引く・{price}pt',
+    again: 'もう一度引く・{price}pt',
+    short: 'あと{n}pt必要',
+    cap: '今日の{n}回はおしまい。また明日どうぞ。',
+    off: '神社はいまお休みです。',
+    guarantee: '{every}回に1回は{tier}以上',
+    guaranteeNext: '次は{tier}以上が必ず出ます。',
+    guaranteeLeft: 'あと{n}回以内に{tier}以上が出ます。',
+    stick: '第{kanji}番',
+    announce: '{stick}、{tier}。{fortune}当たり：{prizes}。',
+    card: {
+      title: 'おみくじ',
+      body: '神社で{price}ptのおみくじを引こう。ポイント・ヒント・まだ持っていないきせかえが当たります。',
+      visit: '神社へ行く'
+    },
+    ask: {
+      title: 'おみくじを引きますか？',
+      name: '{price}ptで引く',
+      desc: '残りは{left}ptになります。'
+    },
+    odds: {
+      title: '出る確率',
+      tier: '運勢',
+      chance: '確率',
+      prize: '当たり'
+    },
+    prize: {
+      dearest: 'まだ持っていない一番高いきせかえ',
+      any: 'まだ持っていないきせかえ',
+      hints: 'ヒント{n}個',
+      hint: 'ヒント1個',
+      and: '＋',
+      noLook: 'きせかえを全部持っていれば{n}pt'
+    },
+    won: {
+      title: '当たり',
+      look: '新しいきせかえ：{name}（{slot}）',
+      wear: '使う',
+      wearing: '使用中',
+      turnedLook: 'きせかえは全部持っているので、代わりに+{n}pt',
+      turnedHint: '{name}はいっぱいなので、代わりに+{n}pt'
+    },
+    history: {
+      title: 'これまでのおみくじ',
+      none: 'まだ引いていません。'
+    },
+    tier: {
+      daikichi: { name: '大吉', reading: 'だいきち', fortune: '願いごとは、すべて叶うでしょう。' },
+      chukichi: { name: '中吉', reading: 'ちゅうきち', fortune: 'よいことが近づいています。この調子で。' },
+      shokichi: { name: '小吉', reading: 'しょうきち', fortune: '小さな喜びが積み重なります。' },
+      kichi:    { name: '吉', reading: 'きち', fortune: '穏やかで、着実な一日になるでしょう。' },
+      suekichi: { name: '末吉', reading: 'すえきち', fortune: '運は遅れて、でも必ずやって来ます。' },
+      kyo:      { name: '凶', reading: 'きょう', fortune: 'おみくじを結んで、悪い運を置いていきましょう。' }
     }
   },
 

@@ -20,6 +20,8 @@
  *                     folded tip to add it to the home screen
  *   #points           the Points page (js/points.js): the wallet, looks,
  *                     hints and achievements, and buying
+ *   #shrine           the shrine (js/shrine.js): draw an omikuji fortune;
+ *                     opened from the Points page
  *   #settings         Settings (js/settings.js): language, light or dark,
  *                     moving devices, starting over, debug
  *   #about            the About page (js/about.js): the game, your progress
@@ -39,6 +41,7 @@ import * as store from './js/store.js';
 import { openSettings } from './js/settings.js';
 import { openPoints } from './js/points.js';
 import { openAbout } from './js/about.js';
+import { openShrine } from './js/shrine.js';
 import { tipDue, platform, canPrompt, promptInstall, onInstallChange, installSteps } from './js/install.js';
 import { toast, bump } from './js/toast.js';
 import { coin } from './js/coin.js';
@@ -83,15 +86,19 @@ const CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const TIP_ARROW_EDGE = 'M0 10H1.1A3 3 0 0 0 3.55 8.72L8.36 1.85A2 2 0 0 1 11.64 1.85L16.45 8.72A3 3 0 0 0 18.9 10H20';
 const TIP_ARROW = `<svg class="head-tip-arrow" viewBox="0 0 20 12" aria-hidden="true"><path class="tip-arrow-fill" d="${TIP_ARROW_EDGE}V12H0Z"/><path class="tip-arrow-edge" d="${TIP_ARROW_EDGE}"/></svg>`;
 
+// The colours (tokens.js), and the looks styles.css and js/coin.js read
+// from <html>: the board's paper, the keys and the coin (step 10.1).
+const HTML_LOOKS = ['paper', 'keys', 'coin'];
 function applyLook() {
   TOKENS.applyLook(save.settings.theme, save.settings.scheme);
+  HTML_LOOKS.forEach((slot) => { document.documentElement.dataset[slot] = save.settings[slot]; });
 }
 
 let shownPoints = null;   // the points the header last showed on screen
 // Pages other than home, and their names in the breadcrumb.
-const CRUMBS = { points: 'points.title', settings: 'settings.title', about: 'about.title', game: 'header.game' };
+const CRUMBS = { points: 'points.title', shrine: 'omikuji.title', settings: 'settings.title', about: 'about.title', game: 'header.game' };
 // Pages of their own: the header has Close in place of its controls.
-const PAGES = new Set(['points', 'settings', 'about']);
+const PAGES = new Set(['points', 'shrine', 'settings', 'about']);
 
 const byId = (id) => document.getElementById(id);
 // The tab's title on the play page (index.html's); a page of its own puts
@@ -821,7 +828,12 @@ function renderAll() {
     if (game.data || game.error) return drawn;
   } else if (p.name === 'points') {
     view = openPoints(app, {
-      onLook: () => { save = store.get(); applyLook(); },
+      onLook: () => { save = store.get(); applyLook(); renderHeader(); },
+      onWallet: renderHeader
+    });
+  } else if (p.name === 'shrine') {
+    view = openShrine(app, {
+      onLook: () => { save = store.get(); applyLook(); renderHeader(); },
       onWallet: renderHeader
     });
   } else if (p.name === 'settings') view = openSettings(app, { onChange: settingsChanged });

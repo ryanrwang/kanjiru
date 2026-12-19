@@ -20,14 +20,20 @@
  *
  * Every look has an example, locked or not: colours as three tiles in the
  * skin's own colours, a tile reveal as three tiles revealing, a win effect
- * playing over a solved row. A reveal or effect plays when it first comes
- * into view, when it's tapped or hovered, and when it's picked.
+ * playing over a solved row, a board paper under three tiles, a key style
+ * on three keys, a coin design as its coin. A reveal or effect plays when
+ * it first comes into view, when it's tapped or hovered, and when it's
+ * picked. A seasonal look shows only in season, unless it's owned
+ * (js/shop.js onShelf()).
+ *
+ * Under the wallet, the shrine's card: omikuji, a fortune drawn for points
+ * (js/shrine.js, #shrine), while js/config/omikuji.js has it on.
  */
-import { OFFERED_POWERS, SLOTS, SKINS, ECONOMY, ACHIEVEMENTS, ACHIEVEMENT, MODES } from './registry.js';
-import { t } from './i18n.js';
+import { OFFERED_POWERS, SLOTS, SKINS, ECONOMY, ACHIEVEMENTS, ACHIEVEMENT, MODES, OMIKUJI } from './registry.js';
+import { t, lang } from './i18n.js';
 import { el, openSheet, closeSheet, dismissable, growIn, shrinkOut, crossfade } from './dom.js';
 import * as store from './store.js';
-import { isUnlocked, powerOffer, skinOffer, buyPower, buySkin } from './shop.js';
+import { isUnlocked, powerOffer, skinOffer, buyPower, buySkin, onShelf } from './shop.js';
 import { stats, progress } from './engine/stats.js';
 import { localDate } from './engine/daily.js';
 import { amounts, skinsFor, achievementStats } from './play/rewards.js';
@@ -50,6 +56,15 @@ const DRAWN = '時';   // the answer Brush draw writes out
 const SEAL = (MODES.find((m) => m.listed) || MODES[0]).numeral;
 // How many hints an icons look's example draws: two fit a card at 32px.
 const ICON_EXAMPLES = 2;
+// A key style's example: a key, a found one and one crossed off.
+const KEYS = [['日', null], ['土', 'hit'], ['寸', 'miss']];
+
+// A seasonal window's days ('MM-DD') in the interface's language: 20 Dec.
+function day(md) {
+  const [m, d] = md.split('-').map(Number);
+  return new Intl.DateTimeFormat(lang(), { month: 'short', day: 'numeric' }).format(new Date(2000, m - 1, d));
+}
+const seasonText = (w) => t('looks.season', { from: day(w.from), to: day(w.to) });
 
 const hoverable = () => window.matchMedia && window.matchMedia('(hover: hover)').matches;
 
@@ -168,7 +183,7 @@ export function openPoints(root, ctx) {
     const values = stats(save.history, { today: localDate() });
     // Achievements count the games since their last reset (Settings).
     const earning = achievementStats(save);
-    page.replaceChildren(wallet(save, values), looks(save, earning), powers(save), achievements(save, earning));
+    page.replaceChildren(wallet(save, values), shrineCard(), looks(save, earning), powers(save), achievements(save, earning));
     dock();
     ui.playing = null;
     ui.picked = null;
@@ -208,6 +223,17 @@ export function openPoints(root, ctx) {
         stat(t('points.achievements'), t('points.of', { n: earned, total: shown.length }))));
   }
 
+  // The shrine's card: what omikuji is, and the way there (#shrine).
+  function shrineCard() {
+    if (!OMIKUJI.on) return null;
+    return el('section', { class: 'card shrine-link', 'aria-labelledby': 'shrine-link-title' },
+      el('span', { class: 'shrine-link-icon', 'aria-hidden': 'true' }, '⛩️'),
+      el('div', { class: 'shrine-link-body' },
+        el('h2', { class: 'shrine-link-title', id: 'shrine-link-title' }, t('omikuji.card.title')),
+        el('p', { class: 'shrine-link-note' }, t('omikuji.card.body', { price: OMIKUJI.price }))),
+      el('a', { class: 'btn btn-secondary btn-small', href: '#shrine' }, t('omikuji.card.visit')));
+  }
+
   // After a purchase: the wallet's points go down, and the header's.
   function paid(cost) {
     bump(page.querySelector('.wallet-number'), -cost);
@@ -224,6 +250,7 @@ export function openPoints(root, ctx) {
     if (offer.why === 'full') return t('shop.full', { hold });
     if (offer.why === 'short') return t('shop.short', { n: offer.need });
     if (offer.why === 'soon') return t('shop.soon');
+    if (offer.why === 'season') return t('shop.season');
     return '';
   }
 
@@ -247,7 +274,7 @@ export function openPoints(root, ctx) {
       ui.offer = null;
       ui.done = null;
       ui.picked = key;
-      if (slot === 'theme') ctx.onLook();
+      ctx.onLook();
       if (slot === 'tiles') replay = true;
       render(key);
     };
@@ -288,6 +315,21 @@ export function openPoints(root, ctx) {
   // its own page colour. A reveal or effect: the current colours, moving.
   // Hint icons: the first hints, drawn that way.
   function example(slot, item, key) {
+    // Board paper: the paper itself, three tiles on it (styles.css "Board paper").
+    if (slot === 'paper') {
+      return el('span', { class: 'swatch-preview paper-stage', 'data-paper': item.id, 'aria-hidden': 'true' },
+        SWATCH.map(([part, mark]) => el('span', { class: `swatch-tile is-${mark}-bg`, lang: 'ja' }, part)));
+    }
+    // Key style: three keys drawn the game's way (styles.css "Key style").
+    if (slot === 'keys') {
+      return el('span', { class: 'swatch-preview keys-stage', 'data-keys': item.id, 'aria-hidden': 'true' },
+        el('span', { class: 'palette' }, KEYS.map(([part, mark]) => el('span', {
+          class: `tile palette-tile${mark ? ` is-${mark}` : ''}`, lang: 'ja'
+        }, part))));
+    }
+    if (slot === 'coin') {
+      return el('span', { class: 'swatch-preview coin-stage', 'aria-hidden': 'true' }, coin(item.id));
+    }
     if (slot === 'icons') {
       return el('span', { class: 'swatch-preview icons-preview', 'aria-hidden': 'true' },
         OFFERED_POWERS.filter((p) => p.art).slice(0, ICON_EXAMPLES).map((p) => hintIcon(p, { look: item.id })));
@@ -321,6 +363,8 @@ export function openPoints(root, ctx) {
     const on = save.settings[slot] === item.id;
     const name = t(`skin.${slot}.${item.id}`);
     const state = on ? t('looks.inUse') : !unlocked ? lockText(item.unlock) : item.soon ? t('shop.soon') : '';
+    // A seasonal look not owned yet: its window, on a line of its own.
+    const season = item.available && !unlocked ? el('span', { class: 'swatch-season' }, seasonText(item.available)) : null;
     const badge = on ? icon(CHECK, `swatch-badge is-on${ui.picked === key ? ' is-new' : ''}`) : !unlocked ? icon(LOCK, 'swatch-badge') : null;
     const shown = example(slot, item, key);
     // Named by what it shows: its name and its state, so what's seen is
@@ -339,10 +383,11 @@ export function openPoints(root, ctx) {
       shown,
       badge,
       el('span', { class: 'swatch-name' }, name),
+      season,
       el('span', { class: `swatch-state${on ? ' is-on' : ''}` },
         !unlocked ? el('span', { class: 'visually-hidden' }, `${sep()}${t('looks.locked')}${sep()}`) : state ? el('span', { class: 'visually-hidden' }, sep()) : null,
         el('span', { class: 'swatch-state-text' }, state)));
-    if (slot !== 'theme' && hoverable()) card.addEventListener('mouseenter', () => play(shown));
+    if ((slot === 'tiles' || slot === 'effect') && hoverable()) card.addEventListener('mouseenter', () => play(shown));
     return card;
   }
 
@@ -364,7 +409,7 @@ export function openPoints(root, ctx) {
         ui.playing = key;
         ui.picked = key;
         ui.done = { key: `slot:${slot.id}`, text: t('shop.boughtSkin', { name, left: store.points() }) };
-        if (slot.id === 'theme') ctx.onLook();
+        ctx.onLook();
         if (slot.id === 'tiles') replay = true;
         render(key);
         paid(unlock.cost);
@@ -372,6 +417,7 @@ export function openPoints(root, ctx) {
       if (slot.id === 'theme') crossfade(change);
       else change();
     };
+    if (item.available && !offer.owned) lines.push(t('shop.seasonal', { from: day(item.available.from), to: day(item.available.to) }));
     if (offer.owned) lines.push(item.soon ? t('shop.ownedSoon') : t('shop.owned'));
     else if (unlock.type === 'achievement' && ACHIEVEMENT[unlock.id]) {
       const a = ACHIEVEMENT[unlock.id];
@@ -382,7 +428,7 @@ export function openPoints(root, ctx) {
       }
     } else {
       if (offer.why) lines.push(whyText(offer));
-      if (!item.soon) {
+      if (!item.soon && offer.why !== 'season') {
         action = buyButton(unlock.cost, offer.why, () => confirmBuy({
           icon: slot.icon, name, cost: unlock.cost, have: offer.have, onYes: pay
         }));
@@ -404,7 +450,7 @@ export function openPoints(root, ctx) {
         preview(save),
         SLOTS.map((slot) => el('div', { class: 'look-slot', role: 'group', 'aria-labelledby': `slot-${slot.id}` },
           el('h3', { class: 'look-slot-name', id: `slot-${slot.id}` }, t(`slot.${slot.id}`)),
-          el('div', { class: 'swatch-grid' }, SKINS[slot.id].map((item) => lookCard(slot.id, item, save))),
+          el('div', { class: 'swatch-grid' }, SKINS[slot.id].filter((item) => onShelf(slot.id, item, save)).map((item) => lookCard(slot.id, item, save))),
           offerPanel(slot, save, values),
           doneLine(`slot:${slot.id}`)))));
   }

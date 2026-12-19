@@ -1,0 +1,53 @@
+/*
+ * Omikuji おみくじ: a fortune drawn at the shrine for points (step 10.1,
+ * docs/DESIGN.md "Shop, modes and album"). Shake the box, a numbered stick
+ * falls out, its slip unfolds; the fortune is the prize's tier.
+ *
+ * Every number is here, so the draw tunes without touching code. The rules
+ * that use them are js/omikuji.js; a test (tests/omikuji.test.js) fails if
+ * the average return reaches the price, owning nothing or everything.
+ *
+ * Fields
+ *   on         false: the shrine closes (its card leaves the Points page)
+ *   price      points a draw costs
+ *   dailyCap   draws a day at most (the player's own day), or null: no cap
+ *   sticks     how many numbered sticks the box holds: a draw's stick is one
+ *              of them, at random (it's only for show; the tier decides)
+ *   tiers      best first. Each:
+ *     id       stable key, kept in the ledger (never rename);
+ *              its text is omikuji.tier.<id> in js/i18n/*.js
+ *     odds     its weight; the table on the shrine shows each as a share
+ *     prize    what it gives, any of:
+ *                pts    points
+ *                hints  how many hints, each one at random from the hints
+ *                       on sale, weighted by their drop (powers.js)
+ *                look   'dearest' (the dearest look not owned) or 'any'
+ *                       (one at random): only looks on sale now, from the
+ *                       shop (points to buy, in season, built)
+ *     noLook   points instead of the look when every look is owned
+ *   guarantee  { every, tier }: at least one draw of `tier` or better in
+ *              every `every` draws. Counted from the ledger's draws, so a
+ *              merge of two devices keeps it right
+ *   fullHint   a hint won while held at its limit turns into this share of
+ *              its price in points (1: its whole price)
+ *
+ * The numbers (2026-12-18, a first try to tune after play): the average
+ * draw gives back about 75% of its price, owning nothing (73%) or every
+ * look and hint (76%), the guarantee included; never the price.
+ */
+export const OMIKUJI = {
+  on: true,
+  price: 500,
+  dailyCap: null,
+  sticks: 100,
+  tiers: [
+    { id: 'daikichi', odds: 5,  prize: { look: 'dearest', pts: 400 }, noLook: 800 },
+    { id: 'chukichi', odds: 10, prize: { look: 'any', pts: 200 }, noLook: 500 },
+    { id: 'shokichi', odds: 15, prize: { hints: 3 } },
+    { id: 'kichi',    odds: 25, prize: { pts: 400 } },
+    { id: 'suekichi', odds: 25, prize: { hints: 1, pts: 150 } },
+    { id: 'kyo',      odds: 20, prize: { pts: 150 } }
+  ],
+  guarantee: { every: 10, tier: 'chukichi' },
+  fullHint: 1
+};
