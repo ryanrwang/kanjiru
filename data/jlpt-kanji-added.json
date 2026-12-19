@@ -1,0 +1,41 @@
+{
+  "about": "JLPT kanji levels added by hand, for kanji that Jonathan Waller's kanji lists leave out. His lists have never had them: not on the archived pages (2012 to 2020), nor in his PDF or flash-card decks, and lists copied from his (kanji-data) lack them too. tools/build_data.py adds these to his levels, and stops if he lists one of them, so a fix at the source replaces the hand entry. Each level is the easiest one at which Waller's own vocabulary lists (yomitan-jlpt-vocab 2025.08.01.0) have a word written with the kanji. Say why. Checked 2026-12-18.",
+  "kanji": {
+    "分": {
+      "level": 5,
+      "why": "Waller's N5 words 自分, 半分, 多分 and 分かる use it (and 〜分, minutes). The old JLPT had it at level 4, the easiest."
+    },
+    "無": {
+      "level": 4,
+      "why": "Waller's N4 words 無理 and 無くなる use it. His N5 無くす is usually written in kana, so N5 would be too easy."
+    },
+    "可": {
+      "level": 3,
+      "why": "Waller's N3 words 可能, 許可 and 不可 use it."
+    },
+    "的": {
+      "level": 3,
+      "why": "Waller's N3 words 目的 and 積極的 use it."
+    },
+    "身": {
+      "level": 3,
+      "why": "Waller's N3 words 出身, 自身, 身長, 独身 and 身 use it."
+    },
+    "畑": {
+      "level": 3,
+      "why": "Waller's N3 list has 畑 as a word."
+    },
+    "孝": {
+      "level": 2,
+      "why": "Waller's first word with it is N2 孝行."
+    },
+    "里": {
+      "level": 1,
+      "why": "Waller's only word with it is N1 郷里."
+    }
+  },
+  "left out": {
+    "kanji": "岡埼栃茨阜阪",
+    "why": "Prefecture kanji (2010 jōyō additions, grade 4 since 2020). No word on any of Waller's vocabulary lists uses them, so there is nothing to set a level from; they stay without one, as before."
+  }
+}

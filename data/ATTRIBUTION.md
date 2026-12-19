@@ -48,6 +48,7 @@ Because they adapt CC BY-SA material, both files are shared under **CC BY-SA 4.0
 - **Version:** the pages say "Updated: November 21, 2010". The snapshots are from July and August 2020, the last ones the archive holds (later captures are server errors). Counts: N5 79, N4 166, N3 367, N2 367, N1 1232.
 - **Licence:** Creative Commons Attribution ("CC BY", no version given). Waller's "Use my data!" page says that everything on the site that isn't for sale is CC BY, with credit to the site: <https://web.archive.org/web/20251114165345/http://www.tanos.co.uk/jlpt/sharing/>
 - **Used for:** each kanji's `jlpt` level, and so which kanji can be answers (N5 to N3) and which kanji a word may use.
+- **Gaps:** 14 grade 1–6 kanji are on none of his lists: 分 可 孝 無 畑 的 身 里 and the prefecture kanji 岡 埼 栃 茨 阜 阪. This is his data, not the snapshot or the parsing: every capture of the N5 page from 2012 to 2020, his `KanjiList.N5.pdf` and his Mnemosyne deck have the same 79 kanji without 分, and kanji-data (<https://github.com/davidluzgouveia/kanji-data>), which copies his levels, has the same counts and the same gaps. Eight of them get a level by hand (see "Hand edits" below).
 
 ## Noto Sans JP and Noto Serif JP coverage (Google Fonts)
 
@@ -61,6 +62,7 @@ Because they adapt CC BY-SA material, both files are shared under **CC BY-SA 4.0
 Some dictionary data is replaced by hand (2026-11-12, the native audit), and `tools/compile_game.py` puts it into `data/game/`:
 
 - `data/meanings-en.json`: English meanings for 57 one-kanji answers and 17 words, where KANJIDIC's keywords ("work, (kokuji)" for 働) or JMdict's rarer senses ("financial situation" for 台所) misled. Adapted from KANJIDIC and JMdict, under the same CC BY-SA 4.0.
+- `data/jlpt-kanji-added.json` (2026-12-18, read by `tools/build_data.py`): JLPT levels for 8 kanji Waller's kanji lists leave out, each set from the easiest of his vocabulary lists (yomitan-jlpt-vocab 2025.08.01.0, above) with a word written with it: 分 N5 (自分), 無 N4 (無理), 可 N3 (可能), 的 N3 (目的), 身 N3 (出身), 畑 N3 (畑), 孝 N2 (孝行), 里 N1 (郷里). The prefecture kanji 岡 埼 栃 茨 阜 阪 are in no word of his and stay without a level. The build stops if Waller's lists ever include one of the 8.
 - `data/one-kanji.json`: the one-kanji answers' readings as the jōyō table (2010) lists them, a subset of KANJIDIC's, and the word each stem is known by (選ぶ).
 
 ## Crediting in the app
