@@ -18,7 +18,7 @@
  * answer's parts (the data changed, or a game from the retired Easy level,
  * which guessed kanji) lists without its squares or board.
  */
-import { LEVEL, POWER } from './registry.js';
+import { LEVEL, POWER, MODE } from './registry.js';
 import { t, lang } from './i18n.js';
 import { el, smoothFold } from './dom.js';
 import { games } from './engine/stats.js';
@@ -134,6 +134,8 @@ function item(g, data, engine, glyph, onDelete) {
   const marks = scored && scored.map((guess) => guess.flatMap((slot) => slot.tiles.map((tile) => tile.mark)));
   const sep = t('reward.sep');
   const level = LEVEL[g.level] ? t(`level.${g.level}.name`) : '';
+  // The mode it was played in (step 10.2: Classic and Reverse share answers).
+  const modeName = MODE[g.modeId] ? t(`mode.${g.modeId}.short`) : '';
   const board = !!(scored && glyph);
   const summary = el('summary', { class: 'history-summary' },
     el('span', { class: 'history-word kanji', lang: 'ja' }, g.answer),
@@ -144,7 +146,7 @@ function item(g, data, engine, glyph, onDelete) {
         meaning),
       el('p', { class: 'history-meta' },
         el('span', { class: `history-result${g.won ? ' is-won' : ''}` }, resultText(g)),
-        [level, dayText(g.date)].filter(Boolean).map((x) => [sep, x]))),
+        [modeName, level, dayText(g.date)].filter(Boolean).map((x) => [sep, x]))),
     marks ? el('span', {
       class: 'history-grid', 'aria-hidden': 'true', style: { '--cols': marks[0].length }
     }, marks.flat().map((mark) => el('span', { class: `history-sq is-${mark}-bg` }))) : el('span'),

@@ -93,6 +93,8 @@ export function validate() {
     if (!Array.isArray(m.switches) || m.switches.some((k) => !LEVEL_SWITCHES.includes(k))) {
       say(`mode "${m.id}" needs switches: a list of ${LEVEL_SWITCHES.join(', ')}`);
     }
+    if ('meaning' in m && typeof m.meaning !== 'boolean') say(`mode "${m.id}" has meaning: it must be true or false`);
+    (m.noPowers || []).forEach((id) => { if (!POWERS.some((p) => p.id === id)) say(`mode "${m.id}" names an unknown power in noPowers: "${id}"`); });
     if (!Number.isInteger(m.guesses) || m.guesses < 1) say(`mode "${m.id}" has a bad guess count`);
     if (!Number.isInteger(m.palette) || m.palette < 1) say(`mode "${m.id}" needs a palette size`);
     if (m.freeMeaning !== null && !(Number.isInteger(m.freeMeaning) && m.freeMeaning >= 0)) {

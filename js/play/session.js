@@ -25,7 +25,7 @@
  *          power order are unknown
  */
 import * as store from '../store.js';
-import { RULES, LEVEL, DEFAULT_LEVEL, settingsLevel } from '../registry.js';
+import { MODES, RULES, LEVEL, DEFAULT_LEVEL, settingsLevel } from '../registry.js';
 import { daily, practice, recentAnswers, historyKey, localDate } from '../engine/daily.js';
 import { stats } from '../engine/stats.js';
 import { rewardsOf } from '../ledger.js';
@@ -134,7 +134,14 @@ export function openPractice(engine, data, mode, { skip = null } = {}) {
   }
 
   // Skip recent answers and today's daily, so practice never spoils it.
-  const avoid = recentAnswers(save.history, mode, RULES.practice.avoidRecent);
+  // Modes that play one list (Classic and Reverse) skip each other's
+  // recent answers and the one on the go in the other.
+  const siblings = MODES.filter((m) => m.answers === mode.answers);
+  const avoid = siblings.flatMap((m) => recentAnswers(save.history, m, RULES.practice.avoidRecent));
+  siblings.forEach((m) => {
+    const other = m.id !== mode.id && (save.playing[m.id] || {}).practice;
+    if (other && other.start) avoid.push(other.start.answer);
+  });
   if (skip) avoid.push(skip);
   const today = daily(data, mode);
   if (today) avoid.push(today.answer);

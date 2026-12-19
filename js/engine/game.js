@@ -296,9 +296,11 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
     const free = modeOf(state).freeMeaning;
     return levelOf(state).freeMeaning && free !== null && free !== undefined ? free : null;
   };
+  // A mode with meaning: true (Reverse) shows it from the start.
+  const meaningGiven = (state) => !!modeOf(state).meaning;
   const meaningShown = (state) => {
     const free = meaningFreeAt(state);
-    return state.revealed.meaning || (free !== null && state.guesses.length >= free);
+    return state.revealed.meaning || meaningGiven(state) || (free !== null && state.guesses.length >= free);
   };
 
   // Answer parts not yet known green, outside solved slots.
@@ -334,8 +336,12 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
       meaning: meaningShown(state) ? word.meanings : null,
       // The meaning in other interface languages, where the answer has one.
       meaningIn: meaningShown(state) ? word.local : null,
-      meaningFree: meaningShown(state) && !state.revealed.meaning,
+      meaningFree: meaningShown(state) && !state.revealed.meaning && !meaningGiven(state),
       meaningFreeAt: meaningFreeAt(state),
+      // The mode gives the meaning (Reverse): with it, the answer's size.
+      given: meaningGiven(state)
+        ? { kanji: answer.length, parts: answer.reduce((n, slot) => n + slot.parts.length, 0) }
+        : null,
       reading: state.revealed.reading ? word.reading : null,
       parts: state.revealed.parts.map((ref) => ({ ...ref, ...answer[ref.slot].parts[ref.part] })),
       kanji: state.revealed.kanji.map((slot) => ({ slot, kanji: answer[slot].kanji })),
@@ -508,13 +514,15 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
     }
   };
 
-  // Why a power can't be used now, or null. Codes: unknown, over, mode,
-  // when, useless. Whether the player holds one is the caller's check.
+  // Why a power can't be used now, or null. Codes: unknown, over, mode
+  // (the answer is too short), off (the mode doesn't offer it: modes.js
+  // noPowers), when, useless. Whether the player holds one is the caller's check.
   function canUse(state, powerId) {
     const power = POWER[powerId];
     if (!power || !EFFECTS[power.effect]) return 'unknown';
     if (state.status !== 'playing') return 'over';
     if ([...state.answer].length < (power.minLength || 1)) return 'mode';
+    if ((modeOf(state).noPowers || []).includes(powerId)) return 'off';
     const phase = state.guesses.length === 0 ? 'before' : 'during';
     if (!power.when.includes(phase)) return 'when';
     if (!EFFECTS[power.effect].useful(state, power.params || {})) return 'useless';

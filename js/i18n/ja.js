@@ -102,6 +102,7 @@ export default {
 
   game: {
     home: 'トップに戻る',
+    brief: { size: '漢字{kanji}字・パーツ{parts}個' },
     listSep: '、',
     // 意味は辞書の英語なので、英語の区切り
     meaningSep: ', ',
@@ -189,6 +190,7 @@ export default {
         useless: '新しくわかることがありません。',
         over: 'ゲームは終了しました。',
         mode: '{n}字以上の答えだけで使えます。',
+        off: 'このモードにはないヒントです。',
         unknown: 'このモードでは使えません。'
       }
     },
@@ -591,6 +593,7 @@ export default {
 
   mode: {
     main: { name: '漢じる クラシック', short: 'クラシック', desc: 'ことばをパーツから当てよう。チャンスは{rows}回。' },
+    reverse: { name: '漢じる リバース', short: 'リバース', desc: '意味からことばを当てよう。チャンスは{rows}回。' },
     idiom: { name: '漢じる 四字熟語', short: '四字熟語', desc: '四字熟語を、漢字ごとに当てよう。' },
     k1: { name: '漢字一字', short: '漢字一字', desc: '' },
     k2: { name: '二字熟語', short: '二字熟語', desc: '' },

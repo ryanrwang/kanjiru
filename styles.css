@@ -726,6 +726,29 @@ body:not([data-page="play"]) .app-footer { display: none; }
   color: var(--color-text-secondary);
 }
 
+/* ── Game: Reverse's meaning over the board ───────────────────────── */
+
+/* The meaning a mode gives (Reverse, js/play/screen.js renderBrief()),
+   centred over the board, with the answer's size under it. */
+.game-brief {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-md);
+  text-align: center;
+}
+.game-brief-meaning {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-snug);
+  color: var(--color-text-primary);
+}
+.game-brief-size {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
 /* ── Play page: folds (How to play, the install tip) ──────────────── */
 
 /* A <details> card that folds to its title: How to play (open for a new

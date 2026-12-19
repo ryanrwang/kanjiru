@@ -26,6 +26,11 @@
  *                (0 = from the start, null = never), but only at a level
  *                with freeMeaning: true. No level offered now has it, so
  *                only the Meaning hint shows the meaning (levels.js)
+ *   meaning      true: the meaning shows from the start, at any level, with
+ *                the answer's kanji and part counts, above the board (the
+ *                mode's own rule, not the level's: Reverse)
+ *   noPowers     ids of hints this mode doesn't offer (js/config/powers.js):
+ *                they're not in its hints modal and can't be used in it
  *   playable     the game screen can play it. It also needs answers (Keep
  *                words); until both, its card on the play page says Soon
  *   listed       a card in the play page's mode picker, in this order
@@ -38,6 +43,10 @@
 export const MODES = [
   // Kanjiru Classic (the name changed 2026-12-18; the id stays).
   { id: 'main', length: null, answers: 'main', numeral: '漢', guesses: 6, daily: false, points: 1, palette: 40, freeMeaning: 3, playable: true, listed: true, switches: ['hard', 'guided'] },
+  // Kanjiru Reverse (step 10.2): Classic's answers, guessed from their
+  // meaning, shown from the start with the kanji and part counts. Fewer
+  // rows and fewer points, and no Meaning hint, which would show nothing.
+  { id: 'reverse', length: null, answers: 'main', numeral: '逆', guesses: 4, daily: false, points: 0.75, palette: 40, freeMeaning: null, meaning: true, noPowers: ['meaning'], playable: true, listed: true, switches: ['hard', 'guided'] },
   // Kanjiru Idioms (四字熟語): four whole kanji a guess, Hard only, since
   // Guided would show nothing. Step 10.4 builds it and sets its rows and
   // points; until then its card says Soon (its list isn't shipped).

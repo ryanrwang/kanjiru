@@ -115,6 +115,8 @@ export default {
 
   game: {
     home: 'Back to start',
+    // Reverse: under the meaning over the board, the answer's size.
+    brief: { size: '{kanji} kanji · {parts} parts' },
     listSep: ', ',
     meaningSep: ', ',
     layoutSep: ' · ',
@@ -205,6 +207,7 @@ export default {
         useless: 'It wouldn’t show anything new.',
         over: 'The game is over.',
         mode: 'Only for answers of {n} or more kanji.',
+        off: 'This mode doesn’t offer it.',
         unknown: 'Not in this mode.'
       }
     },
@@ -620,6 +623,7 @@ export default {
   // Classic"), and a line on how it plays (2026-12-18, the user's names).
   mode: {
     main: { name: 'Kanjiru Classic', short: 'Classic', desc: 'Guess a word from its parts in {rows} tries.' },
+    reverse: { name: 'Kanjiru Reverse', short: 'Reverse', desc: 'Find the word from its meaning in {rows} tries.' },
     idiom: { name: 'Kanjiru Idioms', short: 'Idioms', desc: 'Guess a four-kanji idiom, kanji by kanji.' },
     k1: { name: 'One kanji', short: 'One kanji', desc: '' },
     k2: { name: 'Two kanji', short: 'Two kanji', desc: '' },
