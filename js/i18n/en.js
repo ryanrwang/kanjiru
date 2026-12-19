@@ -720,15 +720,18 @@ export default {
       title: 'The odds',
       tier: 'Fortune',
       chance: 'Chance',
-      prize: 'Prize'
+      prize: 'Prize',
+      lookIcon: '🎨',
+      hintIcon: '💡',
+      look: { dearest: 'Best new look', any: 'New look' },
+      hint: '1 hint',
+      hints: '{n} hints',
+      pts: '+{n}',
+      noLook: 'Own every look? Then {list}.',
+      noLookEach: '{tier} pays {n} pts',
+      listSep: ' and '
     },
     prize: {
-      dearest: 'the dearest look you don’t own',
-      any: 'a look you don’t own',
-      hints: '{n} hints',
-      hint: '1 hint',
-      and: ' + ',
-      noLook: '{n} pts once you own every look',
       none: 'Nothing'
     },
     won: {
@@ -737,7 +740,8 @@ export default {
       // omikuji's sections: money luck, study, a new look.
       kind: { pts: '金運', hint: '学問', look: '新装' },
       pts: '+{n} pts',
-      count: '×{n}',
+      hint: '+1 hint',
+      hints: '+{n} hints',
       nothing: 'Nothing this time.',
       list: 'You won {prizes}.',
       look: 'New look: {name} ({slot})',

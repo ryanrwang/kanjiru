@@ -83,8 +83,8 @@ export const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(p
 // Scrolls so a block sits in the middle of the room under the sticky
 // header (a block taller than that starts just under it), smoothly when
 // asked and motion allows. Resolves once it's there: the scroll's end, or
-// once the page has stopped scrolling for half a page move (a long glide
-// down the Points page takes seconds).
+// once the page has stopped scrolling for a page move's time (a long glide
+// down the Points page takes seconds, with pauses).
 export function scrollToCentre(block, { smooth = true } = {}) {
   if (!block) return Promise.resolve();
   const head = document.querySelector('.app-header');
@@ -108,7 +108,7 @@ export function scrollToCentre(block, { smooth = true } = {}) {
       window.removeEventListener('scroll', still);
       done();
     };
-    const still = () => { clearTimeout(idle); idle = setTimeout(end, motion('page') / 2); };
+    const still = () => { clearTimeout(idle); idle = setTimeout(end, motion('page')); };
     window.addEventListener('scrollend', end);
     window.addEventListener('scroll', still, { passive: true });
     still();

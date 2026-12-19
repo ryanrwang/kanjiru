@@ -83,15 +83,18 @@ const stickText = (n) => t('omikuji.stick', { n, kanji: kanjiNumber(n) });
 const lookName = (slot, id) => t(`skin.${slot}.${id}`);
 
 // What a tier gives, in words, for the odds table.
-function prizeText(tier) {
+// A tier's prizes as short chips for the odds table: an icon and a word
+// or number each (a look, hints, points), or Nothing. What a look tier
+// pays once every look is owned goes in the note under the table.
+function prizeChips(tier) {
   const prize = tier.prize || {};
-  const parts = [];
-  if (prize.look) parts.push(t(`omikuji.prize.${prize.look}`));
-  if (prize.hints) parts.push(prize.hints > 1 ? t('omikuji.prize.hints', { n: prize.hints }) : t('omikuji.prize.hint'));
-  if (prize.pts) parts.push(pts(prize.pts));
-  if (!parts.length) return t('omikuji.prize.none');
-  const line = parts.join(t('omikuji.prize.and'));
-  return prize.look ? `${line}${sep()}${t('omikuji.prize.noLook', { n: tier.noLook + (prize.pts || 0) })}` : line;
+  const chip = (kind, icon, text) => el('span', { class: `odds-chip is-${kind}` },
+    el('span', { class: 'odds-chip-icon', 'aria-hidden': 'true' }, icon), text);
+  const chips = [];
+  if (prize.look) chips.push(chip('look', t('omikuji.odds.lookIcon'), t(`omikuji.odds.look.${prize.look}`)));
+  if (prize.hints) chips.push(chip('hint', t('omikuji.odds.hintIcon'), t(prize.hints > 1 ? 'omikuji.odds.hints' : 'omikuji.odds.hint', { n: prize.hints })));
+  if (prize.pts) chips.push(chip('pts', coin(), t('omikuji.odds.pts', { n: prize.pts })));
+  return chips.length ? chips : [el('span', { class: 'odds-chip is-none' }, t('omikuji.prize.none'))];
 }
 
 // The odds as a whole percent, or with one decimal under 1%.
@@ -368,8 +371,9 @@ export function openShrine(root, ctx) {
     }
     Object.entries(entry.hints || {}).forEach(([id, n]) => {
       if (!(n > 0) || !POWER[id]) return;
-      cells.push(cell('hint', hintIcon(POWER[id]), t(`power.${id}.name`),
-        n > 1 ? el('span', { class: 'slip-cell-detail' }, t('omikuji.won.count', { n })) : null));
+      // How many, big, like the points' +400; which hint under it.
+      cells.push(cell('hint', hintIcon(POWER[id]), t(n > 1 ? 'omikuji.won.hints' : 'omikuji.won.hint', { n }),
+        el('span', { class: 'slip-cell-detail' }, t(`power.${id}.name`))));
     });
     const got = wonPts(entry);
     if (got > 0) cells.push(cell('pts', coin(), t('omikuji.won.pts', { n: got })));
@@ -378,8 +382,12 @@ export function openShrine(root, ctx) {
 
   // ── The odds and past fortunes ─────────────────────────────────────
 
+  // The odds: each fortune, its prizes as chips, and its chance as a
+  // number with a bar (longest for the likeliest), easy to scan down.
   function odds() {
     const shares = oddsOf(OMIKUJI);
+    const most = Math.max(...shares.map((x) => x.share));
+    const looks = OMIKUJI.tiers.filter((x) => x.prize && x.prize.look);
     return el('section', { class: 'section', 'aria-labelledby': 'odds-title' },
       el('h2', { class: 'section-title', id: 'odds-title' },
         t('omikuji.odds.title'), el('span', { class: 'section-note' }, t('omikuji.guarantee', { tier: tierName(OMIKUJI.guarantee.tier), every: OMIKUJI.guarantee.every }))),
@@ -387,14 +395,20 @@ export function openShrine(root, ctx) {
         el('table', { class: 'odds' },
           el('thead', {}, el('tr', {},
             el('th', { scope: 'col' }, t('omikuji.odds.tier')),
-            el('th', { scope: 'col', class: 'odds-share' }, t('omikuji.odds.chance')),
-            el('th', { scope: 'col' }, t('omikuji.odds.prize')))),
-          el('tbody', {}, OMIKUJI.tiers.map((tier, i) => el('tr', {},
+            el('th', { scope: 'col' }, t('omikuji.odds.prize')),
+            el('th', { scope: 'col', class: 'odds-share' }, t('omikuji.odds.chance')))),
+          el('tbody', {}, OMIKUJI.tiers.map((tier, i) => el('tr', { class: tier.prize && Object.keys(tier.prize).length ? '' : 'is-blank' },
             el('th', { scope: 'row' },
               el('span', { class: 'odds-kanji', lang: 'ja' }, tierName(tier.id)),
               el('span', { class: 'odds-reading' }, tierReading(tier.id))),
-            el('td', { class: 'odds-share' }, percent(shares[i].share)),
-            el('td', { class: 'odds-prize' }, prizeText(tier))))))));
+            el('td', {}, el('span', { class: 'odds-chips' }, prizeChips(tier))),
+            el('td', { class: 'odds-share' },
+              percent(shares[i].share),
+              el('span', { class: 'odds-bar', 'aria-hidden': 'true' },
+                el('span', { style: { width: `${Math.round((shares[i].share / most) * 100)}%` } }))))))),
+        looks.length ? el('p', { class: 'odds-note' }, t('omikuji.odds.noLook', {
+          list: looks.map((x) => t('omikuji.odds.noLookEach', { tier: tierName(x.id), n: x.noLook + ((x.prize || {}).pts || 0) })).join(t('omikuji.odds.listSep'))
+        })) : null));
   }
 
   function recent(save) {

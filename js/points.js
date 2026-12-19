@@ -564,14 +564,26 @@ export function openPoints(root, ctx) {
           const card = find();
           if (!card) return;
           card.classList.add('is-spotlight');
+          // Any touch, click, key or wheel ends it at once, with a quick
+          // fade (.is-leaving; the user asked, 2026-12-18). Not scroll
+          // itself: the glide that brought the card here may still send
+          // some, and a player's own scroll starts with one of these.
+          const NUDGES = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+          const leave = () => {
+            NUDGES.forEach((n) => window.removeEventListener(n, leave, true));
+            if (card.classList.contains('is-spotlight')) card.classList.add('is-leaving');
+            if (!motion('look')) done();
+          };
           // Its own fade's end only: a tile reveal or effect example in the
           // card ends its animations sooner, and their ends bubble up here.
           const done = (event) => {
-            if (event && event.animationName !== 'swatch-dim-out') return;
-            card.classList.remove('is-spotlight');
+            if (event && !['swatch-dim-out', 'swatch-dim-quick'].includes(event.animationName)) return;
+            card.classList.remove('is-spotlight', 'is-leaving');
             card.removeEventListener('animationend', done);
+            NUDGES.forEach((n) => window.removeEventListener(n, leave, true));
           };
           card.addEventListener('animationend', done);
+          NUDGES.forEach((n) => window.addEventListener(n, leave, { capture: true, passive: true }));
           // Under reduced motion nothing plays, so the ring goes after the
           // same time.
           if (!motion('spotlight')) {

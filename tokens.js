@@ -474,7 +474,8 @@
       omikujiH:  s[128],
       stickW:    s[16],
       stickRise: s[48],
-      slipCell:  s[96]
+      slipCell:  s[96],
+      oddsBar:   s[48]     // the odds table's chance bar, at its longest
     },
 
     // Board paper (styles.css "Board paper"): Genkō's squares and the gap

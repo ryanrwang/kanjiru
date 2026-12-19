@@ -4294,6 +4294,13 @@ button.clue-chip {
     swatch-dim-out var(--transition-spotlight) var(--transition-linear)
       calc(var(--transition-spotlightIn) + var(--transition-spotlight)) both;
 }
+.swatch.is-spotlight.is-leaving {
+  animation: swatch-dim-quick var(--transition-look) var(--transition-ease) both;
+}
+@keyframes swatch-dim-quick {
+  from { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
+  to   { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
+}
 @keyframes swatch-dim-in {
   from { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
   to   { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
@@ -5459,6 +5466,55 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 .odds tbody tr:last-child > * { border-bottom: 0; }
 .odds thead th { color: var(--color-text-secondary); font-weight: var(--font-weight-bold); }
 .odds tbody th { font-weight: var(--font-weight-regular); white-space: nowrap; }
+.odds tbody td,
+.odds tbody th { vertical-align: middle; }
+.odds tr.is-blank .odds-kanji,
+.odds tr.is-blank .odds-chip { color: var(--color-text-secondary); }
+
+/* A tier's prizes as chips: an icon and a word or number each. */
+.odds-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+.odds-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 0 var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-sunken);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--layout-headIcon);
+  white-space: nowrap;
+}
+.odds-chip.is-none { background: transparent; padding: 0; font-weight: var(--font-weight-regular); }
+.odds-chip-icon { display: inline-flex; font-size: var(--font-size-xs); }
+.odds-chip-icon svg { width: var(--font-size-md); height: var(--font-size-md); }
+
+/* The chance: the number, and under it a bar as long as its share of the
+   likeliest fortune's. */
+.odds-bar {
+  display: block;
+  width: var(--layout-oddsBar);
+  height: var(--spacing-xs);
+  margin: var(--spacing-xs) 0 0 auto;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-sunken);
+  overflow: hidden;
+}
+.odds-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-shrine-label);
+}
+.odds-note {
+  padding: var(--spacing-sm) 0;
+  border-top: var(--stroke-thin) solid var(--color-border-subtle);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
 .odds-kanji {
   display: block;
   font-size: var(--font-size-lg);
