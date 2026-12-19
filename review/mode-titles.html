@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mode titles · Kanjiru</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<script src="../tokens.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Noto+Serif+JP:wght@700..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* Dev-only playground (step 10.2): mix fonts, weights and styles for the
+     mode cards' titles. Nothing here ships; the pick goes into
+     js/config/modes.js and styles.css. */
+  body { padding: var(--spacing-lg); background: var(--color-bg-page); color: var(--color-text-primary); }
+  h1 { font-size: var(--font-size-xl); margin: 0 0 var(--spacing-xs); }
+  .lead { color: var(--color-text-secondary); margin: 0 0 var(--spacing-lg); max-width: 60em; }
+  .layout { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: var(--spacing-lg); align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  /* Controls */
+  .panel { background: var(--color-bg-surface); border: var(--stroke-thin) solid var(--color-border-subtle); border-radius: var(--radius-lg); padding: var(--spacing-md); position: sticky; top: var(--spacing-md); max-height: calc(100vh - 2 * var(--spacing-md)); overflow: auto; }
+  .group { border-top: var(--stroke-thin) solid var(--color-border-subtle); padding: var(--spacing-md) 0; }
+  .group:first-child { border-top: none; padding-top: 0; }
+  .group h2 { font-size: var(--font-size-md); margin: 0 0 var(--spacing-sm); display: flex; align-items: center; gap: var(--spacing-sm); }
+  .group h2 .dot { width: var(--spacing-md); height: var(--spacing-md); border-radius: var(--radius-sm); }
+  .field { display: grid; grid-template-columns: 88px 1fr; align-items: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-xs); font-size: var(--font-size-xs); }
+  .field label { color: var(--color-text-secondary); }
+  .field select { width: 100%; min-width: 0; }
+  select, .panel button, .bar button { font: inherit; font-size: var(--font-size-xs); padding: var(--spacing-xs) var(--spacing-sm); border-radius: var(--radius-sm); border: var(--stroke-thin) solid var(--color-border-default); background: var(--color-bg-page); color: var(--color-text-primary); }
+  .bar { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); align-items: center; margin-bottom: var(--spacing-md); font-size: var(--font-size-xs); }
+  .bar .on { background: var(--color-interactive-selected); border-color: var(--color-text-accent); }
+  .check { display: flex; align-items: center; gap: var(--spacing-xs); font-size: var(--font-size-xs); }
+  textarea { width: 100%; min-height: 120px; font: var(--font-size-xs)/1.4 ui-monospace, monospace; border-radius: var(--radius-sm); border: var(--stroke-thin) solid var(--color-border-default); background: var(--color-bg-page); color: var(--color-text-primary); padding: var(--spacing-sm); }
+
+  /* Previews: a light and a dark column, each its own scheme. */
+  .previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--spacing-md); }
+  .scheme { background: var(--color-bg-page); color: var(--color-text-primary); padding: var(--spacing-md); border-radius: var(--radius-lg); border: var(--stroke-thin) solid var(--color-border-subtle); }
+  .scheme > p { margin: 0 0 var(--spacing-sm); font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  .scheme .play-cards { max-width: 420px; }
+  .play-head { cursor: default; }
+
+  /* Presets: one row of three titles each, a click loads it. */
+  .presets { margin-top: var(--spacing-lg); }
+  .presets h2 { font-size: var(--font-size-md); margin: 0 0 var(--spacing-sm); }
+  .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--spacing-sm); }
+  .preset { text-align: start; display: flex; flex-direction: column; gap: var(--spacing-xs); padding: var(--spacing-md); border-radius: var(--radius-lg); border: var(--stroke-thin) solid var(--color-border-subtle); background: var(--color-bg-surface); color: var(--color-text-primary); cursor: pointer; font: inherit; }
+  .preset:hover { border-color: var(--color-text-accent); }
+  .preset .name { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  .preset .t { font-size: var(--font-size-lg); line-height: 1.3; }
+</style>
+</head>
+<body>
+<h1>Mode titles</h1>
+<p class="lead">Mix fonts, weights and styles for each mode's word. Start from a preset at the bottom, then change anything. Tick "Same style for every mode" to style all three at once (each keeps its own colour if Colour is "Mode colour"). Your picks are saved in this browser; copy the box at the end of the controls and paste it to Claude.</p>
+
+<div class="bar" id="bar"></div>
+
+<div class="layout">
+  <aside class="panel" id="panel"></aside>
+  <main>
+    <div class="previews" id="previews"></div>
+    <section class="presets"><h2>Presets</h2><div class="preset-grid" id="presets"></div></section>
+  </main>
+</div>
+
+<script>
+(function () {
+  // The page is light; each preview column sets its own scheme and skin.
+  TOKENS.applyLook('default', 'light');
+
+  // Fonts that cover Japanese (so 漢じる クラシック works too), then a few
+  // Latin-only ones (Japanese falls back to Noto Sans JP).
+  var FONTS = [
+    ['Noto Sans JP', [100, 200, 300, 400, 500, 600, 700, 800, 900], 'Sans (the app’s)'],
+    ['Noto Serif JP', [200, 300, 400, 500, 600, 700, 800, 900], 'Serif (the app’s kanji)'],
+    ['Zen Kaku Gothic New', [300, 400, 500, 700, 900], 'Clean gothic'],
+    ['M PLUS 1p', [100, 300, 400, 500, 700, 800, 900], 'Modern gothic'],
+    ['M PLUS Rounded 1c', [100, 300, 400, 500, 700, 800, 900], 'Rounded'],
+    ['Zen Maru Gothic', [300, 400, 500, 700, 900], 'Soft rounded'],
+    ['Kiwi Maru', [300, 400, 500], 'Friendly rounded'],
+    ['Shippori Mincho', [400, 500, 600, 700, 800], 'Elegant mincho'],
+    ['Zen Old Mincho', [400, 500, 600, 700, 900], 'Old-style mincho'],
+    ['Kaisei Decol', [400, 500, 700], 'Decorative mincho'],
+    ['Klee One', [400, 600], 'Handwritten pencil'],
+    ['Zen Kurenaido', [400], 'Brush pen'],
+    ['Yuji Syuku', [400], 'Calligraphy brush'],
+    ['Yuji Boku', [400], 'Bold brush'],
+    ['Yusei Magic', [400], 'Marker'],
+    ['Dela Gothic One', [400], 'Heavy display'],
+    ['RocknRoll One', [400], 'Chunky display'],
+    ['Reggae One', [400], 'Stencil display'],
+    ['Mochiy Pop One', [400], 'Pop'],
+    ['Potta One', [400], 'Brush pop'],
+    ['Hachi Maru Pop', [400], 'Cute handwriting'],
+    ['Train One', [400], 'Inline display'],
+    ['Rampart One', [400], '3D outline'],
+    ['Stick', [400], 'Stick lines'],
+    ['DotGothic16', [400], 'Pixel'],
+    ['Playfair Display', [400, 500, 600, 700, 800, 900], 'Latin only: high-contrast serif'],
+    ['Fraunces', [300, 400, 500, 600, 700, 800, 900], 'Latin only: soft serif'],
+    ['Cinzel', [400, 500, 600, 700, 800, 900], 'Latin only: Roman capitals'],
+    ['Space Grotesk', [300, 400, 500, 600, 700], 'Latin only: geometric'],
+    ['Oswald', [200, 300, 400, 500, 600, 700], 'Latin only: condensed'],
+    ['Bebas Neue', [400], 'Latin only: tall capitals'],
+    ['Righteous', [400], 'Latin only: retro'],
+    ['Bungee', [400], 'Latin only: signage']
+  ];
+  var FONT = {};
+  FONTS.forEach(function (f) { FONT[f[0]] = f; });
+  // Only the letters these titles use, so each font is a tiny download.
+  var TEXT = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz漢じるクラシックリバース四字熟語 ';
+  var loaded = {};
+  function load(name) {
+    if (loaded[name] || !FONT[name]) return;
+    loaded[name] = true;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') +
+      ':wght@' + FONT[name][1].join(';') + '&text=' + encodeURIComponent(TEXT) + '&display=swap';
+    document.head.appendChild(link);
+  }
+
+  var MODES = [
+    { id: 'main', seal: 'shu', numeral: '漢', en: 'Classic', ja: 'クラシック', desc: { en: 'Guess a word from its parts in 6 tries.', ja: 'ことばをパーツから当てよう。チャンスは6回。' } },
+    { id: 'reverse', seal: 'ai', numeral: '逆', en: 'Reverse', ja: 'リバース', desc: { en: 'Find the word from its meaning in 4 tries.', ja: '意味からことばを当てよう。チャンスは4回。' } },
+    { id: 'idiom', seal: 'matcha', numeral: '四', en: 'Idioms', ja: '四字熟語', desc: { en: 'Guess a four-kanji idiom, kanji by kanji.', ja: '四字熟語を、漢字ごとに当てよう。' } }
+  ];
+
+  // Every control: its options as [value, label].
+  var WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900].map(function (w) { return [String(w), String(w)]; });
+  var CONTROLS = {
+    font: FONTS.map(function (f) { return [f[0], f[0] + ' · ' + f[2]]; }),
+    weight: WEIGHTS,
+    size: [['lg', 'Smaller (20)'], ['xl', 'Same (24)'], ['2xl', 'Bigger (32)']],
+    case: [['none', 'As written'], ['upper', 'UPPERCASE'], ['small', 'Small caps'], ['lower', 'lowercase']],
+    tracking: [['0', 'None'], ['0.02em', 'Wide'], ['0.08em', 'Caps'], ['0.16em', 'Extra'], ['-0.02em', 'Tight']],
+    slant: [['normal', 'Upright'], ['italic', 'Italic / slanted']],
+    colour: [['mode', 'Mode colour'], ['text', 'Text colour'], ['secondary', 'Secondary'], ['accent', 'Skin accent']],
+    effect: [['none', 'None'], ['underline', 'Underline'], ['marker', 'Marker band'], ['stamp', 'Stamp box'], ['pill', 'Filled pill'], ['outline', 'Outline'], ['shadow', 'Soft shadow'], ['gradient', 'Gradient']]
+  };
+  var KANJIRU_CONTROLS = ['font', 'weight', 'size', 'case', 'tracking', 'colour'];
+  var WORD_CONTROLS = ['font', 'weight', 'size', 'case', 'tracking', 'slant', 'colour', 'effect'];
+  var LABELS = { font: 'Font', weight: 'Weight', size: 'Size', case: 'Case', tracking: 'Spacing', slant: 'Slant', colour: 'Colour', effect: 'Effect' };
+
+  var BASE_KANJIRU = { font: 'Noto Sans JP', weight: '700', size: 'xl', case: 'none', tracking: '0', colour: 'text' };
+  var BASE_WORD = { font: 'Noto Sans JP', weight: '700', size: 'xl', case: 'none', tracking: '0', slant: 'normal', colour: 'mode', effect: 'none' };
+  var w = function (o) { return Object.assign({}, BASE_WORD, o); };
+  var k = function (o) { return Object.assign({}, BASE_KANJIRU, o); };
+  var all = function (o) { return { main: w(o), reverse: w(o), idiom: w(o) }; };
+
+  var PRESETS = [
+    ['Now in the app', k({}), { main: w({ font: 'Noto Serif JP', weight: '900' }), reverse: w({ case: 'upper', tracking: '0.08em' }), idiom: w({ weight: '400', tracking: '0.08em' }) }],
+    ['Plain: colour only', k({}), all({})],
+    ['Serif words', k({}), all({ font: 'Noto Serif JP', weight: '900' })],
+    ['Elegant mincho', k({ weight: '500' }), all({ font: 'Shippori Mincho', weight: '800' })],
+    ['Soft rounded', k({ font: 'Zen Maru Gothic', weight: '500' }), all({ font: 'Zen Maru Gothic', weight: '900' })],
+    ['Heavy display', k({ weight: '500', colour: 'secondary' }), all({ font: 'Dela Gothic One', weight: '400' })],
+    ['Brush', k({}), all({ font: 'Yuji Syuku', weight: '400', size: '2xl' })],
+    ['Pop', k({ font: 'M PLUS Rounded 1c', weight: '800' }), all({ font: 'Mochiy Pop One', weight: '400' })],
+    ['Stamp boxes', k({}), all({ weight: '700', case: 'upper', tracking: '0.08em', size: 'lg', effect: 'stamp' })],
+    ['Filled pills', k({}), all({ weight: '700', size: 'lg', effect: 'pill' })],
+    ['Marker band', k({}), all({ font: 'Zen Kaku Gothic New', weight: '900', colour: 'text', effect: 'marker' })],
+    ['Underlined', k({}), all({ weight: '700', effect: 'underline' })],
+    ['Quiet Kanjiru, loud word', k({ weight: '400', colour: 'secondary' }), all({ font: 'Noto Serif JP', weight: '900', size: '2xl' })],
+    ['Small-caps Kanjiru', k({ size: 'lg', case: 'upper', tracking: '0.08em', colour: 'secondary' }), all({ font: 'Noto Sans JP', weight: '900' })],
+    ['Each its own: classic, modern, brush', k({}), { main: w({ font: 'Shippori Mincho', weight: '800' }), reverse: w({ font: 'Zen Kaku Gothic New', weight: '900', case: 'upper', tracking: '0.08em' }), idiom: w({ font: 'Yuji Syuku', weight: '400' }) }],
+    ['Each its own: serif, slanted, rounded', k({}), { main: w({ font: 'Noto Serif JP', weight: '900' }), reverse: w({ weight: '800', slant: 'italic' }), idiom: w({ font: 'Zen Maru Gothic', weight: '700' }) }],
+    ['Each its own: display trio', k({ weight: '500' }), { main: w({ font: 'Dela Gothic One', weight: '400' }), reverse: w({ font: 'RocknRoll One', weight: '400' }), idiom: w({ font: 'Potta One', weight: '400' }) }],
+    ['Outline', k({}), all({ font: 'Noto Sans JP', weight: '900', effect: 'outline' })],
+    ['Gradient', k({}), all({ font: 'Noto Sans JP', weight: '900', effect: 'gradient' })],
+    ['Latin: Roman capitals', k({}), all({ font: 'Cinzel', weight: '700' })],
+    ['Latin: tall capitals', k({ weight: '500' }), all({ font: 'Bebas Neue', weight: '400', size: '2xl', tracking: '0.02em' })]
+  ];
+
+  var STORE = 'kanjiru-mode-titles';
+  var state;
+  try { state = JSON.parse(localStorage.getItem(STORE)); } catch (e) { state = null; }
+  if (!state || !state.word) state = { lang: 'en', theme: 'default', same: false, kanjiru: k({}), word: PRESETS[0][2] };
+  function save() { localStorage.setItem(STORE, JSON.stringify(state)); }
+
+  // ── Styling one title ────────────────────────────────────────────
+  var CASES = { none: ['none', 'normal'], upper: ['uppercase', 'normal'], small: ['none', 'small-caps'], lower: ['lowercase', 'normal'] };
+  function colourOf(name, seal) {
+    return { mode: 'var(--color-seal-' + seal + '-ink)', text: 'var(--color-text-primary)', secondary: 'var(--color-text-secondary)', accent: 'var(--color-text-accent)' }[name];
+  }
+  function styleText(node, o, seal) {
+    load(o.font);
+    var s = node.style;
+    s.fontFamily = '"' + o.font + '", "Noto Sans JP", sans-serif';
+    s.fontWeight = o.weight;
+    s.fontSize = 'var(--font-size-' + o.size + ')';
+    s.textTransform = CASES[o.case][0];
+    s.fontVariant = CASES[o.case][1];
+    s.letterSpacing = o.tracking;
+    s.fontStyle = o.slant || 'normal';
+    s.color = colourOf(o.colour, seal);
+    s.lineHeight = '1.25';
+    if (!o.effect) return;
+    var ink = 'var(--color-seal-' + seal + '-ink)';
+    var bg = 'var(--color-seal-' + seal + '-bg)';
+    ({
+      none: function () {},
+      underline: function () { s.textDecoration = 'underline'; s.textDecorationColor = ink; s.textDecorationThickness = '3px'; s.textUnderlineOffset = '4px'; },
+      marker: function () { s.background = 'linear-gradient(transparent 58%, color-mix(in srgb, ' + bg + ' 30%, transparent) 58%)'; s.padding = '0 2px'; },
+      stamp: function () { s.border = '2px solid ' + ink; s.borderRadius = 'var(--radius-sm)'; s.padding = '0 6px'; s.color = ink; },
+      pill: function () { s.background = bg; s.color = 'var(--color-seal-' + seal + '-text)'; s.borderRadius = 'var(--radius-full)'; s.padding = '2px 12px'; },
+      outline: function () { s.color = 'transparent'; s.webkitTextStroke = '1.5px ' + colourOf(o.colour, seal); },
+      shadow: function () { s.textShadow = '0 2px 6px color-mix(in srgb, ' + ink + ' 45%, transparent)'; },
+      gradient: function () { s.background = 'linear-gradient(90deg, ' + ink + ', var(--color-text-primary))'; s.webkitBackgroundClip = 'text'; s.backgroundClip = 'text'; s.color = 'transparent'; }
+    })[o.effect]();
+  }
+
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (a) {
+      if (a === 'on') Object.keys(attrs.on).forEach(function (ev) { n.addEventListener(ev, attrs.on[ev]); });
+      else if (a === 'text') n.textContent = attrs.text;
+      else n.setAttribute(a, attrs[a]);
+    });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return n;
+  }
+
+  function title(mode, kanjiru, word) {
+    var a = el('span', { text: state.lang === 'ja' ? '漢じる' : 'Kanjiru' });
+    var b = el('span', { text: mode[state.lang] });
+    b.style.display = 'inline-block';
+    styleText(a, kanjiru, mode.seal);
+    styleText(b, word, mode.seal);
+    return el('span', { class: 'play-title', style: 'display:flex;flex-wrap:wrap;align-items:baseline;column-gap:0.3em' }, [a, b]);
+  }
+
+  // ── Previews ─────────────────────────────────────────────────────
+  function card(mode, open) {
+    var seal = el('span', { class: 'play-seal kanji', lang: 'ja', 'aria-hidden': 'true', text: mode.numeral });
+    seal.style.setProperty('--seal-bg', 'var(--color-seal-' + mode.seal + '-bg)');
+    seal.style.setProperty('--seal-text', 'var(--color-seal-' + mode.seal + '-text)');
+    var head = el('span', { class: 'play-head' }, [seal,
+      el('span', { class: 'play-heading' }, [title(mode, state.kanjiru, state.word[mode.id]), el('span', { class: 'play-line', text: mode.desc[state.lang] })])]);
+    return el('section', { class: 'card play-card' + (open ? ' is-open' : '') }, [el('h2', { class: 'play-head-wrap' }, [head])]);
+  }
+  function previews() {
+    var box = document.getElementById('previews');
+    box.replaceChildren();
+    ['light', 'dark'].forEach(function (sch) {
+      var attrs = { class: 'scheme', 'data-scheme': sch };
+      if (state.theme !== 'default' || sch === 'dark') attrs['data-theme'] = state.theme;
+      var col = el('div', attrs, [el('p', { text: sch === 'light' ? 'Light' : 'Dark' }),
+        el('div', { class: 'play-cards' }, MODES.map(function (m, i) { return card(m, i === 0); }))]);
+      box.appendChild(col);
+    });
+  }
+
+  // ── Controls ─────────────────────────────────────────────────────
+  function select(key, value, onChange, fontName) {
+    var s = el('select', { on: { change: function () { onChange(s.value); } } });
+    CONTROLS[key].forEach(function (o) {
+      var opt = el('option', { value: o[0], text: o[1] });
+      // A weight the font doesn't have still works (the browser uses the
+      // nearest); mark the real ones.
+      if (key === 'weight' && fontName && FONT[fontName] && FONT[fontName][1].indexOf(+o[0]) < 0) opt.textContent += ' (nearest)';
+      if (o[0] === value) opt.selected = true;
+      s.appendChild(opt);
+    });
+    return s;
+  }
+  function group(name, dotColour, obj, keys, onChange) {
+    var g = el('div', { class: 'group' }, [el('h2', {}, [dotColour ? el('span', { class: 'dot', style: 'background:' + dotColour }) : null, name])]);
+    keys.forEach(function (key) {
+      g.appendChild(el('div', { class: 'field' }, [el('label', { text: LABELS[key] }),
+        select(key, obj[key], function (v) { onChange(key, v); }, obj.font)]));
+    });
+    return g;
+  }
+  function panel() {
+    var p = document.getElementById('panel');
+    p.replaceChildren();
+    var same = el('input', { type: 'checkbox', id: 'same' });
+    same.checked = state.same;
+    same.addEventListener('change', function () {
+      state.same = same.checked;
+      if (state.same) MODES.forEach(function (m) { state.word[m.id] = Object.assign({}, state.word.main); });
+      redraw();
+    });
+    p.appendChild(el('div', { class: 'group' }, [el('label', { class: 'check', for: 'same' }, [same, 'Same style for every mode'])]));
+    p.appendChild(group('Kanjiru / 漢じる', null, state.kanjiru, KANJIRU_CONTROLS, function (key, v) { state.kanjiru[key] = v; redraw(); }));
+    var modes = state.same ? [MODES[0]] : MODES;
+    modes.forEach(function (m) {
+      var name = state.same ? 'Every mode’s word' : m.en + ' / ' + m.ja;
+      p.appendChild(group(name, state.same ? null : 'var(--color-seal-' + m.seal + '-bg)', state.word[m.id], WORD_CONTROLS, function (key, v) {
+        (state.same ? MODES : [m]).forEach(function (x) { state.word[x.id][key] = v; });
+        redraw();
+      }));
+    });
+    var out = el('textarea', { readonly: '' });
+    out.value = JSON.stringify({ kanjiru: state.kanjiru, words: state.word, same: state.same }, null, 1);
+    var copy = el('button', { type: 'button', text: 'Copy picks', on: { click: function () { out.select(); navigator.clipboard && navigator.clipboard.writeText(out.value); copy.textContent = 'Copied'; } } });
+    p.appendChild(el('div', { class: 'group' }, [el('h2', { text: 'Your picks' }), out, copy]));
+  }
+
+  function bar() {
+    var b = document.getElementById('bar');
+    b.replaceChildren();
+    [['en', 'English'], ['ja', '日本語']].forEach(function (l) {
+      b.appendChild(el('button', { type: 'button', class: state.lang === l[0] ? 'on' : '', text: l[1], on: { click: function () { state.lang = l[0]; redraw(); } } }));
+    });
+    var skin = el('select', { on: { change: function () { state.theme = skin.value; redraw(); } } });
+    Object.keys(TOKENS.themes).forEach(function (id) {
+      var o = el('option', { value: id, text: 'Skin: ' + id });
+      if (id === state.theme) o.selected = true;
+      skin.appendChild(o);
+    });
+    b.appendChild(skin);
+  }
+
+  function presets() {
+    var box = document.getElementById('presets');
+    box.replaceChildren();
+    PRESETS.forEach(function (pr) {
+      var titles = MODES.map(function (m) {
+        var t = title(m, pr[1], pr[2][m.id]);
+        t.classList.add('t');
+        return t;
+      });
+      box.appendChild(el('button', { class: 'preset', type: 'button', on: { click: function () {
+        state.kanjiru = JSON.parse(JSON.stringify(pr[1]));
+        state.word = JSON.parse(JSON.stringify(pr[2]));
+        state.same = false;
+        redraw();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } } }, [el('span', { class: 'name', text: pr[0] })].concat(titles)));
+    });
+  }
+
+  function redraw() { save(); bar(); panel(); previews(); presets(); }
+  redraw();
+})();
+</script>
+</body>
+</html>
