@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mascot art · Kanjiru</title>
+  <!-- Dev-only (step 10.3a): pick the style of the kanji mascot, a kanji come
+       to life. Each mascot is drawn in layers (back, legs, body, outfit, face,
+       arms, held item, hat), so the style picked here becomes a catalogue of
+       parts in step 10.3. Uses the game's own tokens and styles. -->
+  <script src="../tokens.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Noto+Serif+JP:wght@700..900&display=swap" rel="stylesheet" crossorigin>
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    /* ── The mascot ─────────────────────────────────────────────────
+       One drawing on a 120 grid; the kanji's em box is 72 wide at (24, 22).
+       A style sets the roles below; the parts only name roles.
+         --m-body   the kanji's colour       --m-line, --m-lw  item outlines
+         --m-limb   arms and legs            --m-wash          item fill opacity
+         --fe-ink, --fe-white, --fe-halo     the face                       */
+    .m { display: block; overflow: visible; flex: none; }
+    .m .kan { font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); }
+    .m * { fill: none; }
+    .m .ln { stroke: var(--m-line); stroke-width: var(--m-lw); stroke-linecap: round; stroke-linejoin: round; }
+    .m .ln.thin { stroke-width: calc(var(--m-lw) * 0.6); }
+    .m .f-straw  { fill: var(--m-straw); }
+    .m .f-straw2 { fill: var(--m-straw-d); }
+    .m .f-paper  { fill: var(--m-paper); }
+    .m .f-paper2 { fill: var(--m-paper-d); }
+    .m .f-red    { fill: var(--m-red); }
+    .m .f-indigo { fill: var(--m-indigo); }
+    .m .f-indigo2{ fill: var(--m-indigo-d); }
+    .m .f-green  { fill: var(--m-green); }
+    .m .f-green2 { fill: var(--m-green-l); }
+    .m .f-pink   { fill: var(--m-pink); }
+    .m .f-gold   { fill: var(--m-gold); }
+    .m .f-wist   { fill: var(--m-wist); }
+    .m .f-wist2  { fill: var(--m-wist-d); }
+    .m .f-wood   { fill: var(--m-wood); }
+    .m .f-nori   { fill: var(--m-nori); }
+    .m .f-ink    { fill: var(--m-line); }
+    .m [class*="f-"] { fill-opacity: var(--m-wash, 1); }
+    .m .s-wood   { stroke: var(--m-wood); }
+    .m .s-red    { stroke: var(--m-red); }
+    .m .s-paper  { stroke: var(--m-paper); }
+    .m .s-indigo { stroke: var(--m-indigo); }
+    .m .s-gold   { stroke: var(--m-gold); }
+    .m .s-green  { stroke: var(--m-green-d); }
+
+    .m .limb { stroke: var(--m-limb); stroke-width: var(--m-limb-w); stroke-linecap: round; stroke-linejoin: round; }
+    .m .limb-fill { fill: var(--m-limb); }
+    .m .shadow { fill: var(--color-text-primary); opacity: var(--opacity-tint); }
+
+    .m .fe-white { fill: var(--fe-white); stroke: var(--fe-ink); stroke-width: 1.3; }
+    .m .fe-ink   { fill: var(--fe-ink); paint-order: stroke; stroke: var(--fe-halo); stroke-width: var(--fe-hw); stroke-linejoin: round; }
+    .m .fe-pupil { fill: var(--fe-ink); }
+    .m .fe-glint { fill: var(--fe-white); }
+    .m .fe-line  { stroke: var(--fe-ink); stroke-width: var(--fe-lw); stroke-linecap: round; stroke-linejoin: round; }
+    .m .fe-halo  { stroke: var(--fe-halo); stroke-width: calc(var(--fe-lw) + var(--fe-hw)); stroke-linecap: round; stroke-linejoin: round; }
+    .m .fe-cheek { fill: var(--fe-cheek); opacity: var(--opacity-soft); }
+    .m .fe-tongue { fill: var(--m-pink); }
+    .m .fe-tear  { fill: var(--m-tear); stroke: var(--fe-halo); stroke-width: 0.8; }
+
+    /* Sticker: the kanji in the skin's accent, die-cut with a white border. */
+    .ms-sticker {
+      --m-body: var(--color-action-primary-bg);
+      --m-limb: var(--m-body);
+      --m-limb-w: 4.6;
+      --m-line: var(--m-ink);
+      --m-lw: 1.7;
+      --fe-ink: var(--m-ink);
+      --fe-white: var(--m-paper);
+      --fe-halo: var(--m-paper);
+      --fe-hw: 2;
+      --fe-lw: 2;
+      --fe-cheek: var(--m-pink);
+    }
+    .m g.cut * { fill: var(--m-paper); stroke: var(--m-paper); stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; fill-opacity: 1; paint-order: normal; }
+    .m g.rim * { fill: var(--m-rim); stroke: var(--m-rim); stroke-width: 11; stroke-linejoin: round; stroke-linecap: round; fill-opacity: 1; paint-order: normal; }
+    /* The serif's hairlines are thickened a little, so the die-cut keeps the kanji's shape. */
+    .ms-sticker .body { fill: var(--m-body); stroke: var(--m-body); stroke-width: 2.6; stroke-linejoin: round; }
+
+    /* Tile pal: a solved tile, green with its kanji in white, face on top. */
+    .ms-tile {
+      --m-limb: var(--color-text-primary);
+      --m-limb-w: 2.4;
+      --m-line: var(--color-text-primary);
+      --m-lw: 1.4;
+      --fe-ink: var(--color-feedback-text);
+      --fe-white: var(--color-feedback-hit);
+      --fe-halo: transparent;
+      --fe-hw: 0;
+      --fe-lw: 1.8;
+      --fe-cheek: var(--m-pink-l);
+    }
+    .ms-tile .mt-face { fill: var(--color-feedback-hit); }
+    .ms-tile .mt-edge { fill: var(--m-hit-d); }
+    .ms-tile .mt-kan { fill: var(--color-feedback-text); }
+
+    /* Brush: written in sumi with a hand-drawn edge, items in washes. */
+    .ms-brush {
+      --m-body: var(--color-text-primary);
+      --m-limb: var(--m-body);
+      --m-limb-w: 2.8;
+      --m-line: var(--color-text-primary);
+      --m-lw: 1.6;
+      --m-wash: 0.62;
+      --fe-ink: var(--color-text-primary);
+      --fe-white: var(--color-bg-surface);
+      --fe-halo: var(--color-bg-surface);
+      --fe-hw: 1.6;
+      --fe-lw: 1.7;
+      --fe-cheek: var(--m-red);
+    }
+    .ms-brush .body { fill: var(--m-body); stroke: var(--m-body); stroke-width: 1; }
+
+    /* Puni: the kanji's own strokes (KanjiVG), fat and glossy like a gummy. */
+    .ms-puni {
+      --m-limb: var(--m-p300);
+      --m-limb-w: 6.4;
+      --m-line: var(--m-ink);
+      --m-lw: 2.2;
+      --fe-ink: var(--m-ink);
+      --fe-white: var(--m-paper);
+      --fe-halo: var(--m-paper);
+      --fe-hw: 1.6;
+      --fe-lw: 2.1;
+      --fe-cheek: var(--m-pink);
+    }
+    .ms-puni .pu-o { stroke: var(--m-p700); }
+    .ms-puni .pu-f { stroke: var(--m-p300); }
+    .ms-puni .pu-h { stroke: var(--m-paper); opacity: var(--opacity-strong); }
+    .ms-puni .pu-o, .ms-puni .pu-f, .ms-puni .pu-h { stroke-linecap: round; stroke-linejoin: round; }
+    .ms-puni .pu-of { fill: var(--m-p700); }
+    .ms-puni .pu-ff { fill: var(--m-p300); }
+
+    /* Hanko and friends: a thing with a face, its kanji the part that swaps.
+       Each body has the same slots (kanji, face, arms, legs, hat), so every
+       kanji and every part fits every body. */
+    .ms-obj {
+      --m-limb: var(--color-text-primary);
+      --m-limb-w: 2.6;
+      --m-line: var(--m-ink);
+      --m-lw: 1.6;
+      --fe-ink: var(--m-ink);
+      --fe-white: var(--m-paper);
+      --fe-halo: var(--m-paper);
+      --fe-hw: 1.8;
+      --fe-lw: 2.1;
+      --fe-cheek: var(--m-pink);
+    }
+    .m .ob-out { stroke: var(--m-ink); stroke-width: 1.6; stroke-linejoin: round; }
+    .m .f-seal { fill: var(--color-action-primary-bg); }
+    .m .f-head { fill: var(--m-head); }
+    .m .ob-ring { stroke: var(--m-paper); stroke-width: 1.6; }
+    .m .ob-frame { stroke: var(--color-action-primary-bg); stroke-width: 3.2; stroke-linejoin: round; }
+    .m .ob-frame2 { stroke: var(--color-action-primary-bg); stroke-width: 1.1; }
+    .m .ob-carved { fill: var(--m-paper); }
+    .m .ob-print { fill: var(--color-action-primary-bg); }
+    .m .ob-inked { fill: var(--m-nori); }
+    .m .ob-gilt { fill: var(--m-gilt); }
+    .m .ob-rib { stroke: var(--m-red-d); stroke-width: 0.9; }
+    .m .ob-gold-line { stroke: var(--m-gold-l); stroke-width: 1.4; }
+    .m .ob-tack { fill: var(--m-ink); }
+    .ms-maru .fe-cheek, .ms-chochin .fe-cheek { fill: var(--m-pink-l); }
+
+    /* The shortlist's polish: stubby limbs in the body's colour, glossy
+       eyes, a blush with hatching, a shine and a shade on the body. */
+    .ms-cute { --fe-lw: 2.2; }
+    .ms-maru { --m-nub: var(--color-action-primary-bg); }
+    .ms-daruma { --m-nub: var(--m-red); }
+    .m .nb-o, .m .nb-f { stroke-linecap: round; stroke-linejoin: round; }
+    .m .nb-o { stroke: var(--m-ink); }
+    .m .nb-f { stroke: var(--m-nub); }
+    .m .nb-of { fill: var(--m-ink); }
+    .m .nb-ff { fill: var(--m-nub); }
+    .m .nb-foot { fill: color-mix(in srgb, var(--m-nub) 72%, var(--m-black)); }
+    .m .ob-shade { fill: var(--m-black); opacity: var(--opacity-tint); }
+    .m .ob-shine { fill: var(--m-paper); opacity: var(--opacity-disabled); }
+    .m .ob-shine-line { stroke: var(--m-paper); stroke-width: 2.6; stroke-linecap: round; opacity: var(--opacity-disabled); }
+    .m .fe-hatch { stroke: var(--m-pink-d); stroke-width: 0.7; stroke-linecap: round; }
+    .m .f-tin { fill: var(--m-tin); }
+    .m .f-orange { fill: var(--m-orange); }
+    .m .pr-ring { stroke: var(--color-action-primary-bg); stroke-width: 1.1; }
+    .m .pr-mark { stroke: var(--color-action-primary-bg); stroke-width: 0.8; stroke-linecap: round; }
+    .m .cr-gold { stroke: var(--m-gold-l); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .ma-group + .ma-group { margin-top: var(--spacing-lg); }
+    .ma-group h3 { margin: 0 0 var(--spacing-xs); font-size: var(--font-size-lg); }
+
+    .m .anchor { fill: var(--color-status-info); }
+    .m .anchor-box { stroke: var(--color-status-info); stroke-width: 0.5; stroke-dasharray: 2 2; }
+
+    /* ── The page ─────────────────────────────────────────────────── */
+    body { display: block; }
+    .ma-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--spacing-sm) var(--spacing-md);
+      padding: var(--spacing-sm) var(--spacing-md);
+      background: var(--color-bg-surface);
+      border-bottom: var(--stroke-thin) solid var(--color-border-subtle);
+    }
+    .ma-bar h1 { margin: 0; font-size: var(--font-size-lg); }
+    .ma-strip { display: flex; gap: var(--spacing-xs); flex: 1 1 auto; align-items: center; min-height: var(--spacing-xl); }
+    .ma-controls { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); align-items: center; }
+    .ma-controls select {
+      font: inherit;
+      font-size: var(--font-size-xs);
+      color: var(--color-text-primary);
+      background: var(--color-bg-sunken);
+      border: var(--stroke-thin) solid var(--color-border-default);
+      border-radius: var(--radius-md);
+      padding: var(--spacing-xs) var(--spacing-sm);
+    }
+    .ma-seg { display: inline-flex; flex-wrap: wrap; border: var(--stroke-thin) solid var(--color-border-default); border-radius: var(--radius-lg); overflow: hidden; }
+    .ma-seg button {
+      font: inherit;
+      font-size: var(--font-size-xs);
+      padding: var(--spacing-xs) var(--spacing-md);
+      background: none;
+      border: 0;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+    }
+    .ma-seg button[aria-pressed="true"] { background: var(--color-action-primary-bg); color: var(--color-action-primary-text); }
+    .ma-seg button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+    .ma-seg .kanji { font-size: var(--font-size-md); }
+
+    .ma-main {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: var(--spacing-lg) var(--spacing-md) var(--spacing-3xl);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-2xl);
+    }
+    .ma-main h2 { margin: 0 0 var(--spacing-xs); font-size: var(--font-size-xl); }
+    .ma-sub { margin: 0 0 var(--spacing-md); color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+    .ma-lede { margin: 0; color: var(--color-text-secondary); }
+
+    .ma-styles {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: var(--spacing-md);
+    }
+    .ma-pick {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      padding: var(--spacing-md);
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      background: var(--color-bg-surface);
+      border: var(--stroke-thick) solid var(--color-border-subtle);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+    }
+    @media (hover: hover) { .ma-pick:hover { border-color: var(--color-border-default); } }
+    .ma-pick[aria-pressed="true"] { border-color: var(--color-text-accent); background: var(--color-interactive-selected); }
+    .ma-pick[aria-pressed="true"]::after {
+      content: '✓';
+      position: absolute;
+      top: var(--spacing-sm);
+      right: var(--spacing-sm);
+      width: var(--spacing-lg);
+      height: var(--spacing-lg);
+      line-height: var(--spacing-lg);
+      text-align: center;
+      border-radius: var(--radius-full);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-bold);
+      background: var(--color-action-primary-bg);
+      color: var(--color-action-primary-text);
+    }
+    .ma-name { font-weight: var(--font-weight-bold); }
+    .ma-desc { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+
+    /* A light and a dark pane side by side, whatever the page's scheme. */
+    .ma-panes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm); }
+    .ma-panes.is-stacked { grid-template-columns: 1fr; }
+    /* Three bare and three dressed in one row, scaled to fit (two rows on a phone). */
+    .ma-panes.is-stacked .ma-pane { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .ma-panes.is-stacked .m { width: 100%; height: auto; }
+    @media (max-width: 600px) { .ma-panes.is-stacked .ma-pane { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .ma-pane {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-end;
+      gap: var(--spacing-xs);
+      padding: var(--spacing-lg) var(--spacing-xs) var(--spacing-xs);
+      border-radius: var(--radius-md);
+      background: var(--color-bg-page);
+      color: var(--color-text-primary);
+    }
+    .ma-pane-label {
+      position: absolute;
+      top: var(--spacing-xs);
+      left: var(--spacing-sm);
+      font-size: var(--font-size-xs);
+      color: var(--color-text-muted);
+    }
+
+    .ma-dress { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--spacing-lg); padding: var(--spacing-lg); }
+    @media (max-width: 760px) { .ma-dress { grid-template-columns: minmax(0, 1fr); } }
+    .ma-opts { display: flex; flex-direction: column; gap: var(--spacing-md); }
+    .ma-opt { display: flex; flex-direction: column; gap: var(--spacing-xs); }
+    .ma-label { font-size: var(--font-size-xs); color: var(--color-text-muted); margin: 0; }
+    .ma-check { display: flex; gap: var(--spacing-sm); align-items: center; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+    .ma-stage { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+    .ma-stage .ma-panes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    #stage .m, #art-stage .m { width: 100%; height: auto; max-width: 200px; }
+    @media (max-width: 600px) { #art-sizes { grid-template-columns: minmax(0, 1fr); } }
+    /* The drawn Daruma: pictures cut from the image tool's sheet, the kanji as text. */
+    .m .art-kan { fill: var(--m-gold-l); stroke: var(--m-art-line); stroke-width: 7; paint-order: stroke; stroke-linejoin: round; }
+    .m .art-shadow { fill: var(--m-black); opacity: var(--opacity-tint); }
+    .tn-head { margin-top: var(--spacing-lg); }
+    /* Below Tune: each kind of part in one row, every cell the same size. */
+    .art-row { display: grid; grid-template-columns: repeat(var(--n), minmax(128px, 1fr)); gap: var(--spacing-sm); overflow-x: auto; padding-bottom: var(--spacing-xs); }
+    .art-cell { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-xs); background: var(--color-bg-sunken); border-radius: var(--radius-md); padding: var(--spacing-sm); }
+    .art-cell .m { width: 100%; height: auto; max-width: 200px; }
+    .tn { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--spacing-lg); padding: var(--spacing-lg); margin-bottom: var(--spacing-lg); }
+    @media (max-width: 760px) { .tn { grid-template-columns: minmax(0, 1fr); } }
+    .tn-stage { touch-action: none; border-radius: var(--radius-md); }
+    .tn-stage:focus-visible { outline: var(--stroke-thick) solid var(--color-border-focus); outline-offset: var(--spacing-xs); }
+    .tn-stage .m { width: 100%; height: auto; display: block; cursor: grab; }
+    .tn-stage [data-piece] { cursor: move; }
+    .m .tn-sel { fill: none; stroke: var(--color-action-primary-bg); stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; }
+    .tn-controls { display: flex; flex-direction: column; gap: var(--spacing-md); }
+    .tn-field { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 10fr) minmax(0, 5fr); align-items: center; gap: var(--spacing-sm); font-size: var(--font-size-md); color: var(--color-text-secondary); }
+    .tn-field input[type="number"] { width: 100%; font: inherit; color: var(--color-text-primary); background: var(--color-bg-surface); border: var(--stroke-thin) solid var(--color-border-default); border-radius: var(--radius-sm); padding: var(--spacing-xs) var(--spacing-sm); }
+    .tn-field input[type="range"] { width: 100%; accent-color: var(--color-action-primary-bg); }
+    .tn-layers { margin: 0; padding-left: var(--spacing-lg); font-size: var(--font-size-md); color: var(--color-text-secondary); }
+    .tn-layers .is-sel { color: var(--color-text-primary); font-weight: var(--font-weight-bold); }
+    .m .art-dot { fill: var(--color-feedback-hit); stroke: var(--m-paper); stroke-width: 1.5; }
+    @media (max-width: 600px) { #sizes { grid-template-columns: minmax(0, 1fr); } }
+    .ma-sizes { display: flex; gap: var(--spacing-md); align-items: flex-end; flex-wrap: wrap; }
+    .ma-sizes figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-xs); }
+    .ma-sizes figcaption { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+
+    .ma-gallery { display: flex; flex-direction: column; gap: var(--spacing-lg); padding: var(--spacing-lg); }
+    .ma-row-head { display: flex; gap: var(--spacing-sm); align-items: baseline; margin-bottom: var(--spacing-sm); }
+    .ma-row-head h3 { margin: 0; font-size: var(--font-size-lg); }
+    .ma-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--spacing-sm); }
+    .ma-item { display: flex; flex-direction: column; gap: var(--spacing-xs); padding: var(--spacing-sm); border-radius: var(--radius-md); background: var(--color-bg-sunken); }
+    .ma-item-row { display: flex; justify-content: center; gap: var(--spacing-xs); }
+    .ma-item .ma-name { font-size: var(--font-size-xs); }
+
+    .ma-summary {
+      margin: 0;
+      padding: var(--spacing-md);
+      white-space: pre-wrap;
+      font-size: var(--font-size-xs);
+      background: var(--color-bg-sunken);
+      border-radius: var(--radius-md);
+    }
+    .ma-set { padding: var(--spacing-lg); display: flex; flex-direction: column; gap: var(--spacing-md); }
+  </style>
+  <style id="pane-css"></style>
+</head>
+<body>
+  <!-- Brush style's edge: turbulence pushes each line about. -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <filter id="ink-edge" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="ink-edge-sm" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.3" numOctaves="1" seed="3" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <header class="ma-bar">
+    <h1>Mascot art</h1>
+    <div class="ma-strip" id="strip" aria-label="Your pick"></div>
+    <div class="ma-controls">
+      <select id="skin" aria-label="Skin"></select>
+      <div class="ma-seg" id="scheme">
+        <button type="button" data-scheme="light">Light</button>
+        <button type="button" data-scheme="dark">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="ma-main">
+    <p class="ma-lede">The mascot is a kanji come to life: a face, little arms and legs, and things to wear from the album’s shop. Two kinds: a thing with a face that carries the kanji, like a hanko, or the kanji itself as the body. Pick a style, then try it on with every hat, outfit and held item. Every sample shows in light and dark side by side; the skin at the top changes the accent colours. Picks stay in this browser, and the last section lists them, ready to send.</p>
+
+    <section>
+      <h2>The Daruma, drawn</h2>
+      <p class="ma-sub">The pick, Daruma, from an image tool’s sprite sheet (Gemini, <code>mascot-art/sheet-2-gemini.png</code>), cut into layers: body per pose, face, hat, outfit, held item, with the kanji written on the belly as text, so any kanji fits. The parts are in <code>mascot-art/parts/</code>.</p>
+      <div class="card ma-dress">
+        <div class="ma-opts" id="art-opts"></div>
+        <div class="ma-stage">
+          <div class="ma-panes" id="art-stage"></div>
+          <div class="ma-panes" id="art-sizes"></div>
+        </div>
+      </div>
+      <h3 class="tn-head">Tune</h3>
+      <p class="ma-sub">Fine-tune where each part sits, for the pose, hat, outfit and item picked above. Tap a part on the stage, or pick it below, then drag it, or use the arrow keys (Shift: 10 at a time); the sliders set its size and turn, and Bring forward / Send back its layer. A held item is tuned for each pose. Changes stay in this browser; Save writes them to <code>review/mascot-art/tuning.json</code>.</p>
+      <div class="card tn">
+        <div class="tn-stage" id="tn-stage" tabindex="0" aria-label="The stage: drag a part to move it"></div>
+        <div class="tn-controls" id="tn-controls"></div>
+      </div>
+      <div class="card ma-gallery" id="art-gallery"></div>
+    </section>
+
+    <section>
+      <h2>1 · Style</h2>
+      <p class="ma-sub">Each style on 山, 木 and 字, bare and then dressed, in light and dark. Tap one to pick it.</p>
+      <div id="styles"></div>
+    </section>
+
+    <section>
+      <h2>2 · Dress up</h2>
+      <p class="ma-sub">Your style, with one of each kind of part. The sizes underneath are the album’s cover (120), the result card’s reaction (64) and the smallest it might go (40).</p>
+      <div class="card ma-dress">
+        <div class="ma-opts" id="opts"></div>
+        <div class="ma-stage">
+          <div class="ma-panes" id="stage"></div>
+          <div class="ma-panes" id="sizes"></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>3 · Every part</h2>
+      <p class="ma-sub">Each hat, outfit, held item, face and pose in your style, on all three kanji, in the page’s scheme (Light / Dark at the top).</p>
+      <div class="card ma-gallery" id="gallery"></div>
+    </section>
+
+    <section>
+      <h2>4 · Your pick</h2>
+      <div class="card ma-set">
+        <pre class="ma-summary" id="summary"></pre>
+        <div class="btn-row"><button class="btn btn-secondary btn-small" type="button" id="copy">Copy</button></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var C = window.TOKENS.primitives.color;
+
+    // ── The kanji ─────────────────────────────────────────────────
+    // KanjiVG stroke centrelines (109 grid, CC BY-SA 3.0, Ulrich Apel),
+    // used for the Puni style's body and to find where a face, arms and
+    // legs go on any kanji, so no kanji needs hand-placed points.
+    var KVG = {
+      '山': ['M52.49,15.5c1.38,1.38,2.26,3.5,2.26,5.75c0,0.75-0.22,58.3-0.25,59.25', 'M21.49,54.5c0.88,0.88,1.39,2.25,1.26,3.75c-0.58,6.99-1,16-2.5,23c-0.7,3.26,0.11,4,2,3.75c17-2.25,47.12-5.12,65.5-6', 'M89.24,49c0.94,0.94,1.64,2.38,1.51,4.25c-0.25,3.68-1.83,20.3-2.55,28.77c-0.22,2.64-0.39,4.51-0.45,4.98'],
+      '木': ['M19.5,39.86c2.45,0.57,5.23,0.8,8.04,0.57C40.75,39.38,63,36.5,79.78,36.15c2.8-0.06,4.54,0.1,7.34,0.5', 'M51.75,10.5c1.19,1.19,2,3,2,5c0,8.65,0,55.15-0.14,74.75c-0.03,4.19-0.07,7.15-0.11,8.25', 'M50.75,39.5c0,1.12-0.61,2.44-1.42,3.95C41.75,57.5,26.7,73.93,15.75,80.25', 'M54.5,39c4.62,6,23,25.75,31.76,34.61c2.27,2.29,4.61,4.39,7.49,5.64'],
+      '字': ['M52.73,9.5c1.01,1.01,1.75,2.25,1.75,3.76c0,3.53-0.09,5.73-0.1,8.95', 'M21.88,24c0,3.37-4.06,14.25-5.62,16.5', 'M24.07,26.66c16.68-1.91,42.18-5.28,63-5.78c10.95-0.26,4.68,5.37,0.52,8.4', 'M34.91,36.19c2.09,1.06,4.35,1.5,6.87,1.26c4.73-0.45,19.99-2.86,26.18-4.24c3.17-0.71,4.92,0.67,2.1,3.7c-2.15,2.31-9.34,9.46-14.25,12.73', 'M52.71,51.03c5.42,5.22,9.29,26.84,3.67,43.18c-2.57,7.47-8.5,2.78-10.58,0.81', 'M14.38,63.51c3.88,1.24,8.65,0.84,12.38,0.47c15.18-1.5,43-4.92,59.75-5.41c3.45-0.1,7.13-0.23,10.37,1.15'],
+      '人': ['M54.5,20c0.37,2.12,0.23,4.03-0.22,6.27C51.68,39.48,38.25,72.25,16.5,87.25', 'M46,54.25c6.12,6,25.51,22.24,35.52,29.72c3.66,2.73,6.94,4.64,11.48,5.53'],
+      '語': ['M26,15.25c2.82,1.41,7.29,5.8,8,8', 'M12.37,32.97c1.25,0.28,2.88,0.66,4.36,0.53c7.02-0.59,17.78-1.75,25.95-3c1.52-0.23,3.57-0.38,5.16,0.03', 'M18.73,45.76c0.38,0.18,2.71,0.2,3.1,0.18c3.97-0.21,9.79-1.19,14.46-2.31c1.67-0.4,2.71-0.38,3.86-0.08', 'M18.73,58.89c0.89,0.23,1.89,0.36,3.35,0.15c3.89-0.54,10.71-1.51,14.85-2.29c0.7-0.13,1.82-0.26,2.61-0.1', 'M17.14,71.9c0.63,0.62,1.12,1.65,1.23,2.57c0.63,5.03,1.51,10.28,2.23,15.59c0.14,1.03,0.27,2.02,0.41,2.93', 'M19.37,73.6c5.67-0.94,15.47-2.73,20.36-3.48c1.49-0.22,2.39,1.05,2.18,2.08c-0.71,3.44-2.27,9.75-3.23,13.89', 'M21.47,89.02c3.95-0.45,10.71-1.19,16.28-1.61c1.21-0.09,2.36-0.17,3.41-0.22', 'M51.79,17.49c1.38,0.26,3.91,0.28,5.27,0.15C63.88,17,72.62,15.62,80,15.32c2.3-0.1,3.67,0.04,4.81,0.15', 'M67.75,20.25c0.37,1.25,0.5,2.38,0.23,3.75c-0.75,3.78-6.03,23.83-7.96,31.58', 'M52.18,36.96c1.82,0.66,4.17,0.95,5.84,0.66c8.48-1.5,16.13-3.06,22.74-4.1c2.49-0.39,4.05,1.27,3.71,2.93c-0.6,2.93-2.48,11.43-3.74,17.86', 'M46.33,58.46c1.13,0.24,3.94,0.2,5.07,0.08c12.34-1.29,19.11-2.39,40.88-4.02c1.88-0.14,3.75-0.02,4.69,0.09', 'M52.5,69.88c0.93,0.93,1.42,2.28,1.54,3.31c0.71,6.06,1.42,12.65,2.06,19.3c0.15,1.5,0.28,2.44,0.4,3.75', 'M54.99,71.67c9.47-1.45,23.75-3.41,28.85-3.9c2.14-0.21,3.28,0.98,2.86,2.93c-0.84,3.88-3.08,12.57-4.39,17.58', 'M57.2,91.49c5.94-0.55,14.67-1.24,23.54-1.76c1.3-0.08,2.63-0.13,3.97-0.2']
+    };
+    var MAIN = ['山', '木', '字'];
+    var ALL = ['山', '木', '字', '人', '語'];
+    // The kanji's em box on the 120 grid, and KanjiVG's 109 grid scaled into it.
+    var BOX = { x: 24, y: 22, size: 72 };
+    var KS = BOX.size / 109;
+    // Ink reaches past a centreline by about half the serif's stroke.
+    var INK = 4;
+    // Where a face and arms sit, as a share of the kanji's height. The default
+    // (0.45, 0.5) suits most; a few shapes read better with their own.
+    var TUNE = {
+      '山': { face: 0.66, arm: 0.58 },
+      '木': { face: 0.5, arm: 0.28 },
+      '字': { face: 0.4, arm: 0.6 },
+      '人': { face: 0.42, arm: 0.5 }
+    };
+
+    // Measures a kanji's strokes: its ink box, its topmost point, and how
+    // wide its ink is at any height (for arms, scarves and sashes).
+    var measured = {};
+    function measure(k) {
+      if (measured[k]) return measured[k];
+      var ns = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('width', '0');
+      svg.setAttribute('height', '0');
+      svg.style.position = 'absolute';
+      document.body.appendChild(svg);
+      var pts = [];
+      KVG[k].forEach(function (d) {
+        var p = document.createElementNS(ns, 'path');
+        p.setAttribute('d', d);
+        svg.appendChild(p);
+        var len = p.getTotalLength();
+        for (var i = 0; i <= 48; i++) {
+          var q = p.getPointAtLength(len * i / 48);
+          pts.push([BOX.x + q.x * KS, BOX.y + q.y * KS]);
+        }
+      });
+      svg.remove();
+      var xs = pts.map(function (p) { return p[0]; });
+      var ys = pts.map(function (p) { return p[1]; });
+      var top = pts.reduce(function (a, p) { return p[1] < a[1] ? p : a; });
+      var m = {
+        pts: pts,
+        x1: Math.min.apply(null, xs) - INK, x2: Math.max.apply(null, xs) + INK,
+        y1: Math.min.apply(null, ys) - INK, y2: Math.max.apply(null, ys) + INK,
+        top: [top[0], top[1] - INK]
+      };
+      m.cx = (m.x1 + m.x2) / 2;
+      m.h = m.y2 - m.y1;
+      measured[k] = m;
+      return m;
+    }
+    function spanAt(m, y, near) {
+      var row = m.pts.filter(function (p) { return Math.abs(p[1] - y) < (near || 5); });
+      if (!row.length) return [m.x1, m.x2];
+      var xs = row.map(function (p) { return p[0]; });
+      return [Math.min.apply(null, xs) - INK, Math.max.apply(null, xs) + INK];
+    }
+
+    // Where every part attaches, for a kanji in a style.
+    function anchors(k, style) {
+      if (style.fixed) return style.fixed;
+      var m = measure(k);
+      var t = TUNE[k] || {};
+      var ey = m.y1 + m.h * (t.face || 0.45);
+      var sy = m.y1 + m.h * (t.arm || 0.5);
+      var arm = spanAt(m, sy);
+      var neck = Math.min(ey + 13, m.y2 - 4);
+      var waist = Math.min(Math.max(ey + 15, m.y1 + m.h * 0.74), m.y2 - 4);
+      return {
+        top: m.top,
+        eyes: [[m.cx - 9.5, ey], [m.cx + 9.5, ey]],
+        mouth: [m.cx, ey + 8],
+        shoulders: [[arm[0] + 2, sy], [arm[1] - 2, sy]],
+        hips: [[m.cx - 9, m.y2 - 2], [m.cx + 9, m.y2 - 2]],
+        neck: { y: neck, span: spanAt(m, neck, 6) },
+        waist: { y: waist, span: spanAt(m, waist, 6) },
+        box: [m.x1, m.y1, m.x2, m.y2]
+      };
+    }
+
+    // ── Styles ────────────────────────────────────────────────────
+    function kanjiText(k, cls, size, x, y) {
+      return '<text class="kan ' + cls + '" x="' + x + '" y="' + y + '" font-size="' + size
+        + '" text-anchor="middle" dominant-baseline="central" lang="ja">' + k + '</text>';
+    }
+    function kvg(k, cls, w, shift, extra) {
+      return '<g transform="translate(' + BOX.x + ' ' + BOX.y + ') scale(' + KS + ')' + (shift || '') + '"' + (extra || '') + '>'
+        + KVG[k].map(function (d) { return '<path class="' + cls + '" d="' + d + '" stroke-width="' + w + '"/>'; }).join('')
+        + '</g>';
+    }
+    var TILE = { x: 31, y: 24, w: 58, h: 68, r: 11 };
+
+    // Hanko and friends: fixed bodies on the 120 grid, the kanji in its slot.
+    function slots(o) {
+      return {
+        top: o.top, eyes: [[60 - o.ew, o.ey], [60 + o.ew, o.ey]], mouth: [60, o.ey + 7.5],
+        shoulders: [[o.sx[0], o.sy], [o.sx[1], o.sy]], hips: [[51, o.hy], [69, o.hy]],
+        neck: { y: o.ny, span: o.nspan }, waist: { y: o.wy, span: o.wspan }, box: o.box
+      };
+    }
+    var OBJECTS = [
+      {
+        id: 'maru', name: 'Hanko', group: 'short', faceKind: 'cute', limbKind: 'nub', cls: 'ms-obj ms-cute',
+        desc: 'A round seal in the skin’s colour, its kanji carved out in white like a name seal, a glossy face under it and stubby arms and legs. Its own props: an ink-pad cap, a slip it just stamped, a little hanko, and a trail of its prints.',
+        fixed: slots({ top: [60, 27], ew: 10, ey: 67, sx: [31, 89], sy: 64, hy: 85, ny: 80, nspan: [40, 80], wy: 80, wspan: [40, 80], box: [29, 27, 91, 89] }),
+        samples: [
+          { kanji: '山', hat: 'inkpad', outfit: 'none', item: 'none', face: 'happy', pose: 'wave' },
+          { kanji: '木', hat: 'none', outfit: 'prints', item: 'minihanko', face: 'joy', pose: 'cheer' },
+          { kanji: '字', hat: 'inkpad', outfit: 'prints', item: 'slip', face: 'happy', pose: 'wave' }
+        ],
+        body: function (k) {
+          return '<circle class="ob-out f-seal" cx="60" cy="58" r="31"/>'
+            + '<path class="ob-shade" d="M29 58A31 31 0 0 0 91 58A31 26 0 0 1 29 58Z"/>'
+            + '<circle class="ob-ring" cx="60" cy="58" r="26.5"/>'
+            + '<path class="ob-shine-line" d="M36.5 46A25 25 0 0 1 50.5 33.8"/>'
+            + kanjiText(k, 'ob-carved', 24, 60, 43.5);
+        }
+      },
+      {
+        id: 'kaku', name: 'Hanko (print)',
+        desc: 'The seal’s red print on paper: a square frame, the kanji in seal red, and the face inked below. Like a stamp in a notebook come to life.',
+        fixed: slots({ top: [60, 26], ew: 10, ey: 69, sx: [30, 90], sy: 66, hy: 89, ny: 82, nspan: [28, 92], wy: 82, wspan: [28, 92], box: [30, 27, 90, 89] }),
+        body: function (k) {
+          return '<rect class="ob-frame f-paper" x="30" y="27" width="60" height="62" rx="6"/>'
+            + '<rect class="ob-frame2" x="34.5" y="31.5" width="51" height="53" rx="3"/>'
+            + kanjiText(k, 'ob-print', 26, 60, 47);
+        }
+      },
+      {
+        id: 'taiko', name: 'Taiko drum',
+        desc: 'A barrel drum seen from the side, its kanji painted on the wood between two rows of tacks. Holds its sticks (Held item › Bachi). Our own drum, not any game’s character.',
+        fixed: slots({ top: [60, 26], ew: 10, ey: 68, sx: [30, 90], sy: 58, hy: 91, ny: 83, nspan: [30, 90], wy: 83, wspan: [30, 90], box: [28, 26, 92, 93] }),
+        body: function (k) {
+          var tacks = '';
+          for (var x = 39; x <= 81; x += 7) {
+            var dx = (x - 60) / 25;
+            tacks += '<circle class="ob-tack" cx="' + x + '" cy="' + f(36.5 + 2.6 * (1 - dx * dx)) + '" r="1.3"/>'
+              + '<circle class="ob-tack" cx="' + x + '" cy="' + f(83 + 3.5 * (1 - dx * dx)) + '" r="1.3"/>';
+          }
+          return '<path class="ob-out f-gold" d="M35 32C27 48 27 72 35 88Q60 97 85 88C93 72 93 48 85 32Z"/>'
+            + '<path class="ln thin s-wood" d="M47 38Q43 60 47 91M73 38Q77 60 73 91"/>'
+            + tacks
+            + '<ellipse class="ob-out f-head" cx="60" cy="32" rx="25" ry="6"/>'
+            + kanjiText(k, 'ob-inked', 22, 60, 52);
+        }
+      },
+      {
+        id: 'daruma', name: 'Daruma', group: 'short', faceKind: 'cute', limbKind: 'nub', cls: 'ms-obj ms-cute',
+        desc: 'A round red daruma, the lucky doll, its face in the white and its kanji gilded on its belly, as real ones carry 福 or 必勝. Its own props: kagami mochi, a lucky mallet, an ema, the gold crest, and the Wish face with one eye painted.',
+        fixed: slots({ top: [60, 24], ew: 7.5, ey: 48, sx: [32, 88], sy: 66, hy: 88, ny: 66, nspan: [30, 90], wy: 86, wspan: [38, 82], box: [30, 24, 90, 92] }),
+        samples: [
+          { kanji: '山', hat: 'kagami', outfit: 'none', item: 'none', face: 'happy', pose: 'rest' },
+          { kanji: '木', hat: 'none', outfit: 'crest', item: 'mallet', face: 'joy', pose: 'cheer' },
+          { kanji: '字', hat: 'kagami', outfit: 'crest', item: 'ema', face: 'wish', pose: 'wave' }
+        ],
+        body: function (k) {
+          return '<path class="ob-out f-red" d="M60 24C80 24 90 42 90 62C90 80 78 92 60 92C42 92 30 80 30 62C30 42 40 24 60 24Z"/>'
+            + '<path class="ob-shade" d="M89.4 60C89.6 80 77 91.4 60 91.4C73 87 84 77 85 60C85.6 48 83 40 78 33C85 39 89.2 48 89.4 60Z"/>'
+            + '<ellipse class="ob-shine" cx="40.5" cy="41" rx="3" ry="7" transform="rotate(28 40.5 41)"/>'
+            + '<ellipse class="ob-gold-line" cx="60" cy="50" rx="20.5" ry="17"/>'
+            + '<ellipse class="ob-out f-paper" cx="60" cy="50" rx="18" ry="14.5"/>'
+            + kanjiText(k, 'ob-gilt', 21, 60, 79);
+        }
+      },
+      {
+        id: 'chochin', name: 'Chōchin',
+        desc: 'A red paper lantern, the kind that hangs outside a shop with its name in black. Face on top, the kanji big below.',
+        fixed: slots({ top: [60, 24], ew: 9, ey: 42, sx: [30, 90], sy: 58, hy: 92, ny: 56, nspan: [29, 91], wy: 84, wspan: [34, 86], box: [29, 24, 91, 92] }),
+        body: function (k) {
+          var ribs = '';
+          [38, 47, 56, 65, 74, 80].forEach(function (y) {
+            var t = (y - 58) / 30, half = 30 - 22 * t * t;
+            ribs += '<path class="ob-rib" d="M' + f(60 - half + 1) + ' ' + y + 'Q60 ' + f(y + 2) + ' ' + f(60 + half - 1) + ' ' + y + '"/>';
+          });
+          return '<path class="ob-out f-red" d="M44 30C26 34 26 82 44 86L76 86C94 82 94 34 76 30Z"/>' + ribs
+            + '<rect class="ob-out f-nori" x="40" y="24" width="40" height="7" rx="2"/>'
+            + '<rect class="ob-out f-nori" x="40" y="85" width="40" height="7" rx="2"/>'
+            + kanjiText(k, 'ob-inked', 24, 60, 71);
+        }
+      }
+    ].map(function (o) { return Object.assign({ group: 'object', cls: 'ms-obj', faceKind: 'puni', limbKind: 'tile', hatScale: 1.1 }, o); });
+    // The shortlist first.
+    OBJECTS.sort(function (a, b) { return (a.group === 'short' ? 0 : 1) - (b.group === 'short' ? 0 : 1); });
+
+    var STYLES = OBJECTS.concat([
+      {
+        id: 'sticker', name: 'Sticker',
+        desc: 'The kanji itself in the skin’s accent, die-cut with a white border like a vinyl sticker. Big glossy eyes and pink cheeks. Bold and friendly at any size.',
+        cut: true,
+        body: function (k) { return kanjiText(k, 'body', BOX.size, 60, BOX.y + BOX.size / 2); }
+      },
+      {
+        id: 'tile', name: 'Tile pal',
+        desc: 'A solved tile from the board, green with its kanji in white, that grew a face and stick limbs. Every kanji has the same shape, so every part fits every kanji.',
+        fixed: {
+          top: [60, TILE.y + 1],
+          eyes: [[50.5, 37], [69.5, 37]],
+          mouth: [60, 43.5],
+          shoulders: [[TILE.x + 1, 60], [TILE.x + TILE.w - 1, 60]],
+          hips: [[50, TILE.y + TILE.h + 1], [70, TILE.y + TILE.h + 1]],
+          neck: { y: 50, span: [TILE.x - 1, TILE.x + TILE.w + 1] },
+          waist: { y: 88, span: [TILE.x - 1, TILE.x + TILE.w + 1] },
+          box: [TILE.x, TILE.y, TILE.x + TILE.w, TILE.y + TILE.h]
+        },
+        body: function (k) {
+          return '<rect class="mt-edge" x="' + TILE.x + '" y="' + (TILE.y + 3) + '" width="' + TILE.w + '" height="' + TILE.h + '" rx="' + TILE.r + '"/>'
+            + '<rect class="mt-face" x="' + TILE.x + '" y="' + TILE.y + '" width="' + TILE.w + '" height="' + TILE.h + '" rx="' + TILE.r + '"/>'
+            + kanjiText(k, 'mt-kan', 38, 60, 70);
+        }
+      },
+      {
+        id: 'brush', name: 'Brush',
+        desc: 'Written in sumi with a hand-drawn edge; brush-stroke limbs, a hanko-red blush, and items in watercolour washes. Calm and grown-up, like a sumi-e doodle.',
+        filter: 'ink-edge-sm',
+        body: function (k) { return '<g filter="url(#ink-edge)">' + kanjiText(k, 'body', BOX.size, 60, BOX.y + BOX.size / 2) + '</g>'; }
+      },
+      {
+        id: 'puni', name: 'Puni',
+        desc: 'The kanji’s own strokes, fat and rounded like a gummy sweet, in a soft shade of the skin’s colour with a glossy shine. Limbs are more of the same strokes.',
+        body: function (k) {
+          return kvg(k, 'pu-o', 15.5) + kvg(k, 'pu-f', 10.5)
+            + kvg(k, 'pu-h', 2.4, ' translate(-1.4 -1.6)', ' stroke-dasharray="10 400"');
+        }
+      }
+    ].map(function (o) { return Object.assign({ group: 'kanji' }, o); }));
+    var GROUPS = [
+      { id: 'short', title: 'Shortlist: Hanko and Daruma', sub: 'A thing with a face; the kanji is the part that swaps, always in the same slot, so any kanji fits. Polished, each with props made for it (★) besides the shared ones.' },
+      { id: 'object', title: 'Other things with a face', sub: 'Set aside for now; kept to compare.' },
+      { id: 'kanji', title: 'The kanji as the body', sub: 'The first round, kept to compare.' }
+    ];
+
+    // ── Faces ─────────────────────────────────────────────────────
+    var FACES = [
+      { id: 'happy', name: 'Happy', desc: 'At rest, on the album’s cover.' },
+      { id: 'joy', name: 'Joy', desc: 'A win.' },
+      { id: 'wow', name: 'Wow', desc: 'A quick solve, a rare drop.' },
+      { id: 'sad', name: 'Sad', desc: 'A game not solved.' },
+      { id: 'wish', for: 'daruma', name: 'Wish', desc: 'One eye painted: a daruma gets its first eye with a wish and the second when it comes true. On the album’s cover until the next win?' }
+    ];
+    // A part made for one style shows only on it.
+    function fits(x, st) { return !x.for || x.for === st; }
+    function line(d) { return '<path class="fe-halo" d="' + d + '"/><path class="fe-line" d="' + d + '"/>'; }
+    function f(n) { return Math.round(n * 100) / 100; }
+
+    function eye(st, x, y, look) {
+      var dy = look === 'down' ? 1.2 : 0;
+      if (st === 'cute') {
+        if (look === 'blank') return '<circle class="fe-white" cx="' + x + '" cy="' + y + '" r="4"/>';
+        if (look === 'wow') return '<circle class="fe-white" cx="' + x + '" cy="' + y + '" r="4.4"/><circle class="fe-pupil" cx="' + x + '" cy="' + y + '" r="2"/>'
+          + '<circle class="fe-glint" cx="' + f(x - 0.7) + '" cy="' + f(y - 0.8) + '" r="0.7"/>';
+        return '<ellipse class="fe-ink" cx="' + x + '" cy="' + f(y + dy) + '" rx="3.4" ry="4.4"/>'
+          + '<circle class="fe-glint" cx="' + f(x - 1.1) + '" cy="' + f(y - 1.7 + dy) + '" r="1.4"/>'
+          + '<circle class="fe-glint" cx="' + f(x + 1.2) + '" cy="' + f(y + 1.6 + dy) + '" r="0.65"/>';
+      }
+      if (st === 'sticker') {
+        var small = look === 'wow';
+        return '<ellipse class="fe-white" cx="' + x + '" cy="' + y + '" rx="5" ry="6"/>'
+          + '<ellipse class="fe-pupil" cx="' + f(x + 0.4) + '" cy="' + f(y + 0.9 + dy) + '" rx="' + (small ? 1.9 : 3.1) + '" ry="' + (small ? 2.3 : 3.9) + '"/>'
+          + '<circle class="fe-glint" cx="' + f(x - 0.9) + '" cy="' + f(y - 1 + dy) + '" r="' + (small ? 0.8 : 1.3) + '"/>';
+      }
+      if (st === 'brush') {
+        return '<circle class="fe-white" cx="' + x + '" cy="' + y + '" r="3.8" stroke-width="1"/>'
+          + '<circle class="fe-pupil" cx="' + x + '" cy="' + f(y + 0.4 + dy) + '" r="' + (look === 'wow' ? 1.1 : 2) + '"/>';
+      }
+      if (st === 'puni') {
+        if (look === 'wow') return '<circle class="fe-ink" cx="' + x + '" cy="' + y + '" r="2.7"/><circle class="fe-glint" cx="' + f(x - 0.7) + '" cy="' + f(y - 0.7) + '" r="0.8"/>';
+        return '<ellipse class="fe-ink" cx="' + x + '" cy="' + f(y + dy) + '" rx="2.9" ry="3.9"/>'
+          + '<circle class="fe-glint" cx="' + f(x - 0.8) + '" cy="' + f(y - 1.3 + dy) + '" r="1"/>';
+      }
+      // tile
+      if (look === 'wow') return '<circle class="fe-line" cx="' + x + '" cy="' + y + '" r="2.4"/>';
+      return '<circle class="fe-ink" cx="' + x + '" cy="' + f(y + dy) + '" r="2.4"/>';
+    }
+
+    function face(st, expr, A) {
+      var L = A.eyes[0], R = A.eyes[1], m = A.mouth, s = '';
+      var cheekDx = st === 'tile' ? 3.5 : st === 'cute' ? 5.4 : 4.5, cheekY = L[1] + (st === 'sticker' ? 7 : 5.5);
+      var blush = function (x, y) {
+        return '<ellipse class="fe-cheek" cx="' + f(x) + '" cy="' + f(y) + '" rx="4" ry="2.4"/>'
+          + '<path class="fe-hatch" d="M' + f(x - 2.3) + ' ' + f(y + 0.9) + 'l1.1 -1.8M' + f(x - 0.5) + ' ' + f(y + 0.9) + 'l1.1 -1.8M' + f(x + 1.3) + ' ' + f(y + 0.9) + 'l1.1 -1.8"/>';
+      };
+      var cheek = st === 'cute' ? blush(L[0] - cheekDx, cheekY) + blush(R[0] + cheekDx, cheekY) : st === 'brush'
+        ? '<circle class="fe-cheek" cx="' + f(L[0] - cheekDx) + '" cy="' + f(cheekY) + '" r="2"/><circle class="fe-cheek" cx="' + f(R[0] + cheekDx) + '" cy="' + f(cheekY) + '" r="2"/>'
+        : '<ellipse class="fe-cheek" cx="' + f(L[0] - cheekDx) + '" cy="' + f(cheekY) + '" rx="3.4" ry="2"/><ellipse class="fe-cheek" cx="' + f(R[0] + cheekDx) + '" cy="' + f(cheekY) + '" rx="3.4" ry="2"/>';
+      var arc = function (x, y, w, up) { return 'M' + f(x - w) + ' ' + f(y + (up ? 1.6 : -1)) + 'Q' + x + ' ' + f(y + (up ? -3.4 : 3)) + ' ' + f(x + w) + ' ' + f(y + (up ? 1.6 : -1)); };
+      if (expr === 'joy') {
+        s += line(arc(L[0], L[1], 3.6, true)) + line(arc(R[0], R[1], 3.6, true)) + cheek;
+        s += '<path class="fe-ink" d="M' + f(m[0] - 4.2) + ' ' + f(m[1] - 1) + 'Q' + m[0] + ' ' + f(m[1] + 7) + ' ' + f(m[0] + 4.2) + ' ' + f(m[1] - 1) + 'Z"/>';
+        if (st !== 'tile') s += '<path class="fe-tongue" d="M' + f(m[0] - 2.2) + ' ' + f(m[1] + 2.6) + 'Q' + m[0] + ' ' + f(m[1] + 0.8) + ' ' + f(m[0] + 2.2) + ' ' + f(m[1] + 2.6) + 'Q' + m[0] + ' ' + f(m[1] + 4.4) + ' ' + f(m[0] - 2.2) + ' ' + f(m[1] + 2.6) + 'Z"/>';
+        return s;
+      }
+      if (expr === 'wow') {
+        s += eye(st, L[0], L[1], 'wow') + eye(st, R[0], R[1], 'wow') + cheek;
+        s += '<ellipse class="fe-ink" cx="' + m[0] + '" cy="' + f(m[1] + 0.8) + '" rx="2" ry="2.6"/>';
+        return s;
+      }
+      var cuteSmile = function () {
+        return '<path class="fe-ink" d="M' + f(m[0] - 3.2) + ' ' + f(m[1] - 1) + 'Q' + m[0] + ' ' + f(m[1] + 5.2) + ' ' + f(m[0] + 3.2) + ' ' + f(m[1] - 1) + 'Z"/>'
+          + '<path class="fe-tongue" d="M' + f(m[0] - 1.6) + ' ' + f(m[1] + 2.1) + 'Q' + m[0] + ' ' + f(m[1] + 0.9) + ' ' + f(m[0] + 1.6) + ' ' + f(m[1] + 2.1) + 'Q' + m[0] + ' ' + f(m[1] + 3.5) + ' ' + f(m[0] - 1.6) + ' ' + f(m[1] + 2.1) + 'Z"/>';
+      };
+      if (expr === 'wish') {
+        s += eye(st, L[0], L[1]) + eye(st === 'cute' ? 'cute' : 'tile', R[0], R[1], st === 'cute' ? 'blank' : 'wow') + cheek;
+        return s + (st === 'cute' ? cuteSmile() : line('M' + f(m[0] - 3.2) + ' ' + f(m[1] - 0.6) + 'Q' + m[0] + ' ' + f(m[1] + 3) + ' ' + f(m[0] + 3.2) + ' ' + f(m[1] - 0.6)));
+      }
+      if (expr === 'sad') {
+        s += eye(st, L[0], L[1], 'down') + eye(st, R[0], R[1], 'down');
+        var by = L[1] - (st === 'sticker' ? 8.5 : st === 'cute' ? 7.5 : 6);
+        s += line('M' + f(L[0] - 3.2) + ' ' + f(by + 1.4) + 'L' + f(L[0] + 2.6) + ' ' + f(by - 0.6))
+          + line('M' + f(R[0] + 3.2) + ' ' + f(by + 1.4) + 'L' + f(R[0] - 2.6) + ' ' + f(by - 0.6));
+        s += line('M' + f(m[0] - 3.4) + ' ' + f(m[1] + 2) + 'Q' + m[0] + ' ' + f(m[1] - 1.8) + ' ' + f(m[0] + 3.4) + ' ' + f(m[1] + 2));
+        var tx = R[0] + 3.4, ty = R[1] + (st === 'sticker' ? 6 : 4.5);
+        s += '<path class="fe-tear" d="M' + f(tx) + ' ' + f(ty) + 'Q' + f(tx + 2.2) + ' ' + f(ty + 3.4) + ' ' + f(tx) + ' ' + f(ty + 4.4) + 'Q' + f(tx - 2.2) + ' ' + f(ty + 3.4) + ' ' + f(tx) + ' ' + f(ty) + 'Z"/>';
+        return s;
+      }
+      // happy
+      s += eye(st, L[0], L[1]) + eye(st, R[0], R[1]) + cheek;
+      if (st === 'sticker') {
+        s += line('M' + f(m[0] - 4) + ' ' + f(m[1] - 0.6) + 'Q' + f(m[0] - 2) + ' ' + f(m[1] + 2.6) + ' ' + m[0] + ' ' + f(m[1] - 0.2)
+          + 'Q' + f(m[0] + 2) + ' ' + f(m[1] + 2.6) + ' ' + f(m[0] + 4) + ' ' + f(m[1] - 0.6));
+      } else if (st === 'cute') {
+        s += cuteSmile();
+      } else if (st === 'puni') {
+        s += '<path class="fe-ink" d="M' + f(m[0] - 3) + ' ' + f(m[1] - 0.6) + 'Q' + m[0] + ' ' + f(m[1] + 5) + ' ' + f(m[0] + 3) + ' ' + f(m[1] - 0.6) + 'Z"/>';
+      } else {
+        s += line('M' + f(m[0] - 3.2) + ' ' + f(m[1] - 0.6) + 'Q' + m[0] + ' ' + f(m[1] + 3) + ' ' + f(m[0] + 3.2) + ' ' + f(m[1] - 0.6));
+      }
+      return s;
+    }
+
+    // ── Arms and legs ─────────────────────────────────────────────
+    var POSES = [
+      { id: 'rest', name: 'At rest', arms: ['down', 'down'] },
+      { id: 'wave', name: 'Wave', arms: ['down', 'up'] },
+      { id: 'cheer', name: 'Cheer', arms: ['up', 'up'] }
+    ];
+    // Puni's limbs are its strokes: an outline pass, then the soft fill.
+    function limbPath(st, d) {
+      if (st === 'nub') return '<path class="nb-o" d="' + d + '" stroke-width="8.6"/><path class="nb-f" d="' + d + '" stroke-width="5.8"/>';
+      if (st === 'puni') return '<path class="pu-o" d="' + d + '" stroke-width="10.2"/><path class="pu-f" d="' + d + '" stroke-width="6.8"/>';
+      return '<path class="limb" d="' + d + '"/>';
+    }
+    function blob(st, x, y, rx, ry) {
+      if (st === 'nub') return '<ellipse class="nb-of" cx="' + f(x) + '" cy="' + f(y) + '" rx="' + f(rx + 1.5) + '" ry="' + f(ry + 1.5) + '"/>'
+        + '<ellipse class="nb-ff" cx="' + f(x) + '" cy="' + f(y) + '" rx="' + rx + '" ry="' + ry + '"/>';
+      if (st === 'puni') return '<ellipse class="pu-of" cx="' + f(x) + '" cy="' + f(y) + '" rx="' + f(rx + 1.8) + '" ry="' + f(ry + 1.8) + '"/>'
+        + '<ellipse class="pu-ff" cx="' + f(x) + '" cy="' + f(y) + '" rx="' + rx + '" ry="' + ry + '"/>';
+      return '<ellipse class="limb-fill" cx="' + f(x) + '" cy="' + f(y) + '" rx="' + rx + '" ry="' + ry + '"/>';
+    }
+    var HAND = { sticker: 3.4, tile: 2.8, brush: 2.6, puni: 3.2, nub: 3.5 };
+
+    function arms(st, A, pose) {
+      var out = { arms: '', hands: '', at: [] };
+      A.shoulders.forEach(function (S, i) {
+        var dir = i ? 1 : -1, up = pose.arms[i] === 'up';
+        var nub = st === 'nub';
+        var H = up ? [S[0] + dir * (nub ? 9 : 11), S[1] - (nub ? 11 : 15)] : [S[0] + dir * (nub ? 8.5 : 10), S[1] + (nub ? 10 : 15)];
+        var Cp = up ? [S[0] + dir * (nub ? 9.5 : 11), S[1] - 1] : [S[0] + dir * (nub ? 8.5 : 10), S[1] + (nub ? 1.5 : 2)];
+        out.arms += limbPath(st, 'M' + f(S[0]) + ' ' + f(S[1]) + 'Q' + f(Cp[0]) + ' ' + f(Cp[1]) + ' ' + f(H[0]) + ' ' + f(H[1]));
+        out.hands += blob(st, H[0], H[1], HAND[st], HAND[st]);
+        out.at.push({ x: H[0], y: H[1], up: up });
+      });
+      return out;
+    }
+    function legs(st, A) {
+      var s = '';
+      A.hips.forEach(function (P, i) {
+        var dir = i ? 1 : -1;
+        if (st === 'nub') {
+          var G = [P[0] + dir * 0.5, P[1] + 5.5], fx = G[0] + dir * 1.6, fy = G[1] + 1;
+          s += limbPath(st, 'M' + f(P[0]) + ' ' + f(P[1]) + 'L' + f(G[0]) + ' ' + f(G[1]));
+          s += '<ellipse class="nb-of" cx="' + f(fx) + '" cy="' + f(fy) + '" rx="6.4" ry="4.4"/><ellipse class="nb-foot" cx="' + f(fx) + '" cy="' + f(fy) + '" rx="5" ry="3"/>';
+          return;
+        }
+        var F = [P[0] + dir * 1.5, P[1] + 11];
+        s += limbPath(st, 'M' + f(P[0]) + ' ' + f(P[1]) + 'L' + f(F[0]) + ' ' + f(F[1]));
+        s += blob(st, F[0] + dir * 2, F[1] + 0.6, st === 'tile' ? 4.2 : 4.8, st === 'tile' ? 2.4 : 2.9);
+      });
+      return s;
+    }
+
+    // ── Hats, outfits and held items ──────────────────────────────
+    // Each is drawn in its own frame: a hat with its base's middle at (0, 0),
+    // a held item with the hand at (0, 0). Fills are real things' colours
+    // (straw, paper, indigo cloth), the same in every skin.
+    var HATS = [
+      { id: 'none', name: 'None' },
+      { id: 'kasa', name: 'Straw kasa', desc: 'A conical straw hat for the road.', sink: 5,
+        svg: '<path class="ln f-straw" d="M-25 0L0 -17L25 0Q0 4 -25 0Z"/>'
+          + '<path class="ln thin" d="M0 -17L-12 1.6M0 -17L0 2.4M0 -17L12 1.6"/>'
+          + '<path class="ln f-straw2" d="M-3 -15.2L0 -18L3 -15.2Z"/>' },
+      { id: 'kabuto', name: 'Paper kabuto', desc: 'The folded paper helmet of Children’s Day.', sink: 6,
+        svg: '<path class="ln f-paper" d="M-17 0L-15 -11L0 -26L15 -11L17 0Z"/>'
+          + '<path class="ln f-paper2" d="M-15 -11L-23 -23L-6 -15ZM15 -11L23 -23L6 -15Z"/>'
+          + '<path class="ln f-red" d="M-18 1L18 1L16.5 -6.5L-16.5 -6.5Z"/>'
+          + '<path class="ln thin" d="M0 -26L0 -7"/>' },
+      { id: 'beanie', name: 'Knit cap', desc: 'A woolly cap with a pompom, for winter.', sink: 7,
+        svg: '<path class="ln f-indigo" d="M-15 -2C-15 -24 15 -24 15 -2Z"/>'
+          + '<path class="ln thin s-paper" d="M-7 -6V-17M0 -6V-19M7 -6V-17"/>'
+          + '<rect class="ln f-indigo2" x="-17" y="-6.5" width="34" height="8" rx="3.5"/>'
+          + '<circle class="ln f-paper" cx="0" cy="-22" r="5"/>' },
+      { id: 'inkpad', for: 'maru', name: 'Ink-pad cap', desc: 'Its own tin of red seal ink, worn like a beret.', sink: 3,
+        svg: '<g transform="rotate(-10)"><path class="ln f-tin" d="M-14 -1V-7H14V-1Q0 3 -14 -1Z"/>'
+          + '<ellipse class="ln f-seal" cx="0" cy="-7" rx="14" ry="4"/><ellipse class="ob-shine" cx="-5" cy="-8" rx="4.5" ry="1.3"/></g>' },
+      { id: 'kagami', for: 'daruma', name: 'Kagami mochi', desc: 'The New Year’s two mochi and a bitter orange, balanced on its head.', sink: 3,
+        svg: '<ellipse class="ln f-paper" cx="0" cy="-4" rx="14" ry="5.5"/><ellipse class="ln f-paper" cx="0" cy="-10.5" rx="10.5" ry="4.8"/>'
+          + '<circle class="ln f-orange" cx="0" cy="-17.6" r="4.6"/><path class="ln f-green" d="M0 -21.6C2 -25 6 -25 7.5 -23C5.5 -21 3 -20.6 0 -21.6Z"/>' },
+      { id: 'sprout', name: 'Sprout', desc: 'Two new leaves, as if it just grew.', sink: 2,
+        svg: '<path class="ln s-green" d="M0 0Q1.5 -7 0 -12"/>'
+          + '<path class="ln f-green" d="M0 -11C-3 -19 -12 -21 -16 -15C-11 -11 -5 -10 0 -11Z"/>'
+          + '<path class="ln f-green2" d="M0 -12C3 -20 11 -22 14 -17C10 -13 5 -12 0 -12Z"/>' }
+    ];
+    var OUTFITS = [
+      { id: 'none', name: 'None' },
+      { id: 'scarf', name: 'Scarf', desc: 'A striped muffler under the face, its end hanging.' },
+      { id: 'prints', for: 'maru', name: 'Ink prints', desc: 'A trail of its own red stamps where it’s been walking.' },
+      { id: 'crest', for: 'daruma', name: 'Gold crest', desc: 'The gold brows and beard curls real daruma are painted with.' },
+      { id: 'cape', name: 'Cape', desc: 'A wisteria cape behind, from the shoulders.' },
+      { id: 'obi', name: 'Obi sash', desc: 'An indigo sash with a gold cord and a bow.' }
+    ];
+    var ITEMS = [
+      { id: 'none', name: 'None' },
+      { id: 'dango', name: 'Dango', desc: 'Three-colour dumplings on a skewer.',
+        svg: '<path class="ln s-wood" d="M0 5V-31"/>'
+          + '<circle class="ln f-green2" cx="0" cy="-9" r="5"/>'
+          + '<circle class="ln f-paper" cx="0" cy="-18" r="5"/>'
+          + '<circle class="ln f-pink" cx="0" cy="-27" r="5"/>' },
+      { id: 'uchiwa', name: 'Uchiwa', desc: 'A round paper fan with waves.',
+        svg: '<path class="ln f-wood" d="M-1.4 6H1.4V-9H-1.4Z"/>'
+          + '<circle class="ln f-paper" cx="0" cy="-19" r="11"/>'
+          + '<path class="ln thin s-indigo" d="M-9 -16Q-5.5 -21 -2 -16Q1.5 -21 5 -16Q7.5 -19.6 9.6 -17.5M-8 -11Q-4.5 -16 -1 -11Q2.5 -16 6 -11"/>' },
+      { id: 'fude', name: 'Brush', desc: 'A fude, the brush kanji are written with.',
+        svg: '<rect class="ln f-gold" x="-1.8" y="-19" width="3.6" height="20" rx="1.8"/>'
+          + '<rect class="ln f-red" x="-2.3" y="1" width="4.6" height="3" rx="0.7"/>'
+          + '<path class="ln f-ink" d="M-2.1 4C-2.1 7.6 -0.6 9.8 0 12C0.6 9.8 2.1 7.6 2.1 4Z"/>' },
+      { id: 'slip', for: 'maru', name: 'Stamped slip', desc: 'A paper it just stamped, the red mark still wet.',
+        svg: '<g transform="rotate(-8)"><rect class="ln f-paper" x="-8" y="-24" width="16" height="22" rx="1.2"/><path class="ln thin" d="M-5 -20H5M-5 -16.5H3"/>'
+          + '<circle class="pr-ring" cx="1.5" cy="-9" r="3.8"/><path class="pr-mark" d="M-0.2 -10.4H3.2M1.5 -10.4V-7M-0.2 -8.4H3.2"/></g>' },
+      { id: 'minihanko', for: 'maru', name: 'Little hanko', desc: 'A stamp stick of its own, red end down, ready to stamp.',
+        svg: '<rect class="ln f-head" x="-3" y="-10" width="6" height="18" rx="2.6"/><path class="ln f-seal" d="M-3 8H3V10.6Q3 12.6 0 12.6Q-3 12.6 -3 10.6Z"/>' },
+      { id: 'mallet', for: 'daruma', name: 'Lucky mallet', desc: 'An uchide no kozuchi: shake it and good fortune falls out.',
+        svg: '<path class="ln f-wood" d="M-1.3 6L-1.6 -14H1.6L1.3 6Z"/><g transform="translate(0 -20)"><rect class="ln f-gold" x="-9" y="-6" width="18" height="12" rx="4"/>'
+          + '<path class="ln thin s-red" d="M-4.5 -5.6V5.6M4.5 -5.6V5.6"/><ellipse class="ln f-red" cx="-9" cy="0" rx="2" ry="6"/><ellipse class="ln f-red" cx="9" cy="0" rx="2" ry="6"/></g>' },
+      { id: 'ema', for: 'daruma', name: 'Ema', desc: 'A wooden wish plaque from the shrine, a red cord at its top.',
+        svg: '<g transform="rotate(-6)"><path class="ln f-straw" d="M-10 2L-10 -12L0 -18L10 -12L10 2Z"/><path class="ln thin s-red" d="M-4 -13.5Q0 -17 4 -13.5"/>'
+          + '<path class="ln thin" d="M-6 -8H6M-6 -4.5H4M-6 -1H2"/></g>' },
+      { id: 'bachi', name: 'Bachi', desc: 'A taiko drumstick.',
+        svg: '<path class="ln f-wood" d="M-1.2 6L-2.2 -26Q0 -29 2.2 -26L1.2 6Z"/>' },
+      { id: 'onigiri', name: 'Onigiri', desc: 'A rice ball wrapped in nori.',
+        svg: '<path class="ln f-paper" d="M0 -20C2.5 -20 11 -6.5 10.4 -3.4C9.8 -0.6 -9.8 -0.6 -10.4 -3.4C-11 -6.5 -2.5 -20 0 -20Z"/>'
+          + '<path class="ln f-nori" d="M-5 -0.8L-5 -8.2L5 -8.2L5 -0.8Z"/>' }
+    ];
+
+    function at(x, y, svg, rot, scale) {
+      return '<g transform="translate(' + f(x) + ' ' + f(y) + ')' + (rot ? ' rotate(' + rot + ')' : '') + (scale ? ' scale(' + scale + ')' : '') + '">' + svg + '</g>';
+    }
+    function outfitFront(id, A) {
+      if (id === 'scarf') {
+        var x1 = A.neck.span[0] - 3, x2 = A.neck.span[1] + 3, y = A.neck.y;
+        return '<path class="ln f-red" d="M' + f(x1) + ' ' + f(y - 3.6) + 'Q60 ' + f(y - 1.6) + ' ' + f(x2) + ' ' + f(y - 3.6)
+          + 'L' + f(x2) + ' ' + f(y + 3.6) + 'Q60 ' + f(y + 5.6) + ' ' + f(x1) + ' ' + f(y + 3.6) + 'Z"/>'
+          + '<path class="ln thin s-paper" d="M' + f(x1 + 6) + ' ' + f(y - 2.6) + 'V' + f(y + 4) + 'M' + f(x1 + 11) + ' ' + f(y - 2.3) + 'V' + f(y + 4.4) + '"/>'
+          + '<path class="ln f-red" d="M' + f(x2 - 9) + ' ' + f(y + 2) + 'L' + f(x2 - 3) + ' ' + f(y + 2.6) + 'L' + f(x2 - 1) + ' ' + f(y + 15) + 'L' + f(x2 - 8.6) + ' ' + f(y + 14) + 'Z"/>'
+          + '<path class="ln thin s-paper" d="M' + f(x2 - 8.2) + ' ' + f(y + 10.6) + 'L' + f(x2 - 1.6) + ' ' + f(y + 11.4) + '"/>';
+      }
+      if (id === 'crest') {
+        var curl = function (sx) {
+          var X = function (x) { return f(60 + sx * (x - 60)); };
+          return '<path class="cr-gold" d="M' + X(47) + ' 33Q' + X(51.5) + ' 28.6 ' + X(56.5) + ' 31.4"/>'
+            + '<path class="cr-gold" d="M' + X(48.5) + ' 66C' + X(43) + ' 67.5 ' + X(39.5) + ' 63 ' + X(42.2) + ' 60.4C' + X(44.4) + ' 58.6 ' + X(47) + ' 60.6 ' + X(45.4) + ' 62.4"/>';
+        };
+        return curl(1) + curl(-1);
+      }
+      if (id === 'obi') {
+        var a = A.waist.span[0] - 2, b = A.waist.span[1] + 2, w = A.waist.y;
+        return '<path class="ln f-indigo" d="M' + f(a) + ' ' + f(w - 4) + 'H' + f(b) + 'V' + f(w + 4) + 'H' + f(a) + 'Z"/>'
+          + '<path class="ln thin s-gold" d="M' + f(a + 1) + ' ' + f(w) + 'H' + f(b - 1) + '"/>'
+          + '<path class="ln f-indigo2" d="M' + f(a + 8) + ' ' + f(w) + 'L' + f(a + 1) + ' ' + f(w - 6) + 'L' + f(a + 1) + ' ' + f(w + 6) + 'Z'
+          + 'M' + f(a + 8) + ' ' + f(w) + 'L' + f(a + 15) + ' ' + f(w - 6) + 'L' + f(a + 15) + ' ' + f(w + 6) + 'Z"/>'
+          + '<circle class="ln f-gold" cx="' + f(a + 8) + '" cy="' + f(w) + '" r="2.2"/>';
+      }
+      return '';
+    }
+    function outfitBack(id, A) {
+      if (id === 'prints') {
+        var g = A.hips[0][1] + 9.5;
+        var mark = function (x, y, r) {
+          return '<g transform="translate(' + f(x) + ' ' + f(y) + ') scale(1 0.55) rotate(' + r + ')"><circle class="pr-ring" r="6" stroke-width="1.6"/>'
+            + '<path class="pr-mark" d="M-2.8 -2.2H2.8M0 -2.2V3.2M-2.8 0.8H2.8" stroke-width="1.2"/></g>';
+        };
+        return mark(18, g - 3, 20) + mark(32, g + 1.5, -10) + mark(100, g - 2, 15);
+      }
+      if (id !== 'cape') return '';
+      var L = A.shoulders[0], R = A.shoulders[1], y2 = A.box[3];
+      var top = Math.min(L[1], R[1]) - 3, hem = y2 + 2;
+      var a = L[0] + 5, b = R[0] - 5, ha = L[0] - 7, hb = R[0] + 7, n = 4, w = (hb - ha) / n;
+      var d = 'M' + f(a) + ' ' + f(top) + 'L' + f(b) + ' ' + f(top) + 'Q' + f(hb - 2) + ' ' + f((top + hem) / 2) + ' ' + f(hb) + ' ' + f(hem);
+      for (var i = 0; i < n; i++) d += 'Q' + f(hb - w * (i + 0.5)) + ' ' + f(hem + 4) + ' ' + f(hb - w * (i + 1)) + ' ' + f(hem);
+      d += 'Q' + f(ha + 2) + ' ' + f((top + hem) / 2) + ' ' + f(a) + ' ' + f(top) + 'Z';
+      return '<path class="ln f-wist" d="' + d + '"/>'
+        + '<path class="ln thin" d="M' + f(a + 3) + ' ' + f(top + 6) + 'Q' + f(ha + 5) + ' ' + f(hem - 8) + ' ' + f(ha + w * 0.9) + ' ' + f(hem + 1)
+        + 'M' + f(b - 3) + ' ' + f(top + 6) + 'Q' + f(hb - 5) + ' ' + f(hem - 8) + ' ' + f(hb - w * 0.9) + ' ' + f(hem + 1) + '"/>'
+        + '<path class="ln f-wist2" d="M' + f(a - 3) + ' ' + f(top - 1) + 'H' + f(b + 3) + 'L' + f(b - 1) + ' ' + f(top + 4) + 'H' + f(a + 1) + 'Z"/>';
+    }
+
+    // ── One mascot ────────────────────────────────────────────────
+    // Layers, back to front: cape, legs, body, outfit, face, arms, held item,
+    // hands, hat. A Sticker draws its whole outline twice behind it first:
+    // a rim, then the white cut.
+    function byId(list, id) { return list.find(function (x) { return x.id === id; }) || list[0]; }
+
+    function mascot(o) {
+      var style = byId(STYLES, o.style);
+      var st = style.id;
+      var A = anchors(o.kanji, style);
+      var pose = byId(POSES, o.pose);
+      var hat = byId(HATS, o.hat), item = byId(ITEMS, o.item), outfit = byId(OUTFITS, o.outfit), expr = byId(FACES, o.face);
+      if (!fits(hat, st)) hat = HATS[0];
+      if (!fits(item, st)) item = ITEMS[0];
+      if (!fits(outfit, st)) outfit = OUTFITS[0];
+      if (!fits(expr, st)) expr = FACES[0];
+      var fk = style.faceKind || st, lk = style.limbKind || st;
+      var ar = arms(lk, A, pose);
+      var hand = ar.at[1];
+      var held = item.svg ? at(hand.x, hand.y, item.svg, hand.up ? 8 : 14) : '';
+      var hatSvg = hat.svg ? at(A.top[0], A.top[1] + hat.sink, hat.svg, 0, st === 'tile' ? 1.15 : (style.hatScale || 0)) : '';
+      var wrap = function (svg) { return style.filter ? '<g filter="url(#' + style.filter + ')">' + svg + '</g>' : svg; };
+      var ground = A.hips[0][1] + (lk === 'nub' ? 10 : 13);
+      var shadow = '<ellipse class="shadow" cx="60" cy="' + f(ground) + '" rx="22" ry="3"/>';
+
+      var back = wrap(outfitBack(outfit.id, A));
+      var legsSvg = wrap(legs(lk, A));
+      var body = style.body(o.kanji);
+      var front = wrap(outfitFront(outfit.id, A));
+      var armsSvg = wrap(ar.arms);
+      var heldSvg = wrap(held);
+      var hands = wrap(ar.hands);
+      var hatW = wrap(hatSvg);
+      var faceSvg = face(fk, expr.id, A);
+
+      var silhouette = back + legsSvg + body + front + armsSvg + heldSvg + hands + hatW;
+      var s = shadow;
+      if (style.cut) s += '<g class="rim">' + silhouette + '</g><g class="cut">' + silhouette + '</g>';
+      s += back + legsSvg + body + front + faceSvg + armsSvg + heldSvg + hands + hatW;
+      if (o.debug) s += debugMarks(A);
+      var size = o.size || 96;
+      return '<svg class="m ms-' + st + (style.cls ? ' ' + style.cls : '') + '" viewBox="-4 -8 128 128" width="' + size + '" height="' + size + '" role="img" aria-label="'
+        + esc(o.kanji + ' · ' + style.name) + '">' + s + '</svg>';
+    }
+    function debugMarks(A) {
+      var dot = function (p) { return '<circle class="anchor" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="1.4"/>'; };
+      var b = A.box;
+      return '<rect class="anchor-box" x="' + f(b[0]) + '" y="' + f(b[1]) + '" width="' + f(b[2] - b[0]) + '" height="' + f(b[3] - b[1]) + '"/>'
+        + dot(A.top) + A.eyes.map(dot).join('') + dot(A.mouth) + A.shoulders.map(dot).join('') + A.hips.map(dot).join('')
+        + dot([A.neck.span[0], A.neck.y]) + dot([A.neck.span[1], A.neck.y])
+        + dot([A.waist.span[0], A.waist.y]) + dot([A.waist.span[1], A.waist.y]);
+    }
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+    // ── Colours that aren't semantic tokens: things' own colours ───
+    // Set once from the primitives; the Puni shades follow the skin.
+    var PALETTE_OF = { 'default': 'vermilion', ai: 'ai', matcha: 'matcha', sakura: 'sakura', fuji: 'fuji', urushi: 'vermilion', kinpaku: 'kin', sumi: 'sumi' };
+    function setThingColours() {
+      var r = document.documentElement.style;
+      var set = function (k, v) { r.setProperty('--m-' + k, v); };
+      set('ink', C.gray[800]); set('paper', C.white); set('paper-d', C.gray[100]); set('rim', C.gray[300]);
+      set('straw', C.kin[300]); set('straw-d', C.kin[500]); set('wood', C.kin[700]); set('gold', C.kin[500]);
+      set('red', C.vermilion[500]); set('indigo', C.ai[500]); set('indigo-d', C.ai[700]);
+      set('green', C.matcha[500]); set('green-l', C.matcha[300]); set('green-d', C.matcha[700]);
+      set('pink', C.sakura[300]); set('head', C.kin[50]); set('gold-l', C.kin[300]); set('gilt', C.kin[100]); set('red-d', C.vermilion[700]); set('pink-l', C.sakura[100]); set('wist', C.fuji[300]); set('wist-d', C.fuji[500]);
+      set('nori', C.sumi[900]); set('art-line', C.vermilion[950] || C.vermilion[900]); set('tear', C.ai[300]); set('black', C.black); set('tin', C.gray[300]); set('pink-d', C.sakura[500]);
+      set('orange', 'color-mix(in srgb, ' + C.coin[500] + ' 60%, ' + C.vermilion[500] + ')');
+      set('hit-d', 'color-mix(in srgb, ' + C.feedback.hit + ' 70%, ' + C.black + ')');
+      var p = C[PALETTE_OF[window.TOKENS.look().theme] || 'vermilion'];
+      set('p300', p[300]); set('p700', p[700]);
+    }
+
+    // Light and dark panes: each takes the skin's full set of tokens for
+    // its scheme, so both show true whatever the page's own scheme.
+    function flatten(obj, prefix, out) {
+      Object.keys(obj).forEach(function (k) {
+        var name = prefix ? prefix + '-' + k : k;
+        if (obj[k] && typeof obj[k] === 'object') flatten(obj[k], name, out);
+        else out['--' + name] = obj[k];
+      });
+      return out;
+    }
+    function paneCss() {
+      var theme = window.TOKENS.look().theme;
+      var css = ['light', 'dark'].map(function (sch) {
+        var vars = flatten(window.TOKENS.resolve(theme, sch), '', {});
+        return '.pane-' + sch + ' {' + Object.keys(vars).map(function (k) { return k + ':' + vars[k]; }).join(';') + '}';
+      }).join('\n');
+      document.getElementById('pane-css').textContent = css;
+    }
+    function panes(inner) {
+      var only = window.TOKENS.schemesOf(window.TOKENS.look().theme);
+      return ['light', 'dark'].map(function (sch) {
+        var label = sch === 'light' ? 'Light' : 'Dark';
+        if (only.indexOf(sch) < 0) label += ' (this skin is ' + only[0] + ' only)';
+        return '<div class="ma-pane pane-' + sch + '"><span class="ma-pane-label">' + label + '</span>' + inner() + '</div>';
+      }).join('');
+    }
+
+    // ── Picks, kept in this browser ────────────────────────────────
+    var KEY = 'kanjiru-mascot-art';
+    var picks = { style: 'maru', kanji: '字', hat: 'inkpad', outfit: 'prints', item: 'slip', face: 'happy', pose: 'wave', debug: false };
+    try { Object.assign(picks, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* a fresh start */ }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (e) { /* private mode */ } }
+    function dressed(extra) { return Object.assign({ style: picks.style, kanji: picks.kanji, hat: picks.hat, outfit: picks.outfit, item: picks.item, face: picks.face, pose: picks.pose }, extra); }
+    var BARE = { hat: 'none', outfit: 'none', item: 'none', face: 'happy', pose: 'rest' };
+    var DRESSED_SAMPLES = [
+      { kanji: '山', hat: 'kasa', outfit: 'none', item: 'dango', face: 'happy', pose: 'rest' },
+      { kanji: '木', hat: 'sprout', outfit: 'scarf', item: 'none', face: 'joy', pose: 'cheer' },
+      { kanji: '字', hat: 'kabuto', outfit: 'obi', item: 'fude', face: 'happy', pose: 'wave' }
+    ];
+
+    // ── Render ─────────────────────────────────────────────────────
+    var $ = function (id) { return document.getElementById(id); };
+
+    function renderStrip() {
+      $('strip').innerHTML = mascot(dressed({ size: 40 }));
+    }
+
+    function renderStyles() {
+      $('styles').innerHTML = GROUPS.map(function (g) {
+        return '<div class="ma-group"><h3>' + esc(g.title) + '</h3><p class="ma-sub">' + esc(g.sub) + '</p><div class="ma-styles">'
+          + STYLES.filter(function (s) { return s.group === g.id; }).map(styleCard).join('') + '</div></div>';
+      }).join('');
+    }
+    function styleCard(s) {
+      return '<button type="button" class="ma-pick" data-style="' + s.id + '" aria-pressed="' + (picks.style === s.id) + '">'
+          + '<span class="ma-name">' + esc(s.name) + '</span>'
+          + '<span class="ma-panes is-stacked">' + panes(function () {
+            return MAIN.map(function (k) { return mascot(Object.assign({ style: s.id, kanji: k, size: 76 }, BARE)); }).join('')
+              + (s.samples || DRESSED_SAMPLES).map(function (d) { return mascot(Object.assign({ style: s.id, size: 76 }, d)); }).join('');
+          }) + '</span>'
+          + '<span class="ma-desc">' + esc(s.desc) + '</span></button>';
+    }
+
+    function seg(key, list, label, kanji) {
+      return '<div class="ma-opt"><p class="ma-label">' + label + '</p><div class="ma-seg">'
+        + list.map(function (x) {
+          var id = typeof x === 'string' ? x : x.id, name = typeof x === 'string' ? x : (x.for ? '★ ' : '') + x.name;
+          return '<button type="button" data-key="' + key + '" data-val="' + esc(id) + '" aria-pressed="' + (picks[key] === id) + '"'
+            + (kanji ? ' class="kanji" lang="ja"' : '') + '>' + esc(name) + '</button>';
+        }).join('') + '</div></div>';
+    }
+    // The parts a style can wear, its own (★) first.
+    function own(list) {
+      var st = picks.style;
+      var ok = list.filter(function (x) { return fits(x, st); });
+      return [ok[0]].concat(ok.slice(1).filter(function (x) { return x.for; }), ok.slice(1).filter(function (x) { return !x.for; }));
+    }
+    function renderOpts() {
+      $('opts').innerHTML = seg('style', STYLES, 'Style')
+        + seg('kanji', ALL, 'Kanji (人 and 語 test the automatic placing)', true)
+        + seg('hat', own(HATS), 'Hat') + seg('outfit', own(OUTFITS), 'Outfit') + seg('item', own(ITEMS), 'Held item')
+        + seg('face', own(FACES), 'Face') + seg('pose', POSES, 'Pose')
+        + '<label class="ma-check"><input type="checkbox" id="debug"' + (picks.debug ? ' checked' : '') + '> Show the measured points (ink box, top, eyes, shoulders, hips, scarf and sash lines)</label>';
+    }
+    function renderStage() {
+      $('stage').innerHTML = panes(function () { return mascot(dressed({ size: 200, debug: picks.debug })); });
+      $('sizes').innerHTML = panes(function () {
+        return [120, 64, 40].map(function (n) { return mascot(dressed({ size: n })); }).join('');
+      });
+    }
+
+    function galleryRow(title, sub, list, key) {
+      return '<div><div class="ma-row-head"><h3>' + title + '</h3><span class="ma-desc">' + sub + '</span></div><div class="ma-items">'
+        + own(list).filter(function (x) { return x.id !== 'none'; }).map(function (x) {
+          return '<div class="ma-item"><div class="ma-item-row">'
+            + MAIN.map(function (k) {
+              var o = Object.assign({ style: picks.style, kanji: k, size: 88 }, BARE);
+              o[key] = x.id;
+              if (key === 'item') o.pose = 'wave';
+              return mascot(o);
+            }).join('')
+            + '</div><span class="ma-name">' + (x.for ? '★ ' : '') + esc(x.name) + '</span><span class="ma-desc">' + esc(x.desc || '') + '</span></div>';
+        }).join('') + '</div></div>';
+    }
+    function renderGallery() {
+      $('gallery').innerHTML = galleryRow('Hats', 'Sit on the kanji’s topmost point.', HATS, 'hat')
+        + galleryRow('Outfits', 'Follow the kanji’s width where they’re worn.', OUTFITS, 'outfit')
+        + galleryRow('Held items', 'In the raised hand.', ITEMS, 'item')
+        + galleryRow('Faces', 'The result card’s reactions.', FACES, 'face')
+        + galleryRow('Poses', '', POSES, 'pose');
+    }
+
+    function renderSummary() {
+      var lines = [
+        'Style: ' + byId(STYLES, picks.style).name,
+        'Try-on: ' + picks.kanji + ', ' + [byId(HATS, picks.hat), byId(OUTFITS, picks.outfit), byId(ITEMS, picks.item)]
+          .map(function (x) { return x.name; }).join(', ') + '; ' + byId(FACES, picks.face).name + ', ' + byId(POSES, picks.pose).name,
+        'Skin seen in: ' + window.TOKENS.look().theme
+      ];
+      $('summary').textContent = lines.join('\n');
+    }
+
+    // ── The drawn Daruma ──────────────────────────────────────────
+    // Each part is a picture with an anchor (parts.json): a body's at its
+    // face patch's middle, which is (0, 0) here; a face's at its patch's
+    // middle; a hat's and a held item's at the middle of its bottom; a
+    // hand's at its middle (the body's 'hand'). Layers, back to front:
+    // shadow, cape, body, the belly's kanji, outfit, face, hat, held item
+    // and the hand over it.
+    var ART_DIR = 'mascot-art/parts/';
+    var PARTS = null;
+    var ART = {
+      poses: [{ id: 'rest', name: 'At rest' }, { id: 'wave', name: 'Wave' }, { id: 'cheer', name: 'Cheer' }],
+      faces: [{ id: 'happy', name: 'Happy' }, { id: 'joy', name: 'Joy' }, { id: 'wow', name: 'Wow' }, { id: 'sad', name: 'Sad' }, { id: 'wish', name: 'Wish' }],
+      hats: [{ id: 'none', name: 'None' }, { id: 'kagami', name: 'Kagami mochi' }, { id: 'kasa', name: 'Straw kasa' },
+        { id: 'kabuto', name: 'Paper kabuto' }, { id: 'knit', name: 'Knit cap' }, { id: 'sprout', name: 'Sprout' }],
+      // pieces: an outfit drawn in more than one piece (the crest's brows and beard)
+      outfits: [{ id: 'none', name: 'None' }, { id: 'crest', name: 'Gold crest', pieces: ['brows', 'beard'] },
+        { id: 'scarf', name: 'Scarf' }, { id: 'obi', name: 'Obi sash' }, { id: 'cape', name: 'Cape' }],
+      items: [{ id: 'none', name: 'None' }, { id: 'mallet', name: 'Lucky mallet' }, { id: 'ema', name: 'Ema' }, { id: 'dango', name: 'Dango' },
+        { id: 'uchiwa', name: 'Uchiwa' }, { id: 'brush', name: 'Brush' }, { id: 'onigiri', name: 'Onigiri' }],
+      headTop: -70, ground: 135
+    };
+
+    // ── Tuning: where each part sits ──────────────────────────────
+    // One entry per part: x, y (where its anchor goes), s (size), r (turn,
+    // degrees), z (layer: higher is in front). A held item's x, y are from
+    // the hand, in the hand's turned frame, and it has one entry per pose;
+    // over: the hand is drawn again over it, closing on a handle.
+    // The defaults below; the editor ("Tune") saves changes to
+    // mascot-art/tuning.json, which wins.
+    var Z = { shadow: 0, back: 5, body: 10, kanji: 20, outfit: 30, face: 40, hat: 50, item: 60 };
+    var DEFAULTS = (function () {
+      var d = {
+        face: { x: 0, y: 0, s: 1, r: 0, z: Z.face },
+        // the belly's kanji: one place, whatever the outfit
+        kanji: { x: 0, y: 74, s: 38, r: 0, z: Z.kanji },
+        'outfit.crest.brows': { x: 0, y: -39, s: 0.62, r: 0, z: Z.outfit },
+        'outfit.crest.beard': { x: 0, y: 72, s: 0.74, r: 0, z: Z.outfit },
+        'outfit.scarf': { x: 1, y: 82, s: 0.92, r: 0, z: Z.outfit },
+        'outfit.obi': { x: 0, y: 114, s: 0.8, r: 0, z: Z.outfit },
+        'outfit.cape': { x: 0, y: 66, s: 1.12, r: 0, z: Z.back }
+      };
+      var sink = { kagami: 8, kasa: 26, kabuto: 24, knit: 32, sprout: 6 };
+      Object.keys(sink).forEach(function (h) { d['hat.' + h] = { x: 0, y: ART.headTop + sink[h], s: 1, r: 0, z: Z.hat }; });
+      // grip: the held point as a share of the picture; tilt; front: held up, over the hand
+      var items = { mallet: [0.15, -0.3, -10], ema: [0, -0.12, -6, true], dango: [-0.2, -0.05, -4], uchiwa: [-0.12, -0.05, -12],
+        brush: [-0.3, -0.1, -14], onigiri: [0, -0.1, -6, true] };
+      d.items = items;
+      return d;
+    })();
+    var TUNE = {};
+    function tuneKey(kind, o, extra) {
+      if (kind === 'item') return 'item.' + o.item + '.' + o.pose;
+      if (kind === 'hat') return 'hat.' + o.hat;
+      if (kind === 'outfit') return 'outfit.' + o.outfit + (extra ? '.' + extra : '');
+      return kind;
+    }
+    function defaultOf(key) {
+      if (DEFAULTS[key]) return DEFAULTS[key];
+      var m = /^item\.([a-z]+)\.([a-z]+)$/.exec(key);
+      if (m && DEFAULTS.items[m[1]] && PARTS) {
+        var g = DEFAULTS.items[m[1]], P = PARTS['item-' + m[1]], k = 0.55;
+        return { x: f(-g[0] * P.w * k), y: f(-g[1] * P.h * k), s: k, r: g[2] + (m[2] === 'rest' ? -24 : 0), z: Z.item, over: !g[3] };
+      }
+      return { x: 0, y: 0, s: 1, r: 0, z: 30 };
+    }
+    function tuneOf(key) { return Object.assign({}, defaultOf(key), TUNE[key] || {}); }
+
+    var artPicks = { pose: 'wave', face: 'happy', hat: 'kagami', outfit: 'crest', item: 'mallet', kanji: '字', debug: false };
+    try { Object.assign(artPicks, JSON.parse(localStorage.getItem(KEY + '-art') || '{}')); } catch (e) { /* a fresh start */ }
+    function saveArt() { try { localStorage.setItem(KEY + '-art', JSON.stringify(artPicks)); } catch (e) { /* private mode */ } }
+
+    function img(name, x, y, scale, extra) {
+      var p = PARTS[name], s = scale || 1;
+      return '<image href="' + ART_DIR + name + '.png" x="' + f(x - p.ax * s) + '" y="' + f(y - p.ay * s) + '" width="' + f(p.w * s) + '" height="' + f(p.h * s) + '"' + (extra || '') + '/>';
+    }
+    // One placed part: an outer group the editor can move while dragging,
+    // then the part's own place, turn and size.
+    function piece(key, name, t, edit) {
+      return '<g' + (edit ? ' data-piece="' + key + '"' : '') + '><g transform="translate(' + f(t.x) + ' ' + f(t.y) + ') rotate(' + f(t.r) + ')">'
+        + img(name, 0, 0, t.s) + '</g></g>';
+    }
+    function drawn(o) {
+      var size = o.size || 96;
+      var vb = '-170 -190 340 340';
+      if (!PARTS) return '<svg class="m" viewBox="' + vb + '" width="' + size + '" height="' + size + '"></svg>';
+      var B = PARTS['body-' + o.pose], edit = o.edit;
+      var layers = [];
+      var add = function (z, svg) { layers.push({ z: z, i: layers.length, svg: svg }); };
+      add(Z.shadow, '<ellipse class="art-shadow" cx="0" cy="' + ART.ground + '" rx="72" ry="8"/>');
+      add(Z.body, img('body-' + o.pose, 0, 0));
+      var outfit = byId(ART.outfits, o.outfit);
+      if (outfit.id !== 'none') {
+        (outfit.pieces || [null]).forEach(function (p) {
+          var key = tuneKey('outfit', o, p), t = tuneOf(key);
+          add(t.z, piece(key, 'outfit-' + (p || outfit.id), t, edit));
+        });
+      }
+      var kk = tuneKey('kanji', o), kt = tuneOf(kk);
+      add(kt.z, '<g' + (edit ? ' data-piece="' + kk + '"' : '') + '><g transform="translate(' + f(kt.x) + ' ' + f(kt.y) + ') rotate(' + f(kt.r) + ')">'
+        + kanjiText(o.kanji, 'art-kan', f(kt.s), 0, 0) + '</g></g>');
+      var ft = tuneOf('face');
+      add(ft.z, piece('face', 'face-' + o.face, Object.assign({}, ft, { s: ft.s * B.pw / PARTS['face-' + o.face].pw }), edit));
+      if (o.hat !== 'none') { var hk = tuneKey('hat', o), ht = tuneOf(hk); add(ht.z, piece(hk, 'hat-' + o.hat, ht, edit)); }
+      if (o.item !== 'none') {
+        var ik = tuneKey('item', o), it = tuneOf(ik), H = B.hand;
+        // the item turns about the hand
+        add(it.z, '<g' + (edit ? ' data-piece="' + ik + '"' : '') + '><g transform="translate(' + H[0] + ' ' + H[1] + ') rotate(' + f(it.r) + ')">'
+          + img('item-' + o.item, it.x, it.y, it.s) + '</g></g>');
+        // a handle goes under the hand: the hand is drawn again over it
+        if (it.over) add(it.z + 0.5, img('hand-' + o.pose, H[0], H[1]));
+      }
+      layers.sort(function (a, b) { return a.z - b.z || a.i - b.i; });
+      var s = layers.map(function (l) { return l.svg; }).join('');
+      if (o.debug) {
+        var H2 = B.hand;
+        s += '<circle class="art-dot" cx="0" cy="0" r="4"/><circle class="art-dot" cx="' + H2[0] + '" cy="' + H2[1] + '" r="4"/>'
+          + '<circle class="art-dot" cx="0" cy="' + ART.headTop + '" r="4"/>';
+      }
+      return '<svg class="m" viewBox="' + vb + '" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(o.kanji + ' · Daruma') + '">' + s + '</svg>';
+    }
+    function artSeg(key, list, label, kanji) {
+      return '<div class="ma-opt"><p class="ma-label">' + label + '</p><div class="ma-seg">'
+        + list.map(function (x) {
+          var id = typeof x === 'string' ? x : x.id, name = typeof x === 'string' ? x : x.name;
+          return '<button type="button" data-art="' + key + '" data-val="' + esc(id) + '" aria-pressed="' + (artPicks[key] === id) + '"'
+            + (kanji ? ' class="kanji" lang="ja"' : '') + '>' + esc(name) + '</button>';
+        }).join('') + '</div></div>';
+    }
+    function renderArt() {
+      $('art-opts').innerHTML = artSeg('kanji', ALL, 'Kanji', true) + artSeg('pose', ART.poses, 'Pose') + artSeg('face', ART.faces, 'Face')
+        + artSeg('hat', ART.hats, 'Hat') + artSeg('outfit', ART.outfits, 'Outfit') + artSeg('item', ART.items, 'Held item')
+        + '<label class="ma-check"><input type="checkbox" id="art-debug"' + (artPicks.debug ? ' checked' : '') + '> Show the anchors (face patch, hand, head top)</label>';
+      renderArtStage();
+      renderTuner();
+      // Every part in one row of its kind, each on the same bare Daruma, large.
+      var row = function (title, list, key, extra) {
+        var shown = list.filter(function (x) { return x.id !== 'none'; });
+        return '<div><div class="ma-row-head"><h3>' + title + '</h3></div>'
+          + '<div class="art-row" style="--n: ' + shown.length + '">'
+          + shown.map(function (x) {
+            var o = Object.assign({ kanji: artPicks.kanji, pose: 'rest', face: 'happy', hat: 'none', outfit: 'none', item: 'none', size: 200 }, extra);
+            o[key] = x.id;
+            return '<figure class="art-cell">' + drawn(o) + '<figcaption class="ma-name">' + esc(x.name) + '</figcaption></figure>';
+          }).join('') + '</div></div>';
+      };
+      $('art-gallery').innerHTML = row('Poses', ART.poses, 'pose') + row('Faces', ART.faces, 'face') + row('Hats', ART.hats, 'hat')
+        + row('Outfits', ART.outfits, 'outfit')
+        + ART.poses.map(function (p) { return row('Held items · ' + p.name.toLowerCase(), ART.items, 'item', { pose: p.id }); }).join('');
+    }
+    function renderArtStage() {
+      var pick = function (extra) { return Object.assign({}, artPicks, extra); };
+      $('art-stage').innerHTML = panes(function () { return drawn(pick({ size: 200 })); });
+      $('art-sizes').innerHTML = panes(function () { return [120, 64, 40].map(function (n) { return drawn(pick({ size: n, debug: false })); }).join(''); });
+    }
+
+    // ── The editor ────────────────────────────────────────────────
+    // Drag a part on the big stage to move it; the fields and sliders set
+    // its place, size, turn and layer. Changes are kept in this browser at
+    // once and written to mascot-art/tuning.json with Save.
+    var sel = 'face', dirty = false;
+    try {
+      var draft = JSON.parse(localStorage.getItem(KEY + '-tune') || 'null');
+      if (draft) { TUNE = draft.tune || {}; dirty = !!draft.dirty; }
+    } catch (e) { /* a fresh start */ }
+    function keepDraft() { try { localStorage.setItem(KEY + '-tune', JSON.stringify({ tune: TUNE, dirty: dirty })); } catch (e) { /* private mode */ } }
+    function partsOnStage() {
+      var o = artPicks, list = [];
+      if (o.hat !== 'none') list.push({ key: tuneKey('hat', o), name: 'Hat: ' + byId(ART.hats, o.hat).name });
+      var outfit = byId(ART.outfits, o.outfit);
+      if (outfit.id !== 'none') (outfit.pieces || [null]).forEach(function (p) {
+        list.push({ key: tuneKey('outfit', o, p), name: outfit.name + (p ? ' (' + p + ')' : '') });
+      });
+      if (o.item !== 'none') list.push({ key: tuneKey('item', o), name: byId(ART.items, o.item).name + ' (' + byId(ART.poses, o.pose).name.toLowerCase() + ')' });
+      list.push({ key: 'face', name: 'Face (every face)' });
+      list.push({ key: 'kanji', name: 'Kanji (every outfit)' });
+      return list;
+    }
+    function setTune(key, change) {
+      TUNE[key] = Object.assign(tuneOf(key), change);
+      Object.keys(TUNE[key]).forEach(function (k) { if (typeof TUNE[key][k] === 'number') TUNE[key][k] = Math.round(TUNE[key][k] * 100) / 100; });
+      dirty = true; keepDraft();
+    }
+    function field(id, label, value, min, max, step) {
+      return '<label class="tn-field"><span>' + label + '</span>'
+        + '<input type="range" data-tune="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '">'
+        + '<input type="number" data-tune="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '"></label>';
+    }
+    function renderTuner() {
+      if (!PARTS) return;
+      var list = partsOnStage();
+      if (!list.some(function (p) { return p.key === sel; })) sel = list[0].key;
+      var o = Object.assign({}, artPicks, { size: 460, edit: true, debug: false });
+      $('tn-stage').innerHTML = '<div class="ma-pane pane-light">' + drawn(o) + '</div>';
+      var t = tuneOf(sel), isKanji = sel === 'kanji', isItem = sel.indexOf('item.') === 0;
+      // the layers, front first, so Forward and Back read top to bottom
+      var order = layerList(o);
+      $('tn-controls').innerHTML = '<div class="ma-opt"><p class="ma-label">Part (or tap it on the stage)</p><div class="ma-seg">'
+        + list.map(function (p) { return '<button type="button" data-sel="' + p.key + '" aria-pressed="' + (p.key === sel) + '">' + esc(p.name) + '</button>'; }).join('')
+        + '</div></div>'
+        + field('x', 'Across', t.x, -170, 170, 1) + field('y', 'Up and down', t.y, -190, 190, 1)
+        + (isKanji ? field('s', 'Size', t.s, 10, 90, 1) : field('s', 'Size', t.s, 0.2, 2.5, 0.01))
+        + field('r', 'Turn', t.r, -180, 180, 1)
+        + (isItem ? '<label class="ma-check"><input type="checkbox" id="tn-over"' + (t.over ? ' checked' : '') + '> The hand closes over it (a handle); off: held in front of the hand</label>' : '')
+        + '<div class="ma-opt"><p class="ma-label">Layer, front first</p><ol class="tn-layers">'
+        + order.map(function (l) { return '<li' + (l.key === sel ? ' class="is-sel"' : '') + '>' + esc(l.name) + '</li>'; }).join('') + '</ol>'
+        + '<div class="btn-row"><button type="button" class="btn btn-secondary btn-small" data-z="1">Bring forward</button>'
+        + '<button type="button" class="btn btn-secondary btn-small" data-z="-1">Send back</button></div></div>'
+        + '<div class="btn-row">'
+        + (isItem ? '<button type="button" class="btn btn-secondary btn-small" id="tn-poses">Copy to the other poses</button>' : '')
+        + '<button type="button" class="btn btn-secondary btn-small" id="tn-reset">Reset this part</button></div>'
+        + '<div class="btn-row"><button type="button" class="btn btn-primary btn-small" id="tn-save">Save to file</button>'
+        + '<button type="button" class="btn btn-secondary btn-small" id="tn-copy">Copy as text</button></div>'
+        + '<p class="ma-desc" id="tn-status">' + (dirty ? 'Changes not saved to the file yet.' : 'Saved.') + '</p>';
+      outline();
+    }
+    // Every layer on the stage, front first, with the parts the editor can move.
+    function layerList(o) {
+      var B = { key: 'body', name: 'Body', z: Z.body }, out = [B, { key: 'shadow', name: 'Shadow', z: Z.shadow }];
+      partsOnStage().forEach(function (p) { out.push({ key: p.key, name: p.name, z: tuneOf(p.key).z }); });
+      if (o.item !== 'none' && tuneOf(tuneKey('item', o)).over) out.push({ key: 'hand', name: 'Hand (over the item)', z: tuneOf(tuneKey('item', o)).z + 0.5 });
+      return out.sort(function (a, b) { return b.z - a.z; });
+    }
+    function outline() {
+      var svg = $('tn-stage').querySelector('svg'), g = svg && svg.querySelector('[data-piece="' + sel + '"]');
+      if (!g) return;
+      var b = g.getBBox(), pad = 3;
+      svg.insertAdjacentHTML('beforeend', '<rect class="tn-sel" x="' + f(b.x - pad) + '" y="' + f(b.y - pad) + '" width="' + f(b.width + pad * 2) + '" height="' + f(b.height + pad * 2) + '"/>');
+    }
+    function afterChange() { renderTuner(); renderArtStage(); }
+
+    // Moving by dragging: the outer group follows the pointer, then the
+    // move is written into the part's place when the pointer lets go.
+    var drag = null;
+    function svgPoint(svg, e) {
+      var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+      return p.matrixTransform(svg.getScreenCTM().inverse());
+    }
+    $('tn-stage').addEventListener('pointerdown', function (e) {
+      var g = e.target.closest('[data-piece]');
+      if (!g) return;
+      var svg = g.ownerSVGElement;
+      if (sel !== g.dataset.piece) { sel = g.dataset.piece; renderTuner(); g = $('tn-stage').querySelector('[data-piece="' + sel + '"]'); svg = g.ownerSVGElement; }
+      drag = { g: g, svg: svg, start: svgPoint(svg, e), d: { x: 0, y: 0 } };
+      $('tn-stage').setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    $('tn-stage').addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var p = svgPoint(drag.svg, e);
+      drag.d = { x: p.x - drag.start.x, y: p.y - drag.start.y };
+      drag.g.setAttribute('transform', 'translate(' + f(drag.d.x) + ' ' + f(drag.d.y) + ')');
+      var r = drag.svg.querySelector('.tn-sel');
+      if (r) r.setAttribute('transform', 'translate(' + f(drag.d.x) + ' ' + f(drag.d.y) + ')');
+    });
+    function endDrag() {
+      if (!drag) return;
+      var d = drag.d, t = tuneOf(sel);
+      drag = null;
+      if (!d.x && !d.y) return;
+      if (sel.indexOf('item.') === 0) {
+        // an item's place is in the hand's turned frame
+        var a = -t.r * Math.PI / 180;
+        d = { x: d.x * Math.cos(a) - d.y * Math.sin(a), y: d.x * Math.sin(a) + d.y * Math.cos(a) };
+      }
+      setTune(sel, { x: t.x + d.x, y: t.y + d.y });
+      afterChange();
+    }
+    $('tn-stage').addEventListener('pointerup', endDrag);
+    $('tn-stage').addEventListener('pointercancel', endDrag);
+
+    // Arrow keys nudge the part (Shift: 10 at a time).
+    $('tn-stage').addEventListener('keydown', function (e) {
+      var step = e.shiftKey ? 10 : 1, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      var t = tuneOf(sel);
+      setTune(sel, { x: t.x + d[0], y: t.y + d[1] });
+      afterChange();
+    });
+
+    $('tn-controls').addEventListener('input', function (e) {
+      var k = e.target.dataset.tune;
+      if (!k) return;
+      var v = parseFloat(e.target.value);
+      if (isNaN(v)) return;
+      var change = {}; change[k] = v;
+      setTune(sel, change);
+      // keep the slider and the number in step without redrawing the fields
+      Array.prototype.forEach.call($('tn-controls').querySelectorAll('[data-tune="' + k + '"]'), function (x) { if (x !== e.target) x.value = v; });
+      var o = Object.assign({}, artPicks, { size: 460, edit: true, debug: false });
+      $('tn-stage').innerHTML = '<div class="ma-pane pane-light">' + drawn(o) + '</div>';
+      outline();
+      $('tn-status').textContent = 'Changes not saved to the file yet.';
+      renderArtStage();
+    });
+    $('tn-controls').addEventListener('change', function (e) {
+      if (e.target.id === 'tn-over') { setTune(sel, { over: e.target.checked }); afterChange(); }
+    });
+    $('tn-controls').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.sel) { sel = b.dataset.sel; renderTuner(); return; }
+      if (b.dataset.z) {
+        // step past the next layer in that direction
+        var o = artPicks, order = layerList(o).slice().reverse(), i = order.findIndex(function (l) { return l.key === sel; });
+        var j = i + parseInt(b.dataset.z, 10);
+        if (j < 0 || j >= order.length) return;
+        var other = order[j].z;
+        setTune(sel, { z: other + (b.dataset.z === '1' ? 1 : -1) });
+        afterChange();
+        return;
+      }
+      if (b.id === 'tn-reset') { delete TUNE[sel]; dirty = true; keepDraft(); afterChange(); return; }
+      if (b.id === 'tn-poses') {
+        var t = tuneOf(sel), base = sel.replace(/\.[a-z]+$/, '');
+        ART.poses.forEach(function (p) { if (base + '.' + p.id !== sel) TUNE[base + '.' + p.id] = Object.assign({}, t); });
+        dirty = true; keepDraft(); afterChange();
+        $('tn-status').textContent = 'Copied to the other poses; not saved to the file yet.';
+        return;
+      }
+      if (b.id === 'tn-save') {
+        $('tn-status').textContent = 'Saving…';
+        fetch(TUNE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(TUNE) })
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(function () { dirty = false; keepDraft(); $('tn-status').textContent = 'Saved to review/mascot-art/tuning.json.'; })
+          .catch(function () { $('tn-status').textContent = 'Couldn’t save: the page needs the PHP server (php -S). Use Copy as text instead.'; });
+        return;
+      }
+      if (b.id === 'tn-copy') {
+        var text = JSON.stringify(TUNE, null, 1);
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { $('tn-status').textContent = 'Copied.'; });
+        else window.prompt('Copy this:', text);
+      }
+    });
+
+    var TUNE_URL = 'mascot-art/tuning.php';
+    Promise.all([
+      fetch(ART_DIR + 'parts.json').then(function (r) { return r.json(); }),
+      fetch(TUNE_URL).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+    ]).then(function (res) {
+      PARTS = res[0];
+      // unsaved changes in this browser win over the file
+      if (!dirty) TUNE = res[1] && !Array.isArray(res[1]) ? res[1] : {};
+      renderArt();
+    });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-art]');
+      if (!b) return;
+      artPicks[b.dataset.art] = b.dataset.val;
+      saveArt(); renderArt();
+    });
+    document.addEventListener('change', function (e) {
+      if (e.target.id !== 'art-debug') return;
+      artPicks.debug = e.target.checked; saveArt(); renderArt();
+    });
+
+    function render() { renderArt(); renderStrip(); renderStyles(); renderOpts(); renderStage(); renderGallery(); renderSummary(); }
+
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-style], [data-key]');
+      if (!b) return;
+      if (b.dataset.style || b.dataset.key === 'style') {
+        picks.style = b.dataset.style || b.dataset.val;
+        // A part made for another style comes off.
+        [['hat', HATS, 'none'], ['outfit', OUTFITS, 'none'], ['item', ITEMS, 'none'], ['face', FACES, 'happy']].forEach(function (r) {
+          if (!fits(byId(r[1], picks[r[0]]), picks.style)) picks[r[0]] = r[2];
+        });
+      } else picks[b.dataset.key] = b.dataset.val;
+      save();
+      render();
+    });
+    document.addEventListener('change', function (e) {
+      if (e.target.id !== 'debug') return;
+      picks.debug = e.target.checked;
+      save();
+      renderStage();
+    });
+
+    $('copy').addEventListener('click', function () {
+      var text = $('summary').textContent;
+      var done = function () { $('copy').textContent = 'Copied'; setTimeout(function () { $('copy').textContent = 'Copy'; }, 1600); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () {});
+      else { var r = document.createRange(); r.selectNodeContents($('summary')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    });
+
+    // ── Skin and scheme ────────────────────────────────────────────
+    var NAMES = { 'default': 'Shu (default)', ai: 'Ai', matcha: 'Matcha', sakura: 'Sakura', fuji: 'Fuji', urushi: 'Urushi', kinpaku: 'Kinpaku', sumi: 'Sumi' };
+    var look = window.TOKENS.look();
+    $('skin').innerHTML = Object.keys(window.TOKENS.themes).map(function (id) {
+      return '<option value="' + id + '"' + (id === look.theme ? ' selected' : '') + '>' + esc(NAMES[id] || id) + '</option>';
+    }).join('');
+    function syncScheme() {
+      var now = window.TOKENS.look();
+      var can = window.TOKENS.schemesOf(now.theme);
+      Array.prototype.forEach.call($('scheme').querySelectorAll('button'), function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.scheme === now.scheme));
+        b.disabled = can.indexOf(b.dataset.scheme) < 0;
+      });
+    }
+    $('skin').addEventListener('change', function () {
+      window.TOKENS.applyLook($('skin').value, window.TOKENS.look().scheme);
+      syncScheme(); setThingColours(); paneCss(); render();
+    });
+    $('scheme').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b || b.disabled) return;
+      window.TOKENS.applyLook(window.TOKENS.look().theme, b.dataset.scheme);
+      syncScheme();
+    });
+
+    syncScheme();
+    setThingColours();
+    paneCss();
+    render();
+    window.mascotArt = { mascot: mascot, anchors: anchors, STYLES: STYLES, drawn: drawn, ART: ART };  // for the console
+    // The serif arrives after first paint; nothing to redo, since the text
+    // is live SVG, but the debug box is from KanjiVG and needs no font.
+  })();
+  </script>
+</body>
+</html>
