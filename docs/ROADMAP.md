@@ -2,7 +2,7 @@
 
 The big steps from here to launch, in order, each with a prompt to start its own thread in `D:\Dropbox\Clearful\apps\kanjiru`. Tick a step off here when it merges.
 
-Last updated: 2026-11-11.
+Last updated: 2026-12-18.
 
 ## Done
 
@@ -43,7 +43,8 @@ You: review words  (any time; the game only uses words marked Keep)
   2. ~~The Apps page card (item 4 of step 8b).~~ Done 2026-11-11 (Clearful PR #11).
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
-- **Next: step 9, the audit follow-ups (agreed 2026-11-11).** Four PRs, planned in full below. On hold until the user's weekly usage resets; start with 9.1 when the user says go.
+- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; start with 10.1. 10.3a and 10.4a can run in parallel threads any time.
+- **Waiting: step 9, the audit follow-ups (agreed 2026-11-11).** Four PRs, planned in full below. 9.1 (tests before every deploy) is small and worth doing before step 10; 9.4 comes before kanji fonts.
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
 - **Words:** 460 answers from 603 Keep words are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
 
@@ -305,6 +306,60 @@ Done when the About screen credits every source, it passes the accessibility che
 Kanjiru step 9.<n>: <title from docs/ROADMAP.md, step 9>.
 
 Read CLAUDE.md, docs/DESIGN.md and docs/ROADMAP.md first; step 9 holds the agreed plan for this PR, its decisions and its checks. Work on a new branch from main. Follow "Every PR" in step 9: the self-checks, the docs, and who merges. Ask me only where step 9 says the user is needed.
+```
+
+---
+
+## 10. Shop, modes and album
+
+**Agreed with the user on 2026-12-18.** More to spend points on, and more to play. The decisions are in docs/DESIGN.md, "Shop, modes and album". Four bundles, simplest first, one PR each: 10.1, 10.2, 10.3, 10.4. Two pieces, 10.3a and 10.4a, touch only `review/`, `tools/` and `data/`, so they can run in parallel threads any time, each in its own worktree.
+
+```
+10.1 Shop ──► 10.2 Modes ──► 10.3 Album ──► 10.4 四字熟語
+              10.3a Mascot art (any time) ──┘       │
+              10.4a Idiom word list (any time) ─────┘
+```
+
+**Every bundle:** a new branch from `main`. The self-checks in step 9's "Every PR" (both test suites, the pages at phone and desktop sizes in light and dark, contrast in all 8 skins, no console errors or `[kanjiru config]` warnings). Every new word in English and Japanese. New save keys only where possible (no version bump). The docs updated: CLAUDE.md's key files, DESIGN.md (Proposed → Decided as the user confirms), this step ticked. Before merging, a local server link so the user can test on the PC and phone; the user says when to push to prod.
+
+### 10.1 Shop: new look slots and omikuji
+
+1. **Three new look slots** in `js/config/skins.js`, on the Points page with examples like the others: board paper (`paper`), key style (`keys`) and coin design (`coin`, drawn in `js/coin.js`). An even number each, some free, the rest to buy; propose the looks and prices to the user first.
+2. **Seasonal looks:** an `available: { from, to }` window (month-day, every year) on any look. Out of season it leaves the shop; owners keep it. Start with a New Year look, late December to mid-January.
+3. **Omikuji:** `js/config/omikuji.js` holds every setting (price 500, tiers with odds and prizes, the guarantee, duplicates and full hints into points, a daily cap, off). Prizes: points, hints, and shop looks not owned. A draw is a ledger entry with its result. The draw's animation (box, stick, slip) under the right motion tokens, still under reduced motion. The odds on show. Where it sits (a section of the Points page, or a page of its own) is the user's call at the start.
+4. **Tests:** the average return under the price (owning nothing and owning everything), the guarantee, duplicates, a merge that doesn't draw again.
+
+### 10.2 Modes: the mode picker and Reverse
+
+1. **The mode picker** on the play page: a card per listed mode, each with Continue for its game on the go (`save.playing` is already by mode) and only its own switches (a new mode field naming the switches it supports). Modes are free.
+2. **Streaks per mode and overall** (`js/engine/stats.js`), from history. Streak rewards pay on the overall streak only. The Points page and result card show both.
+3. **Reverse:** a new mode on the main answers, with the meaning shown from the start (the mode's own setting, not the level's). Proposed: 4 rows, 0.75 points, no Meaning hint; confirm with the user. Its name and numeral are the user's call.
+
+### 10.3a Mascot art (any time, in parallel)
+
+A dev page, `review/mascot.html`, like `review/hint-art.html`: a few styles for a kanji come to life (face, arms, legs) on two or three kanji, with sample hats, outfits and held items, in light and dark. Original designs only. The user picks a style; nothing in the game changes.
+
+### 10.3 Album: the kanji album, its shop and the mascot
+
+1. **The album page** (`#album`), in place of the history list on the play page: a card per kanji solved, from history, and the count collected. A card opens to its readings, meanings, stroke order (KanjiVG strokes for answer kanji, loaded only when a card opens) and every game it was in, each opening to its final board with Delete, as history does now.
+2. **The album's shop:** a catalogue, `js/config/album.js`, with the looks' unlock shape, bought through `js/shop.js`: covers, page paper, card frames, stickers in fixed spots.
+3. **The mascot**, in the style the user picked in 10.3a: its kanji (any solved), face, hats, outfits, held items, all from the album's shop. On the album's cover, and a reaction on the result card.
+4. Album items join the omikuji's prizes, if the user agrees.
+
+### 10.4a Idiom word list (any time, in parallel)
+
+Data only (`tools/`, `data/`). The full JMdict (pinned, like the others) for 四字熟語 whose kanji are all jōyō; a native reader's pass like `docs/NATIVE-AUDIT.md` (real idioms only, not plain compounds); hand-written meanings in English and Japanese that never use the answer's own kanji; the words on the review page for the user's Keep or Cut; an idiom list in `data/game/answers.json` (`LISTS` in `tools/compile_game.py`). Pin the new source in `data/ATTRIBUTION.md`.
+
+### 10.4 四字熟語: the idiom mode
+
+1. **A guess is four whole kanji,** each green, yellow or grey, from a keyboard of kanji (the answer's four and decoys). It brings back `guess: 'kanji'` from the retired Easy level.
+2. **Proposed:** a small mark on a guessed kanji that shares a part with the answer's kanji in that cell.
+3. Which switches and hints the mode has, its rows and its points: propose to the user at the start.
+
+```
+Kanjiru step 10.<n>: <title from docs/ROADMAP.md, step 10>.
+
+Read CLAUDE.md, docs/DESIGN.md and docs/ROADMAP.md first; step 10 holds the agreed plan for this bundle and DESIGN.md "Shop, modes and album" its decisions. Work on a new branch from main (in its own worktree if another thread is running). Follow "Every bundle" in step 10. Ask me first where step 10 says the user decides.
 ```
 
 ---
