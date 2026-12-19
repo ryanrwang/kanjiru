@@ -12,7 +12,9 @@
 The `idiom` list (四字熟語, step 10.4) comes from data/idioms.json
 (tools/build_idioms.py) and the review page's own Keep or Cut for idioms
 (data/review.json `idioms`), with the hand-written meanings in
-data/idioms-hand.json. It never touches the main list.
+data/idioms-hand.json. It never touches the main list. It's written to a
+file of its own, data/game/idioms.json (LISTS `file`), loaded only when
+Idioms is opened.
 
 Hand-written data goes in on the way (HAND_FILES): English meanings where
 the dictionary's mislead, and the one-kanji answers' jōyō readings and words.
@@ -89,11 +91,16 @@ LOOSE_STROKES = ("丨", "丶", "丿", "乙", "亅")
 # kanji (docs/DESIGN.md, "Shop, modes and album").
 #
 # `ship`: False builds and counts the list but leaves it out of answers.json,
-# so players don't download a list no mode plays yet. The idiom list waits
-# for its mode (docs/ROADMAP.md, step 10.4): set it True then.
+# so players don't download a list no mode plays yet (the idiom list did,
+# until its mode played, step 10.4).
+#
+# `file`: the list goes in a file of its own in data/game/, with its words'
+# readings and meanings, and answers.json `files` names it and counts its
+# answers. The game loads it only when its mode is opened, so players who
+# never play Idioms don't download it (js/engine/data.js loadList()).
 LISTS = {
     "main": {"lengths": (1, 2, 3, 4), "parts": (4, 6), "without": LOOSE_STROKES, "daily": False},
-    "idiom": {"source": "idioms", "lengths": (4,), "daily": False, "ship": False},
+    "idiom": {"source": "idioms", "lengths": (4,), "daily": False, "file": "idioms.json"},
 }
 
 # Each source's decisions in data/review.json.
@@ -354,6 +361,55 @@ def apply_hand(doc: dict, en: dict | None, one: dict | None) -> dict:
 
 
 # --------------------------------------------------------------------------
+# Lists in files of their own
+# --------------------------------------------------------------------------
+
+def split_files(doc: dict, lists: dict = LISTS) -> dict:
+    """Moves each list with a `file` out of answers.json into a file of its
+    own: its answers, its words' [reading, meanings] and its meanings in
+    other languages. answers.json keeps `files`: { list: { file, count } }.
+    Returns { file name: that file's content }."""
+    out = {}
+    for name, rule in lists.items():
+        if "file" not in rule or name not in doc["answers"]:
+            continue
+        items = doc["answers"].pop(name)
+        others = {w for rest in doc["answers"].values() for w in rest}
+        mine = [w for w in items if w not in others]
+        words = {w: doc["words"].pop(w) for w in mine if w in doc["words"]}
+        meanings = {lang: {w: given.pop(w) for w in mine if w in given}
+                    for lang, given in (doc.get("meanings") or {}).items()}
+        doc.setdefault("files", {})[name] = {"file": rule["file"], "count": len(items)}
+        out[rule["file"]] = {
+            "about": f"The {name} list, loaded only when its mode is opened (answers.json files). "
+                     "Written by tools/compile_game.py; words gives each answer's [reading, meanings], "
+                     "meanings each answer's meaning in other languages.",
+            "list": name,
+            "answers": items,
+            "words": words,
+            "meanings": meanings,
+        }
+    return out
+
+
+def list_text(doc: dict) -> str:
+    """A list's own file, one answer and one word per line."""
+    lines = ["{", f'"about":{dumps(doc["about"])},', f'"list":{dumps(doc["list"])},']
+    body = ",\n".join(dumps(w) for w in doc["answers"])
+    lines.append('"answers":[' + (f"\n{body}\n" if body else "") + "],")
+    word_lines = ",\n".join(f"{dumps(w)}:{dumps(info)}" for w, info in doc["words"].items())
+    lines.append('"words":{' + (f"\n{word_lines}\n" if word_lines else "") + "},")
+    langs = list(doc["meanings"].items())
+    lines.append('"meanings":{')
+    for i, (lang, items) in enumerate(langs):
+        text = ",\n".join(f"{dumps(w)}:{dumps(m)}" for w, m in items.items())
+        lines.append(f"{dumps(lang)}:{{" + (f"\n{text}\n" if text else "") + "}" + ("," if i < len(langs) - 1 else ""))
+    lines.append("}")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+# --------------------------------------------------------------------------
 # Writing
 # --------------------------------------------------------------------------
 
@@ -370,18 +426,20 @@ def answers_text(doc: dict) -> str:
         lines.append(f"{dumps(length)}:[" + (f"\n{body}\n" if items else "") + "]" + ("," if i < len(entries) - 1 else ""))
     lines.append("},")
     word_lines = ",\n".join(f"{dumps(w)}:{dumps(info)}" for w, info in doc["words"].items())
-    more = [key for key in ("forms", "meanings") if key in doc]
+    more = [key for key in ("forms", "meanings", "files") if key in doc]
     lines.append('"words":{' + (f"\n{word_lines}\n" if word_lines else "") + "}" + ("," if more else ""))
     if "forms" in doc:
         form_lines = ",\n".join(f"{dumps(k)}:{dumps(w)}" for k, w in doc["forms"].items())
-        lines.append('"forms":{' + (f"\n{form_lines}\n" if form_lines else "") + "}" + ("," if "meanings" in doc else ""))
+        lines.append('"forms":{' + (f"\n{form_lines}\n" if form_lines else "") + "}" + ("," if "meanings" in doc or "files" in doc else ""))
     if "meanings" in doc:
         langs = list(doc["meanings"].items())
         lines.append('"meanings":{')
         for i, (lang, items) in enumerate(langs):
             body = ",\n".join(f"{dumps(w)}:{dumps(text)}" for w, text in items.items())
             lines.append(f"{dumps(lang)}:{{" + (f"\n{body}\n" if body else "") + "}" + ("," if i < len(langs) - 1 else ""))
-        lines.append("}")
+        lines.append("}" + ("," if "files" in doc else ""))
+    if "files" in doc:
+        lines.append(f'"files":{dumps(doc["files"])}')
     lines.append("}")
     return "\n".join(lines) + "\n"
 
@@ -431,11 +489,16 @@ def main(argv: list[str] | None = None) -> int:
     given = {lang: read_json(path) for lang, path in MEANING_FILES.items()}
     given["ja"] = {**idiom_ja, **(given.get("ja") or {})}
     doc["meanings"], meaning_report = compile_meanings(doc["answers"], given)
+    apart = split_files(doc)
     text = answers_text(doc)
 
     args.out.mkdir(parents=True, exist_ok=True)
     write_text(args.out / "kanji.json", kanji_text)
     write_text(args.out / "answers.json", text)
+    for name, list_doc in apart.items():
+        list_file = list_text(list_doc)
+        write_text(args.out / name, list_file)
+        print(f"{name}: {len(list_doc['answers'])} answers of the {list_doc['list']} list, {size_note(list_file)}")
 
     print(f"kanji.json: {len(candidates['kanji'])} kanji, {size_note(kanji_text)}")
     print(f"answers.json: {size_note(text)}, epoch {doc['epoch']} "

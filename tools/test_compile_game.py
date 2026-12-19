@@ -330,6 +330,33 @@ class Idioms(unittest.TestCase):
         self.assertEqual(report["lists"]["idiom"]["answers"], 1)
         self.assertFalse(report["lists"]["idiom"]["shipped"])
 
+    def test_a_list_with_a_file_moves_out_of_answers_json(self):
+        lists = {**TEST_LISTS, "idiom": {**IDIOM_LISTS["idiom"], "file": "idioms.json"}}
+        doc, _ = cg.compile_answers(CANDIDATES, idiom_review("時々刻々", "明明白白", words=("明", "日本")), None, BEFORE, EPOCH, lists, IDIOMS)
+        en, ja = cg.idiom_meanings({"keep": {"時々刻々": {"en": ["moment by moment"], "ja": "どんどん移り変わるさま"}}})
+        cg.apply_hand(doc, en, {})
+        doc["meanings"], _ = cg.compile_meanings(doc["answers"], {"ja": {**ja, "日本": "東の島国"}})
+        main_before = {k: v for k, v in doc["answers"].items() if k != "idiom"}
+        apart = cg.split_files(doc, lists)
+        self.assertEqual(list(apart), ["idioms.json"])
+        mine = apart["idioms.json"]
+        self.assertEqual(sorted(mine["answers"]), ["明明白白", "時々刻々"])
+        self.assertEqual(mine["words"]["時々刻々"], ["じじこっこく", ["moment by moment"]])
+        self.assertEqual(mine["meanings"], {"ja": {"時々刻々": "どんどん移り変わるさま"}})
+        # answers.json keeps the other lists, words and meanings, and names the file.
+        self.assertEqual(doc["answers"], main_before)
+        self.assertNotIn("時々刻々", doc["words"])
+        self.assertIn("日本", doc["words"])
+        self.assertEqual(doc["meanings"], {"ja": {"日本": "東の島国"}})
+        self.assertEqual(doc["files"], {"idiom": {"file": "idioms.json", "count": 2}})
+        # Both files are valid JSON, as written.
+        self.assertEqual(json.loads(cg.answers_text(doc)), doc)
+        self.assertEqual(json.loads(cg.list_text(mine)), mine)
+
+    def test_the_real_idiom_list_ships_in_its_own_file(self):
+        self.assertTrue(cg.LISTS["idiom"].get("ship", True))
+        self.assertEqual(cg.LISTS["idiom"]["file"], "idioms.json")
+
     def test_the_real_hand_file_agrees_with_the_candidates(self):
         hand_file = cg.read_json(cg.IDIOMS_HAND_FILE)
         idioms = cg.read_json(cg.IDIOMS_FILE)
