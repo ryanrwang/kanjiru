@@ -12,10 +12,12 @@ import { ECONOMY } from './config/economy.js';
 import { ACHIEVEMENTS } from './config/achievements.js';
 import { RULES } from './config/rules.js';
 import { LEVELS, DEFAULT_LEVEL, settingsLevel } from './config/levels.js';
+import { OMIKUJI } from './config/omikuji.js';
 import { has, missingStrings } from './i18n.js';
 import { missingMergeRules } from './store.js';
+import { COIN_DESIGNS } from './coin.js';
 
-export { MODES, SLOTS, SKINS, DEFAULT_LOOK, POWERS, ECONOMY, ACHIEVEMENTS, RULES, LEVELS, DEFAULT_LEVEL, settingsLevel };
+export { MODES, SLOTS, SKINS, DEFAULT_LOOK, POWERS, ECONOMY, ACHIEVEMENTS, RULES, LEVELS, DEFAULT_LEVEL, settingsLevel, OMIKUJI };
 
 // Where each catalogue entry's text lives in js/i18n/*.js.
 export const TEXT_KEYS = {
@@ -24,7 +26,8 @@ export const TEXT_KEYS = {
   slot: (id) => [`slot.${id}`],
   skin: (slot, id) => [`skin.${slot}.${id}`],
   power: (id) => [`power.${id}.name`, `power.${id}.desc`],
-  achievement: (id) => [`achievement.${id}.name`, `achievement.${id}.desc`]
+  achievement: (id) => [`achievement.${id}.name`, `achievement.${id}.desc`],
+  omikuji: (id) => [`omikuji.tier.${id}.name`, `omikuji.tier.${id}.reading`, `omikuji.tier.${id}.fortune`]
 };
 
 const byId = (list) => Object.fromEntries(list.map((item) => [item.id, item]));
@@ -134,12 +137,21 @@ export function validate() {
     if (!UNLOCK_TYPES.includes(u.type)) say(`${slot} skin "${item.id}" has an unknown unlock type`);
     if (u.type === 'points' && !(u.cost > 0)) say(`${slot} skin "${item.id}" needs a cost`);
     if ('soon' in item && typeof item.soon !== 'boolean') say(`${slot} skin "${item.id}" needs soon: true or false`);
+    if ('available' in item) {
+      const w = item.available || {};
+      const day = (x) => typeof x === 'string' && /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x);
+      if (!day(w.from) || !day(w.to)) say(`${slot} skin "${item.id}" needs available: { from: 'MM-DD', to: 'MM-DD' }`);
+      if (u.type !== 'points') say(`${slot} skin "${item.id}" is seasonal, so it needs to be bought with points`);
+    }
     if (u.type === 'achievement' && !ACHIEVEMENT[u.id]) {
       say(`${slot} skin "${item.id}" unlocks with unknown achievement "${u.id}"`);
     } else if (u.type === 'achievement' && ACHIEVEMENT[u.id].retired) {
       say(`${slot} skin "${item.id}" unlocks with retired achievement "${u.id}", which can't be earned`);
     }
   }));
+  (SKINS.coin || []).forEach((item) => {
+    if (!COIN_DESIGNS.includes(item.id)) say(`coin skin "${item.id}" has no design in js/coin.js DESIGNS`);
+  });
   (SKINS.icons || []).forEach((item) => {
     if (!ICON_STYLES.includes(item.style)) say(`icons skin "${item.id}" needs style: ${ICON_STYLES.join(', ')}`);
   });
@@ -205,6 +217,33 @@ export function validate() {
     if (retired(r.power)) say(`streak reward at ${r.wins} wins gives retired power "${r.power}"`);
   });
 
+  // Omikuji
+  checkIds(OMIKUJI.tiers, 'omikuji tier');
+  if (typeof OMIKUJI.on !== 'boolean') say('omikuji.on needs true or false');
+  if (!(OMIKUJI.price > 0)) say('omikuji.price needs a number above 0');
+  if (OMIKUJI.dailyCap !== null && !(Number.isInteger(OMIKUJI.dailyCap) && OMIKUJI.dailyCap >= 1)) say('omikuji.dailyCap needs a whole number from 1, or null');
+  if (!(Number.isInteger(OMIKUJI.sticks) && OMIKUJI.sticks >= 1)) say('omikuji.sticks needs a whole number from 1');
+  if (!(OMIKUJI.fullHint >= 0)) say('omikuji.fullHint needs a number from 0');
+  if (!Array.isArray(OMIKUJI.shakes) || !OMIKUJI.shakes.length) say('omikuji.shakes needs at least one shake');
+  if (typeof OMIKUJI.card !== 'boolean') say('omikuji.card needs true or false');
+  OMIKUJI.tiers.forEach((tier) => {
+    const prize = tier.prize || {};
+    if (!(tier.odds > 0)) say(`omikuji tier "${tier.id}" needs odds above 0`);
+    if (prize.look && !['dearest', 'any'].includes(prize.look)) say(`omikuji tier "${tier.id}" needs look: 'dearest' or 'any'`);
+    if (prize.look && !(tier.noLook >= 0)) say(`omikuji tier "${tier.id}" gives a look, so it needs noLook: points when every look is owned`);
+    // An amount is a number or [least, most], least first.
+    const span = (v) => (Array.isArray(v) ? v : [v, v]);
+    const ordered = (v, ok, okLeast = ok) => { const [a, b] = span(v); return okLeast(a) && ok(b) && a <= b && (!Array.isArray(v) || v.length === 2); };
+    // A range of hints may start at 0 (sometimes none); a single number can't.
+    if ('hints' in prize && !ordered(prize.hints, (n) => Number.isInteger(n) && n >= 1,
+      (n) => Number.isInteger(n) && n >= (Array.isArray(prize.hints) ? 0 : 1))) say(`omikuji tier "${tier.id}" needs hints: a whole number from 1, or [least, most] from 0`);
+    if ('pts' in prize && !ordered(prize.pts, (n) => n > 0)) say(`omikuji tier "${tier.id}" needs pts above 0, or [least, most]`);
+    if (Array.isArray(prize.pts) && (prize.pts[1] - prize.pts[0]) % (OMIKUJI.ptsStep || 1)) say(`omikuji tier "${tier.id}": pts range needs to step evenly by ptsStep`);
+  });
+  const guarantee = OMIKUJI.guarantee || {};
+  if (!OMIKUJI.tiers.some((tier) => tier.id === guarantee.tier)) say(`omikuji.guarantee.tier "${guarantee.tier}" isn't a tier`);
+  if (!(Number.isInteger(guarantee.every) && guarantee.every >= 1)) say('omikuji.guarantee.every needs a whole number from 1');
+
   // Text: every catalogue entry needs its English text, and every other
   // language needs every English key.
   const needText = [
@@ -213,7 +252,8 @@ export function validate() {
     ...SLOTS.flatMap((s) => TEXT_KEYS.slot(s.id)),
     ...Object.entries(SKINS).flatMap(([slot, list]) => list.flatMap((item) => TEXT_KEYS.skin(slot, item.id))),
     ...POWERS.flatMap((p) => TEXT_KEYS.power(p.id)),
-    ...ACHIEVEMENTS.flatMap((a) => TEXT_KEYS.achievement(a.id))
+    ...ACHIEVEMENTS.flatMap((a) => TEXT_KEYS.achievement(a.id)),
+    ...OMIKUJI.tiers.flatMap((tier) => TEXT_KEYS.omikuji(tier.id))
   ];
   needText.forEach((key) => { if (!has('en', key)) say(`no English text for ${key} in js/i18n/en.js`); });
   missingStrings().forEach((gap) => say(`missing translation ${gap}`));

@@ -14,6 +14,8 @@ export default {
     home: 'Play',
     points: 'Points',
     wallet: 'Your points: {amount}. Open Points',
+    walletNew: 'Your points: {amount}, and a new look. Open Points',
+    shrine: 'Omikuji: draw a fortune',
     game: 'Play',
     hints: 'Hints: you have {n}. Open hints',
     // Points, Settings and About: back where you came from.
@@ -292,11 +294,15 @@ export default {
 
   looks: {
     title: 'Looks',
-    note: 'Mix colours, tiles, effects and icons',
+    note: 'Mix and match every slot',
     lockPoints: '{cost} pts',
     lockAchievement: '{name}',
     locked: 'Locked',
-    inUse: 'In use'
+    inUse: 'In use',
+    // A look owned but never put on (bought, won or earned).
+    new: 'New',
+    // A seasonal look's window (skins.js available), under its name.
+    season: 'Seasonal · {from}–{to}'
   },
 
   powers: {
@@ -324,6 +330,8 @@ export default {
     full: 'The most you can hold is {hold}',
     short: '{n} more pts needed',
     soon: 'Coming soon',
+    season: 'Out of season',
+    seasonal: 'Sold only in its season, {from} to {to}, every year. Once bought, it’s yours all year.',
     owned: 'Yours',
     ownedSoon: 'Yours · coming soon',
     byAchievement: 'Achievement',
@@ -379,10 +387,23 @@ export default {
       name: 'Ask before buying',
       body: 'Buying a hint asks first, with its price and the points left.'
     },
+    // Omikuji's draw asks first; its Don't ask again turns this off.
+    omikuji: {
+      title: 'Omikuji',
+      name: 'Ask before drawing',
+      body: 'A draw asks first, with its price and the points left.'
+    },
     debug: {
       title: 'Debug',
       name: 'Debug mode',
       body: 'For testing: numbered dots on the game’s keys show the answer in writing order, and every hint in a game is free.',
+      clear: 'Clear looks and hints',
+      clearTitle: 'Clear looks and hints?',
+      clearBody: 'Every look you bought or won goes back on the shelf, and every hint you hold goes.',
+      clearKeep: 'Games, points and achievements stay, and so do looks an achievement unlocked.',
+      clearConfirm: 'Clear them',
+      clearDesc: 'For testing. It can’t be undone.',
+      cleared: 'Looks and hints cleared.',
       unlocked: 'Debug mode is on.',
       locked: 'Debug mode is off.',
       pointsLabel: 'Points to add',
@@ -597,7 +618,10 @@ export default {
     theme: 'Colours',
     tiles: 'Tile reveal',
     effect: 'Win effect',
-    icons: 'Hint icons'
+    icons: 'Hint icons',
+    paper: 'Board paper',
+    keys: 'Key style',
+    coin: 'Coin design'
   },
 
   skin: {
@@ -636,6 +660,110 @@ export default {
       badge: 'Badge',
       seal: 'Seal',
       illustrated: 'Illustrated'
+    },
+    paper: {
+      plain: 'Plain 無地',
+      washi: 'Washi 和紙',
+      genko: 'Genko 原稿用紙',
+      newyear: 'New Year 正月'
+    },
+    keys: {
+      flat: 'Flat',
+      raised: 'Raised',
+      wood: 'Wood 木札',
+      tile: 'Tile 牌'
+    },
+    coin: {
+      gold: 'Gold 金',
+      silver: 'Silver 銀',
+      mon: 'Mon 文',
+      jade: 'Jade 翡翠'
+    }
+  },
+
+  // The shrine (js/shrine.js, #shrine) and its card on the Points page.
+  // A tier's name is its kanji in every language; reading is how it's
+  // said (English: what it means).
+  omikuji: {
+    title: 'Omikuji',
+    heading: 'Omikuji おみくじ',
+    intro: 'Win points, hints or a new look.',
+    // The slip's heading, in kanji in every language (a paper omikuji's).
+    slip: '御神籤',
+    stat: { price: 'Each draw', priceValue: '{price} pts', draws: 'Drawn', best: 'Best fortune', none: 'None yet' },
+    label: 'おみくじ',
+    draw: 'Draw · {price} pts',
+    again: 'Draw again · {price} pts',
+    // Debug mode: draws are free and unlimited.
+    drawFree: 'Draw · free (debug)',
+    againFree: 'Draw again · free (debug)',
+    short: '{n} more pts needed',
+    cap: 'That’s today’s {n} draws. Come back tomorrow.',
+    off: 'The shrine is closed for now.',
+    guarantee: '{tier} or better at least once in every {every} draws',
+    guaranteeNext: 'Your next draw is sure to be {tier} or better.',
+    guaranteeLeft: '{tier} or better within {n} draws.',
+    stick: 'No. {n}',
+    announce: '{stick}: {tier}. {fortune} {won}',
+    card: {
+      title: 'Omikuji おみくじ',
+      body: 'Draw a fortune: points, hints or a new look.',
+      visit: 'Visit the shrine'
+    },
+    ask: {
+      title: 'Draw a fortune?',
+      name: 'Draw for {price} pts',
+      desc: 'You’ll have {left} pts left.',
+      never: 'Don’t ask again before drawing'
+    },
+    odds: {
+      title: 'The odds',
+      tier: 'Fortune',
+      chance: 'Chance',
+      prize: 'Prize',
+      lookIcon: '🎨',
+      hintIcon: '💡',
+      look: { dearest: 'Best new look', any: 'New look' },
+      hint: '1 hint',
+      hints: '{n} hints',
+      pts: '+{n}',
+      ptsRange: '+{min}–{max}',
+      hintsRange: '{min}–{max} hints',
+      span: '{min}–{max}',
+      noLook: 'Own every look? Then {list}.',
+      noLookEach: '{tier} pays {n} pts',
+      listSep: ' and '
+    },
+    prize: {
+      none: 'Nothing'
+    },
+    won: {
+      title: 'You won',
+      // Each prize's box on the slip is headed in kanji, like a paper
+      // omikuji's sections: money luck, study, a new look.
+      kind: { pts: '金運', hint: '学問', look: '新装' },
+      pts: '+{n} pts',
+      hint: '+1 hint',
+      hints: '+{n} hints',
+      nothing: 'Nothing this time.',
+      list: 'You won {prizes}.',
+      look: 'New look: {name} ({slot})',
+      view: 'View in Points',
+      turnedLook: 'Every look is yours: +{n} pts instead',
+      turnedHint: '{name} is full: +{n} pts instead'
+    },
+    history: {
+      title: 'Your fortunes',
+      none: 'No fortunes drawn yet.'
+    },
+    tier: {
+      daikichi: { name: '大吉', reading: 'Great blessing', fortune: 'Everything you hope for comes your way.' },
+      chukichi: { name: '中吉', reading: 'Middle blessing', fortune: 'Good things are close. Keep going.' },
+      shokichi: { name: '小吉', reading: 'Small blessing', fortune: 'Small joys add up.' },
+      kichi:    { name: '吉', reading: 'Blessing', fortune: 'A calm, steady day.' },
+      suekichi: { name: '末吉', reading: 'Future blessing', fortune: 'Luck comes late, but it comes.' },
+      kyo:      { name: '凶', reading: 'Bad luck', fortune: 'Tie this slip at the shrine and leave the bad luck behind.' },
+      daikyo:   { name: '大凶', reading: 'Great bad luck', fortune: 'The worst there is. From here, the only way is up.' }
     }
   },
 

@@ -2,7 +2,7 @@
  * The ledger: every change to points and hints held, as an entry with its
  * own id (docs/DESIGN.md, "The ledger").
  *
- *   ledger   { [id]: { why, at, pts?, hints?, game?, what? } }
+ *   ledger   { [id]: { why, at, pts?, hints?, game?, what?, draw? } }
  *     why    start        the starting points of a new save
  *            v1           the points and hints a save had before the ledger
  *            game         what a finished game paid
@@ -12,10 +12,14 @@
  *            buy          a purchase (what: the power id, or "slot/skin")
  *            use          a hint used in a game
  *            debug        points added in debug mode (Settings), for testing
+ *            omikuji      a draw at the shrine: the price less what it won
+ *                         (what: the tier; draw: its stick, time and prizes,
+ *                         js/omikuji.js)
  *     at     'YYYY-MM-DD'
  *     pts    points gained (below 0: spent)
  *     hints  { [powerId]: count gained (below 0: used) }
  *     game   the game it came from, "modeId/historyKey"
+ *     draw   an omikuji draw's details: { stick, time, look?, turned? }
  *
  * Points and hints held are summed from the entries, never stored. Two
  * devices' ledgers merge by joining their entries, so what each earned and
@@ -43,13 +47,14 @@ export function newId() {
 
 // Adds an entry to a ledger and returns it, with its id. Empty fields (no
 // points, no hints) are left out.
-export function add(ledger, why, { pts = 0, hints = null, game = null, what = null, at = today() } = {}) {
+export function add(ledger, why, { pts = 0, hints = null, game = null, what = null, draw = null, at = today() } = {}) {
   const entry = { why, at };
   if (pts) entry.pts = pts;
   const counts = Object.fromEntries(Object.entries(hints || {}).filter(([, n]) => n));
   if (Object.keys(counts).length) entry.hints = counts;
   if (game) entry.game = game;
   if (what !== null && what !== undefined) entry.what = String(what);
+  if (isObject(draw)) entry.draw = draw;
   const id = newId();
   ledger[id] = entry;
   return { id, ...entry };

@@ -48,30 +48,30 @@
  */
 export const POWERS = [
   { id: 'strokes', icon: '🔢', art: 'tally', badge: 'ai', effect: 'revealStrokes', params: {},
-    when: ['before', 'during'], cost: 50, hold: 5, drop: 30, minLength: 1 },
+    when: ['before', 'during'], cost: 50, hold: 10, drop: 30, minLength: 1 },
   { id: 'layout', icon: '📐', art: 'split', badge: 'fuji', effect: 'revealLayout', params: {},
-    when: ['before', 'during'], cost: 60, hold: 5, drop: 25, minLength: 1 },
+    when: ['before', 'during'], cost: 60, hold: 10, drop: 25, minLength: 1 },
   { id: 'meaning', icon: '💬', art: 'book', badge: 'sakura', effect: 'revealMeaning', params: {},
-    when: ['before', 'during'], cost: 120, hold: 5, drop: 20, minLength: 1 },
+    when: ['before', 'during'], cost: 120, hold: 10, drop: 20, minLength: 1 },
   // Arrows (2026-11-10, the user asked): for the rest of the game, each
   // yellow tile points the way to its part.
   { id: 'arrows', icon: '🧭', art: 'arrows', badge: 'near', effect: 'pointNear', params: {},
-    when: ['before', 'during'], cost: 70, hold: 3, drop: 15, minLength: 1 },
+    when: ['before', 'during'], cost: 70, hold: 10, drop: 15, minLength: 1 },
   // Retired: the reading as good as gives the word away.
   { id: 'reading', icon: '🔊', effect: 'revealReading', params: {},
-    when: ['before', 'during'], cost: null, hold: 5, drop: 0, minLength: 1,
+    when: ['before', 'during'], cost: null, hold: 10, drop: 0, minLength: 1,
     retired: true, becomes: { id: 'meaning', n: 1 } },
   { id: 'sweep', icon: '🧹', art: 'broom', badge: 'sumi', effect: 'eliminateParts', params: { count: 10 },
-    when: ['before', 'during'], cost: 80, hold: 3, drop: 15, minLength: 1 },
+    when: ['before', 'during'], cost: 80, hold: 10, drop: 15, minLength: 1 },
   // One part, at any time: Head start (2 parts, before the first guess) is
   // folded into it.
   { id: 'reveal-part', icon: '🧩', art: 'part', badge: 'hit', effect: 'revealParts', params: { count: 1 },
-    when: ['before', 'during'], cost: 100, hold: 3, drop: 15, minLength: 1 },
+    when: ['before', 'during'], cost: 100, hold: 10, drop: 15, minLength: 1 },
   { id: 'head-start', icon: '🚀', effect: 'revealParts', params: { count: 2 },
-    when: ['before'], cost: null, hold: 2, drop: 0, minLength: 1,
+    when: ['before'], cost: null, hold: 10, drop: 0, minLength: 1,
     retired: true, becomes: { id: 'reveal-part', n: 2 } },
   { id: 'extra-guess', icon: '➕', art: 'plus-one', badge: 'kin', effect: 'addGuesses', params: { count: 1 },
-    when: ['before', 'during'], cost: 120, hold: 3, drop: 10, minLength: 1 },
+    when: ['before', 'during'], cost: 120, hold: 10, drop: 10, minLength: 1 },
   { id: 'reveal-kanji', icon: '🀄', art: 'kanji', badge: 'shu', effect: 'revealKanji', params: { count: 1 },
-    when: ['before', 'during'], cost: 200, hold: 2, drop: 5, minLength: 2 }
+    when: ['before', 'during'], cost: 200, hold: 10, drop: 5, minLength: 2 }
 ];

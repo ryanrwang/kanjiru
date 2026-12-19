@@ -25,6 +25,7 @@ Last updated: 2026-12-18.
 - [x] **Motion polish (2026-11-11):** smooth, quick moves between states, every one a token: pages slide in and out like an iPhone's, modals rise in and fade out, folds ease open and shut, switches slide, a new look or language crossfades, hovers only on a mouse (step 9.1, item 3) with lifts on cards, presses on buttons and keys, a typed part pops (docs/DESIGN.md, "Motion")
 - [x] **Desktop polish (2026-11-11):** after a desktop audit, the user chose subtle changes over a side-by-side layout (the audit, with screenshots: https://claude.ai/artifact/Hp7jxsihRcY5wZRNZ5q4CM). With a mouse: parts typed on the keyboard (each key shows its letter, Q to [, A to ', Z to N; `js/play/keys.js`), keys 48 px, the kanji guide at the hint card's 96 px and cells 80 px where they all still fit, a lifting guide frame with a clearer tooltip, Enter for New game and Esc for Done once the result has arrived, and a line in How to play. On every screen: the whole screen dims behind a modal. Replaces 9.3.4; 9.3.3 is now for phones on their side only
 - [x] **Native audit (2026-11-12):** the answers and parts read as a native kanji expert (`docs/NATIVE-AUDIT.md`; the report: https://claude.ai/artifact/G3y65AgCHkiqvVWZYByYUR). 52 kanji re-split (茶 母 曜 感 常 周 令 成 …), green cells show the answer's form, the single strokes are keys only at Hard, 442 answers (bound forms such as 景 漢 院 out), and hand-written English meanings and jōyō readings
+- [x] **Shop: new look slots and omikuji (2026-12-18, step 10.1):** board paper, key style and coin design, 4 looks each, one seasonal (New Year, 20 Dec – 15 Jan); omikuji on a shrine page of its own, every number in `js/config/omikuji.js`, each draw a ledger entry, a guarantee from the ledger, about 75% back on average (tested)
 - [x] **Apps page card (2026-11-11, Clearful PR #11):** Kanjiru is listed on https://www.ryanrwang.com/apps/ (and clearful.net), with an 800 × 600 dark screenshot of a game in progress, `images/gallery/apps/kanjiru.webp` (item 4 of step 8b)
 - [x] **Mascot art (2026-12-18, step 10.3a):** the Daruma, drawn from Gemini's sprite sheet, cut into layers and placed by hand with the Tune editor on `review/mascot.html` (`review/mascot-art/`); decisions in docs/DESIGN.md, "Shop, modes and album"
 
@@ -44,7 +45,7 @@ You: review words  (any time; the game only uses words marked Keep)
   2. ~~The Apps page card (item 4 of step 8b).~~ Done 2026-11-11 (Clearful PR #11).
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
-- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; start with 10.1. 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): 405 idioms in the `idiom` list, ready for 10.4 (which sets `ship: True` on it in `tools/compile_game.py`).
+- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 is done (2026-12-18), so 10.2, modes, is next. 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): 405 idioms in the `idiom` list, ready for 10.4 (which sets `ship: True` on it in `tools/compile_game.py`).
 - **Waiting: step 9, the audit follow-ups (agreed 2026-11-11).** Four PRs, planned in full below. 9.1 (tests before every deploy) is small and worth doing before step 10; 9.4 comes before kanji fonts.
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
 - **Words:** 448 answers from 598 Keep words (2026-12-18, after 10 came in with the added JLPT levels: 自分's 分, 無理's 無 …) are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
@@ -329,6 +330,8 @@ Read CLAUDE.md, docs/DESIGN.md and docs/ROADMAP.md first; step 9 holds the agree
 2. **Seasonal looks:** an `available: { from, to }` window (month-day, every year) on any look. Out of season it leaves the shop; owners keep it. Start with a New Year look, late December to mid-January.
 3. **Omikuji:** `js/config/omikuji.js` holds every setting (price 500, tiers with odds and prizes, the guarantee, duplicates and full hints into points, a daily cap, off). Prizes: points, hints, and shop looks not owned. A draw is a ledger entry with its result. The draw's animation (box, stick, slip) under the right motion tokens, still under reduced motion. The odds on show. Where it sits (a section of the Points page, or a page of its own) is the user's call at the start.
 4. **Tests:** the average return under the price (owning nothing and owning everything), the guarantee, duplicates, a merge that doesn't draw again.
+
+**Built 2026-12-18:** the looks, the seasonal window, the shrine page and its draw, and `tests/omikuji.test.js`; docs/DESIGN.md, "Shop, modes and album", has the numbers.
 
 ### 10.2 Modes: the mode picker and Reverse
 

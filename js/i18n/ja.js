@@ -11,6 +11,8 @@ export default {
     home: 'プレイ',
     points: 'ポイント',
     wallet: 'ポイント {amount}。ポイント画面を開く',
+    walletNew: 'ポイント {amount}。新しいきせかえがあります。ポイント画面を開く',
+    shrine: 'おみくじを引く',
     game: 'プレイ',
     hints: 'ヒント {n}個。ヒントを開く',
     close: '閉じる'
@@ -281,11 +283,13 @@ export default {
 
   looks: {
     title: 'きせかえ',
-    note: '色・タイル・演出・アイコンを組み合わせよう',
+    note: '好きに組み合わせよう',
     lockPoints: '{cost}pt',
     lockAchievement: '{name}',
     locked: 'ロック中',
-    inUse: '使用中'
+    inUse: '使用中',
+    new: 'NEW',
+    season: '期間限定・{from}〜{to}'
   },
 
   powers: {
@@ -313,6 +317,8 @@ export default {
     full: '{hold}個まで持てます',
     short: 'あと{n}pt必要',
     soon: '近日公開',
+    season: '販売期間外',
+    seasonal: '毎年{from}〜{to}だけの販売です。買えば一年中使えます。',
     owned: '入手済み',
     ownedSoon: '入手済み・近日公開',
     byAchievement: '実績',
@@ -368,10 +374,22 @@ export default {
       name: '買う前に確認する',
       body: 'ヒントを買うとき、値段と残りのポイントを表示して確認します。'
     },
+    omikuji: {
+      title: 'おみくじ',
+      name: '引く前に確認する',
+      body: 'おみくじを引くとき、値段と残りのポイントを表示して確認します。'
+    },
     debug: {
       title: 'デバッグ',
       name: 'デバッグモード',
       body: 'テスト用。キーに番号付きの点で答えを書き順に示し、ゲーム中のヒントがすべて無料になります。',
+      clear: 'きせかえとヒントを消す',
+      clearTitle: 'きせかえとヒントを消しますか？',
+      clearBody: '買ったきせかえ・当たったきせかえはすべて未所持に戻り、持っているヒントもなくなります。',
+      clearKeep: 'ゲーム・ポイント・実績と、実績で手に入れたきせかえは残ります。',
+      clearConfirm: '消す',
+      clearDesc: 'テスト用です。元に戻せません。',
+      cleared: 'きせかえとヒントを消しました。',
       unlocked: 'デバッグモードをオンにしました。',
       locked: 'デバッグモードをオフにしました。',
       pointsLabel: '追加するポイント',
@@ -580,7 +598,10 @@ export default {
     theme: 'カラー',
     tiles: 'タイルの演出',
     effect: 'クリア演出',
-    icons: 'ヒントのアイコン'
+    icons: 'ヒントのアイコン',
+    paper: '盤の紙',
+    keys: 'キーの形',
+    coin: 'コインの柄'
   },
 
   skin: {
@@ -619,6 +640,104 @@ export default {
       badge: 'バッジ',
       seal: '角印',
       illustrated: 'イラスト'
+    },
+    paper: {
+      plain: '無地',
+      washi: '和紙',
+      genko: '原稿用紙',
+      newyear: '正月'
+    },
+    keys: {
+      flat: 'フラット',
+      raised: '立体',
+      wood: '木札',
+      tile: '牌'
+    },
+    coin: {
+      gold: '金',
+      silver: '銀',
+      mon: '文銭',
+      jade: '翡翠'
+    }
+  },
+
+  // 神社（js/shrine.js、#shrine）と、ポイント画面のその入口
+  omikuji: {
+    title: 'おみくじ',
+    heading: 'おみくじ',
+    intro: 'ポイント・ヒント・きせかえが当たる。',
+    slip: '御神籤',
+    stat: { price: '1回', priceValue: '{price}pt', draws: '引いた数', best: '一番の運勢', none: 'まだなし' },
+    label: 'おみくじ',
+    draw: '引く・{price}pt',
+    again: 'もう一度引く・{price}pt',
+    drawFree: '引く・無料（デバッグ）',
+    againFree: 'もう一度引く・無料（デバッグ）',
+    short: 'あと{n}pt必要',
+    cap: '今日の{n}回はおしまい。また明日どうぞ。',
+    off: '神社はいまお休みです。',
+    guarantee: '{every}回に1回は{tier}以上',
+    guaranteeNext: '次は{tier}以上が必ず出ます。',
+    guaranteeLeft: 'あと{n}回以内に{tier}以上が出ます。',
+    stick: '第{kanji}番',
+    announce: '{stick}、{tier}。{fortune}{won}',
+    card: {
+      title: 'おみくじ',
+      body: 'ポイント・ヒント・きせかえが当たる。',
+      visit: '神社へ行く'
+    },
+    ask: {
+      title: 'おみくじを引きますか？',
+      name: '{price}ptで引く',
+      desc: '残りは{left}ptになります。',
+      never: '次から引くときに確認しない'
+    },
+    odds: {
+      title: '出る確率',
+      tier: '運勢',
+      chance: '確率',
+      prize: '当たり',
+      lookIcon: '🎨',
+      hintIcon: '💡',
+      look: { dearest: '一番高いきせかえ', any: 'きせかえ' },
+      hint: 'ヒント1個',
+      hints: 'ヒント{n}個',
+      pts: '+{n}',
+      ptsRange: '+{min}〜{max}',
+      hintsRange: 'ヒント{min}〜{max}個',
+      span: '{min}〜{max}',
+      noLook: 'きせかえを全部持っていれば、{list}。',
+      noLookEach: '{tier}は{n}pt',
+      listSep: '、'
+    },
+    prize: {
+      none: 'なし'
+    },
+    won: {
+      title: '当たり',
+      kind: { pts: '金運', hint: '学問', look: '新装' },
+      pts: '+{n}pt',
+      hint: 'ヒント+1個',
+      hints: 'ヒント+{n}個',
+      nothing: '今回は何もありません。',
+      list: '当たり：{prizes}。',
+      look: '新しいきせかえ：{name}（{slot}）',
+      view: 'ポイント画面で見る',
+      turnedLook: 'きせかえは全部持っているので、代わりに+{n}pt',
+      turnedHint: '{name}はいっぱいなので、代わりに+{n}pt'
+    },
+    history: {
+      title: 'これまでのおみくじ',
+      none: 'まだ引いていません。'
+    },
+    tier: {
+      daikichi: { name: '大吉', reading: 'だいきち', fortune: '願いごとは、すべて叶うでしょう。' },
+      chukichi: { name: '中吉', reading: 'ちゅうきち', fortune: 'よいことが近づいています。この調子で。' },
+      shokichi: { name: '小吉', reading: 'しょうきち', fortune: '小さな喜びが積み重なります。' },
+      kichi:    { name: '吉', reading: 'きち', fortune: '穏やかで、着実な一日になるでしょう。' },
+      suekichi: { name: '末吉', reading: 'すえきち', fortune: '運は遅れて、でも必ずやって来ます。' },
+      kyo:      { name: '凶', reading: 'きょう', fortune: 'おみくじを結んで、悪い運を置いていきましょう。' },
+      daikyo:   { name: '大凶', reading: 'だいきょう', fortune: 'これ以上悪くはなりません。あとは上がるだけ。' }
     }
   },
 

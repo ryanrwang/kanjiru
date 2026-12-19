@@ -80,6 +80,41 @@ export function segmented({ id, label, options, value, onPick, disabled = false 
 
 export const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
+// Scrolls so a block sits in the middle of the room under the sticky
+// header (a block taller than that starts just under it), smoothly when
+// asked and motion allows. Resolves once it's there: the scroll's end, or
+// once the page has stopped scrolling for a page move's time (a long glide
+// down the Points page takes seconds, with pauses).
+export function scrollToCentre(block, { smooth = true } = {}) {
+  if (!block) return Promise.resolve();
+  const head = document.querySelector('.app-header');
+  const top = head ? head.getBoundingClientRect().bottom : 0;
+  const room = window.innerHeight - top;
+  const box = block.getBoundingClientRect();
+  const gap = box.height < room ? (room - box.height) / 2 : 0;
+  const most = document.documentElement.scrollHeight - window.innerHeight;
+  const y = Math.max(0, Math.min(window.scrollY + box.top - top - gap, most));
+  const glide = smooth && motion('page') > 0 && Math.abs(y - window.scrollY) > 1;
+  window.scrollTo({ top: y, behavior: glide ? 'smooth' : 'auto' });
+  if (!glide) return Promise.resolve();
+  return new Promise((done) => {
+    let finished = false;
+    let idle = 0;
+    const end = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(idle);
+      window.removeEventListener('scrollend', end);
+      window.removeEventListener('scroll', still);
+      done();
+    };
+    const still = () => { clearTimeout(idle); idle = setTimeout(end, motion('page')); };
+    window.addEventListener('scrollend', end);
+    window.addEventListener('scroll', still, { passive: true });
+    still();
+  });
+}
+
 // A transition token's time in ms, 0 under reduced motion.
 export function motion(key) {
   if (reducedMotion()) return 0;

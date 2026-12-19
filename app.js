@@ -20,6 +20,8 @@
  *                     folded tip to add it to the home screen
  *   #points           the Points page (js/points.js): the wallet, looks,
  *                     hints and achievements, and buying
+ *   #shrine           the shrine (js/shrine.js): draw an omikuji fortune;
+ *                     opened from the header's ⛩️
  *   #settings         Settings (js/settings.js): language, light or dark,
  *                     moving devices, starting over, debug
  *   #about            the About page (js/about.js): the game, your progress
@@ -32,13 +34,15 @@
  * (history.state.depth), so 漢 goes back to the play page's own entry and
  * Close goes back one, and the phone's Back does the same.
  */
-import { MODES, MODE, LEVEL, ECONOMY, RULES, settingsLevel, validate } from './js/registry.js';
+import { MODES, MODE, LEVEL, ECONOMY, RULES, settingsLevel, validate, OMIKUJI } from './js/registry.js';
 import { t, tIn, setLang, lang, detect, LANGUAGES } from './js/i18n.js';
 import { el, switchRow, motion, smoothFold, shrinkOut, crossfade } from './js/dom.js';
 import * as store from './js/store.js';
 import { openSettings } from './js/settings.js';
 import { openPoints } from './js/points.js';
 import { openAbout } from './js/about.js';
+import { openShrine } from './js/shrine.js';
+import { anyNew } from './js/shop.js';
 import { tipDue, platform, canPrompt, promptInstall, onInstallChange, installSteps } from './js/install.js';
 import { toast, bump } from './js/toast.js';
 import { coin } from './js/coin.js';
@@ -83,15 +87,19 @@ const CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const TIP_ARROW_EDGE = 'M0 10H1.1A3 3 0 0 0 3.55 8.72L8.36 1.85A2 2 0 0 1 11.64 1.85L16.45 8.72A3 3 0 0 0 18.9 10H20';
 const TIP_ARROW = `<svg class="head-tip-arrow" viewBox="0 0 20 12" aria-hidden="true"><path class="tip-arrow-fill" d="${TIP_ARROW_EDGE}V12H0Z"/><path class="tip-arrow-edge" d="${TIP_ARROW_EDGE}"/></svg>`;
 
+// The colours (tokens.js), and the looks styles.css and js/coin.js read
+// from <html>: the board's paper, the keys and the coin (step 10.1).
+const HTML_LOOKS = ['paper', 'keys', 'coin'];
 function applyLook() {
   TOKENS.applyLook(save.settings.theme, save.settings.scheme);
+  HTML_LOOKS.forEach((slot) => { document.documentElement.dataset[slot] = save.settings[slot]; });
 }
 
 let shownPoints = null;   // the points the header last showed on screen
 // Pages other than home, and their names in the breadcrumb.
-const CRUMBS = { points: 'points.title', settings: 'settings.title', about: 'about.title', game: 'header.game' };
+const CRUMBS = { points: 'points.title', shrine: 'omikuji.title', settings: 'settings.title', about: 'about.title', game: 'header.game' };
 // Pages of their own: the header has Close in place of its controls.
-const PAGES = new Set(['points', 'settings', 'about']);
+const PAGES = new Set(['points', 'shrine', 'settings', 'about']);
 
 const byId = (id) => document.getElementById(id);
 // The tab's title on the play page (index.html's); a page of its own puts
@@ -101,11 +109,14 @@ const TITLE = document.title;
 // The controls stay put between redraws, so the focus stays on them.
 const hintsBtn = byId('hints-open');
 const walletBtn = byId('wallet');
+const shrineBtn = byId('shrine-open');
 const settingsBtn = byId('settings-open');
 const closeBtn = byId('page-close');
 const dockBtn = byId('head-points');
 let dockShown = null;   // the points the docked total last showed
 settingsBtn.innerHTML = GEAR;
+// The shrine's torii, as on the Points page's card (the user asked).
+shrineBtn.textContent = '⛩️';
 closeBtn.innerHTML = CLOSE;
 
 function label(node, text) {
@@ -164,14 +175,22 @@ function renderHeader() {
   // The points open the Points page. A change since they last showed rises
   // from them, once they're on screen (a game on the go shows the hints;
   // while a game loads, neither: it's about to show the hints).
+  // The total alone, without "pts", to save room: the coin says what it
+  // is, and the label says it in words (the user asked, 2026-12-18).
   const hidden = own || hintsOn || (p.name === 'game' && !game);
   walletBtn.hidden = hidden;
   const now = store.points(save);
   const amount = el('span', { class: 'wallet-amount' },
-    el('span', { class: 'wallet-icon', 'aria-hidden': 'true' }, coin()), pts(now));
-  walletBtn.replaceChildren(amount);
+    el('span', { class: 'wallet-icon', 'aria-hidden': 'true' }, coin()), String(now));
+  // A look owned but never put on: a dot on the points (js/shop.js isNew).
+  const fresh = anyNew(save);
+  walletBtn.replaceChildren(...[amount, fresh ? el('span', { class: 'head-dot', 'aria-hidden': 'true' }) : null].filter(Boolean));
   walletBtn.title = t('header.points');
-  walletBtn.setAttribute('aria-label', t('header.wallet', { amount: pts(now) }));
+  walletBtn.setAttribute('aria-label', t(fresh ? 'header.walletNew' : 'header.wallet', { amount: pts(now) }));
+  // The shrine to the right of them, where the points show (the user
+  // asked, 2026-12-18), unless the omikuji is off.
+  shrineBtn.hidden = hidden || !OMIKUJI.on;
+  label(shrineBtn, t('header.shrine'));
   if (!hidden) {
     if (shownPoints !== null && now !== shownPoints) bump(amount, now - shownPoints);
     shownPoints = now;
@@ -183,7 +202,7 @@ function renderHeader() {
   const docked = p.name === 'points';
   dockBtn.hidden = !docked;
   const dockAmount = el('span', { class: 'wallet-amount' },
-    el('span', { class: 'wallet-icon' }, coin()), pts(now));
+    el('span', { class: 'wallet-icon' }, coin()), String(now));
   dockBtn.replaceChildren(dockAmount);
   if (docked && dockShown !== null && now !== dockShown) bump(dockAmount, now - dockShown);
   dockShown = docked ? now : null;
@@ -717,6 +736,8 @@ function route(event) {
   slide(way, () => {
     const drawn = renderAll();
     window.scrollTo(0, 0);
+    // A page opened at one spot (Points at a look won, js/points.js).
+    if (view && view.reveal) view.reveal();
     glass();   // at the top now, before the scroll event's frame
     arrive(from);
     return drawn;
@@ -748,7 +769,9 @@ function slide(way, draw, native = false) {
 // points, the gear). With a mouse or a finger nothing takes the focus, so
 // no ring shows; and in a game it stays where the game's keys expect it.
 const routeStatus = byId('route-status');
-const OPENERS = { points: walletBtn, settings: settingsBtn };
+// The look the Points page opens on, from the shrine's View in Points.
+let pointsFocus = null;
+const OPENERS = { points: walletBtn, shrine: shrineBtn, settings: settingsBtn };
 let keyed = false;   // the last move came from the keyboard
 document.addEventListener('keydown', (event) => { if (!event.metaKey && !event.ctrlKey && !event.altKey) keyed = true; }, true);
 document.addEventListener('pointerdown', () => { keyed = false; }, true);
@@ -821,8 +844,16 @@ function renderAll() {
     if (game.data || game.error) return drawn;
   } else if (p.name === 'points') {
     view = openPoints(app, {
-      onLook: () => { save = store.get(); applyLook(); },
-      onWallet: renderHeader
+      onLook: () => { save = store.get(); applyLook(); renderHeader(); },
+      onWallet: renderHeader,
+      focus: pointsFocus
+    });
+    pointsFocus = null;
+  } else if (p.name === 'shrine') {
+    view = openShrine(app, {
+      onWallet: renderHeader,
+      // View in Points: the link goes there; this says which card.
+      onView: (key) => { pointsFocus = key; }
     });
   } else if (p.name === 'settings') view = openSettings(app, { onChange: settingsChanged });
   else if (p.name === 'about') view = openAbout(app);

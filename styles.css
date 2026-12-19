@@ -195,6 +195,8 @@ body [lang="ja"], .kanji { font-family: var(--font-family-kanji); }
   padding: 0;
   color: var(--color-text-secondary);
 }
+/* An emoji in place of a drawn icon (the shrine's ⛩️), at the icons' size. */
+.head-btn.is-emoji { font-size: var(--font-size-lg); font-weight: var(--font-weight-regular); }
 
 @media (hover: hover) {
   .head-btn:hover {
@@ -3954,10 +3956,11 @@ button.clue-chip {
 
 /* ── Points: the header's wallet, and "+50" rising from a total ───── */
 
-/* The coin (js/coin.js): a round gold coin with 金 stamped in it, a little
-   over its text's size so it reads as large as the emoji it replaced; each
-   place sizes it with its font size. Its colours are tokens (coin.*), the
-   same in every skin, on gradients shared by every coin (.coin-defs). */
+/* The coin (js/coin.js): a round coin with a kanji stamped in it, a
+   little over its text's size so it reads as large as the emoji it
+   replaced; each place sizes it with its font size. Its colours are tokens
+   (coin.<design>.*, the same in every skin), named in the drawing itself;
+   each design's gradients and kanji are shared by every coin (.coin-defs). */
 .coin {
   display: inline-block;
   flex: 0 0 auto;
@@ -3967,21 +3970,12 @@ button.clue-chip {
   vertical-align: -0.25em;
 }
 .coin svg { display: block; width: 100%; height: 100%; }
-.coin-edge { fill: url(#coin-g-edge); }
 .coin-ridge {
   fill: none;
-  stroke: var(--color-coin-ridge);
   opacity: var(--opacity-soft);
 }
-.coin-face { fill: url(#coin-g-face); stroke: var(--color-coin-line); }
-.coin-field { fill: url(#coin-g-field); stroke: var(--color-coin-line); }
-.coin-dot { fill: var(--color-coin-dot); }
-.coin-shadow { fill: var(--color-coin-shadow); }
-.coin-light { fill: var(--color-coin-mark); }
-.coin-mark { fill: url(#coin-g-mark); }
-.coin-shine { stroke: var(--color-coin-shine); }
 
-/* The coin's shared gradients and 金: in the page but taking no room.
+/* The coins' shared gradients and kanji: in the page but taking no room.
    Not display: none, which would stop the coins from using them. */
 .coin-defs {
   position: absolute;
@@ -3989,15 +3983,6 @@ button.clue-chip {
   height: 0;
   overflow: hidden;
 }
-.coin-s-face-light { stop-color: var(--color-coin-faceLight); }
-.coin-s-face { stop-color: var(--color-coin-face); }
-.coin-s-face-deep { stop-color: var(--color-coin-faceDeep); }
-.coin-s-field-light { stop-color: var(--color-coin-fieldLight); }
-.coin-s-field-deep { stop-color: var(--color-coin-fieldDeep); }
-.coin-s-edge { stop-color: var(--color-coin-edge); }
-.coin-s-edge-deep { stop-color: var(--color-coin-edgeDeep); }
-.coin-s-mark { stop-color: var(--color-coin-mark); }
-.coin-s-mark-deep { stop-color: var(--color-coin-markDeep); }
 
 /* The header's points (a .head-btn): the coin, then the total. */
 .wallet-amount {
@@ -4275,6 +4260,69 @@ button.clue-chip {
 .swatch-badge svg {
   width: var(--font-size-xs);
   height: var(--font-size-xs);
+}
+
+/* A look owned but never put on (js/shop.js isNew): New on its corner, in
+   the notice colour, until it's tried. */
+.swatch-new {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0 var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: var(--color-notice-bg);
+  box-shadow: 0 0 0 var(--stroke-thick) var(--color-bg-surface), var(--shadow-sm);
+  color: var(--color-notice-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--layout-headIcon);
+  transform: translate(var(--spacing-xs), calc(var(--spacing-xs) * -1));
+}
+
+/* The look the Points page opened on (the shrine's View in Points): the
+   rest of the page, header too, dims round it over transition.spotlightIn
+   (easing out), stays dimmed for transition.spotlight, then comes back over
+   as long again, evenly. Two animations, the second waiting for the first
+   and the hold, so each follows its token. A shadow as big as
+   the screen does the dimming, so nothing else needs touching; the card
+   rises over the header (z-index 10) while it plays. */
+.swatch.is-spotlight {
+  z-index: 11;
+  outline: var(--stroke-thick) solid var(--color-border-focus);
+  animation:
+    swatch-dim-in var(--transition-spotlightIn) var(--transition-ease) both,
+    swatch-dim-out var(--transition-spotlight) var(--transition-linear)
+      calc(var(--transition-spotlightIn) + var(--transition-spotlight)) both;
+}
+.swatch.is-spotlight.is-leaving {
+  animation: swatch-dim-quick var(--transition-look) var(--transition-ease) both;
+}
+@keyframes swatch-dim-quick {
+  from { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
+  to   { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
+}
+@keyframes swatch-dim-in {
+  from { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
+  to   { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
+}
+@keyframes swatch-dim-out {
+  from { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
+  to   { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
+}
+
+/* The header's points with a New look waiting: a dot on their corner, in
+   the notice colour every skin keeps visible, ringed in the page's. */
+#wallet { position: relative; }
+.head-dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(var(--spacing-sm) + var(--spacing-xs));    /* 12 px */
+  height: calc(var(--spacing-sm) + var(--spacing-xs));
+  border: var(--stroke-thick) solid var(--color-bg-page);
+  border-radius: var(--radius-full);
+  background: var(--color-notice-bg);
+  box-sizing: content-box;
 }
 
 /* Three tiles in the skin's own colours, on its own page colour. One
@@ -4860,6 +4908,653 @@ html[data-move]::view-transition-new(app-header) {
 @keyframes page-drift-left { to   { transform: translateX(-25%); } }
 @keyframes page-drift-back { from { transform: translateX(-25%); } }
 
+/* ── Board paper (step 10.1) ───────────────────────────────────────── */
+
+/* The paper behind the game's board (js/config/skins.js paper, picked on
+   <html data-paper>), and the same paper in its example on the Points page
+   (.paper-stage). Plain is the page as it was. The paper is drawn on a
+   layer of its own behind everything (::before, and New Year's plum on
+   ::after), fixed to the screen in a game, so it never moves the board.
+   Every mark is faint (paper.* tokens), so text on the page keeps its
+   contrast; the cells and keys are solid on top of it. */
+/* The body's own colour would cover a layer behind it: the page's colour
+   stays on <html>, under the paper. */
+html[data-paper]:not([data-paper="plain"]) { background-color: var(--color-bg-page); }
+html[data-paper]:not([data-paper="plain"]) body.is-game { background: transparent; }
+html[data-paper]:not([data-paper="plain"]) body.is-game::before,
+html[data-paper="newyear"] body.is-game::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.paper-stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-bg-page);
+  border-color: var(--color-border-subtle);
+}
+.paper-stage::before,
+.paper-stage[data-paper="newyear"]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.paper-stage .swatch-tile {
+  position: relative;
+  z-index: 1;
+  color: var(--color-feedback-text);
+}
+
+/* Washi 和紙: long soft fibres, a noise drawn as a mask over the fibre
+   colour (the mask's own colours are only how much shows). */
+:is(html[data-paper="washi"] body.is-game, .paper-stage[data-paper="washi"])::before {
+  background: var(--color-paper-fibre);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0234375 0.1875' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 8 0 0 0 -4.6'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / var(--paper-fibres) var(--paper-fibres);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0234375 0.1875' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 8 0 0 0 -4.6'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / var(--paper-fibres) var(--paper-fibres);
+}
+
+/* Genkō 原稿用紙: writing paper's columns of squares in a faint red,
+   a gap between columns. Top layer first: the columns' sides, the gaps
+   (page colour, over the rows' lines), then the rows. */
+:is(html[data-paper="genko"] body.is-game, .paper-stage[data-paper="genko"])::before {
+  --cols: calc(var(--paper-cell) + var(--paper-gutter));
+  background:
+    linear-gradient(90deg,
+      var(--color-paper-line) 0 var(--stroke-thin),
+      transparent var(--stroke-thin) var(--paper-cell),
+      var(--color-paper-line) var(--paper-cell) calc(var(--paper-cell) + var(--stroke-thin)),
+      transparent calc(var(--paper-cell) + var(--stroke-thin))) 0 0 / var(--cols) 100%,
+    linear-gradient(90deg,
+      transparent calc(var(--paper-cell) + var(--stroke-thin)),
+      var(--color-bg-page) calc(var(--paper-cell) + var(--stroke-thin))) 0 0 / var(--cols) 100%,
+    linear-gradient(var(--color-paper-line) var(--stroke-thin), transparent var(--stroke-thin)) 0 0 / 100% var(--paper-cell);
+}
+
+/* New Year 正月 (seasonal): gold flecks scattered over the paper, three
+   tiles of them in different sizes so they don't line up, and a plum
+   branch in bloom in the top corner, printed in one faint red like a
+   stencil (a mask over the plum colour). */
+:is(html[data-paper="newyear"] body.is-game, .paper-stage[data-paper="newyear"])::before {
+  background:
+    radial-gradient(circle at 20% 30%, var(--color-paper-fleck) 0 var(--stroke-thick), transparent calc(var(--stroke-thick) + var(--stroke-thin))) 0 0 / var(--paper-fleckA) var(--paper-fleckA),
+    radial-gradient(circle at 70% 65%, var(--color-paper-fleck) 0 var(--stroke-thin), transparent var(--stroke-thick)) 0 0 / var(--paper-fleckB) var(--paper-fleckB),
+    radial-gradient(circle at 45% 85%, var(--color-paper-fleck) 0 var(--stroke-thick), transparent calc(var(--stroke-thick) + var(--stroke-thin))) 0 0 / var(--paper-fleckC) var(--paper-fleckC),
+    radial-gradient(circle at 85% 15%, var(--color-paper-fleck) 0 var(--stroke-thin), transparent var(--stroke-thick)) 0 0 / var(--paper-fleckC) var(--paper-fleckA);
+}
+:is(html[data-paper="newyear"] body.is-game, .paper-stage[data-paper="newyear"])::after {
+  background: var(--color-paper-plum);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3Cg id='f'%3E%3Ccircle cx='0' cy='-5' r='4.4'/%3E%3Ccircle cx='4.76' cy='-1.55' r='4.4'/%3E%3Ccircle cx='2.94' cy='4.05' r='4.4'/%3E%3Ccircle cx='-2.94' cy='4.05' r='4.4'/%3E%3Ccircle cx='-4.76' cy='-1.55' r='4.4'/%3E%3C/g%3E%3Cmask id='m'%3E%3Crect width='128' height='128' fill='white'/%3E%3Cg fill='black'%3E%3Ccircle cx='96' cy='19' r='1.8'/%3E%3Ccircle cx='72' cy='46' r='1.8'/%3E%3Ccircle cx='50' cy='73' r='1.8'/%3E%3Ccircle cx='62' cy='15' r='1.8'/%3E%3Ccircle cx='55' cy='98' r='1.8'/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E%3Cg fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath stroke-width='4' d='M128 9C102 16 86 30 72 50C62 66 46 76 28 80'/%3E%3Cpath stroke-width='2.5' d='M86 31C80 22 72 16 62 15'/%3E%3Cpath stroke-width='2.5' d='M58 68C62 78 60 89 55 98'/%3E%3C/g%3E%3Cg mask='url(%23m)'%3E%3Cuse href='%23f' x='96' y='19'/%3E%3Cuse href='%23f' x='72' y='46'/%3E%3Cuse href='%23f' x='50' y='73'/%3E%3Cuse href='%23f' x='62' y='15'/%3E%3Cuse href='%23f' x='55' y='98'/%3E%3Ccircle cx='34' cy='79' r='3'/%3E%3Ccircle cx='84' cy='25' r='3'/%3E%3C/g%3E%3C/svg%3E") top right / var(--paper-plum) var(--paper-plum) no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3Cg id='f'%3E%3Ccircle cx='0' cy='-5' r='4.4'/%3E%3Ccircle cx='4.76' cy='-1.55' r='4.4'/%3E%3Ccircle cx='2.94' cy='4.05' r='4.4'/%3E%3Ccircle cx='-2.94' cy='4.05' r='4.4'/%3E%3Ccircle cx='-4.76' cy='-1.55' r='4.4'/%3E%3C/g%3E%3Cmask id='m'%3E%3Crect width='128' height='128' fill='white'/%3E%3Cg fill='black'%3E%3Ccircle cx='96' cy='19' r='1.8'/%3E%3Ccircle cx='72' cy='46' r='1.8'/%3E%3Ccircle cx='50' cy='73' r='1.8'/%3E%3Ccircle cx='62' cy='15' r='1.8'/%3E%3Ccircle cx='55' cy='98' r='1.8'/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E%3Cg fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath stroke-width='4' d='M128 9C102 16 86 30 72 50C62 66 46 76 28 80'/%3E%3Cpath stroke-width='2.5' d='M86 31C80 22 72 16 62 15'/%3E%3Cpath stroke-width='2.5' d='M58 68C62 78 60 89 55 98'/%3E%3C/g%3E%3Cg mask='url(%23m)'%3E%3Cuse href='%23f' x='96' y='19'/%3E%3Cuse href='%23f' x='72' y='46'/%3E%3Cuse href='%23f' x='50' y='73'/%3E%3Cuse href='%23f' x='62' y='15'/%3E%3Cuse href='%23f' x='55' y='98'/%3E%3Ccircle cx='34' cy='79' r='3'/%3E%3Ccircle cx='84' cy='25' r='3'/%3E%3C/g%3E%3C/svg%3E") top right / var(--paper-plum) var(--paper-plum) no-repeat;
+}
+/* In a game the plum sits under the header, at the screen's right. */
+html[data-paper="newyear"] body.is-game::after {
+  top: calc(var(--layout-headBtn) + var(--spacing-lg));
+}
+/* In the example, smaller, in its corner. */
+.paper-stage[data-paper="newyear"]::after {
+  -webkit-mask-size: var(--layout-cellXs) var(--layout-cellXs);
+  mask-size: var(--layout-cellXs) var(--layout-cellXs);
+}
+
+/* ── Key style (step 10.1) ─────────────────────────────────────────── */
+
+/* How the game's keys look (js/config/skins.js keys, picked on <html
+   data-keys>), and the same keys in their example on the Points page
+   (.keys-stage). Flat is the keys as they were. A key found (green,
+   yellow, grey) keeps its mark's colours in every style; the style is
+   its shape, and the face of a key not yet found. */
+.keys-stage { background: var(--color-bg-page); }
+.keys-stage .palette {
+  display: flex;
+  gap: var(--spacing-xs);
+}
+.keys-stage .palette-tile {
+  width: var(--layout-cellXs);
+  height: var(--layout-cellXs);
+  border-width: var(--stroke-thin);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+}
+.keys-stage .palette-tile.is-miss::after { inset: var(--stroke-thick); }
+
+/* Raised 立体: a deep edge under every key (a shade, so it suits any
+   colour), and the key sinks onto it when pressed. The rows part a little
+   more to make room for the edge. */
+html[data-keys="raised"] .picker.is-keyboard .palette,
+html[data-keys="tile"] .picker.is-keyboard .palette { row-gap: var(--spacing-sm); }
+:is(html[data-keys="raised"] .picker.is-keyboard, .keys-stage[data-keys="raised"]) :is(.palette-tile, .palette .btn) {
+  box-shadow: 0 var(--spacing-xs) 0 var(--color-keys-edge);
+}
+.keys-stage[data-keys="raised"] .palette-tile { box-shadow: 0 var(--stroke-thick) 0 var(--color-keys-edge); }
+html[data-keys="raised"] .picker.is-keyboard .palette-tile[aria-pressed="true"] {
+  box-shadow: 0 0 0 var(--stroke-thick) var(--color-border-focus), 0 var(--spacing-xs) 0 var(--color-keys-edge);
+}
+html[data-keys="raised"] .picker.is-keyboard :is(.palette-tile:active:not(:disabled), .palette .btn:active:not(:disabled)) {
+  box-shadow: 0 0 0 var(--color-keys-edge);
+  transform: translateY(var(--spacing-xs));
+}
+
+/* Wood 木札: wooden name plates, grain running across, the part in ink. */
+:is(html[data-keys="wood"] .picker.is-keyboard, .keys-stage[data-keys="wood"]) .palette-tile:not(.is-hit, .is-near, .is-other, .is-miss) {
+  border-color: var(--color-keys-wood-border);
+  background:
+    repeating-linear-gradient(176deg,
+      transparent 0 var(--spacing-sm),
+      var(--color-keys-wood-grain) var(--spacing-sm) calc(var(--spacing-sm) + var(--stroke-thin)),
+      transparent calc(var(--spacing-sm) + var(--stroke-thin)) var(--spacing-md)),
+    linear-gradient(var(--color-keys-wood-bg), var(--color-keys-wood-deep));
+  color: var(--color-keys-wood-text);
+}
+@media (hover: hover) {
+  html[data-keys="wood"] .picker.is-keyboard .palette-tile:not(.is-hit, .is-near, .is-other, .is-miss):hover:not(:disabled) {
+    border-color: var(--color-keys-wood-text);
+  }
+}
+
+/* Tile 牌: game tiles, an ivory face on a green back that shows below,
+   in either scheme (a thing you hold); the part in ink. */
+:is(html[data-keys="tile"] .picker.is-keyboard, .keys-stage[data-keys="tile"]) .palette-tile {
+  box-shadow: 0 var(--spacing-xs) 0 var(--color-keys-tile-back);
+}
+.keys-stage[data-keys="tile"] .palette-tile { box-shadow: 0 var(--stroke-thick) 0 var(--color-keys-tile-back); }
+:is(html[data-keys="tile"] .picker.is-keyboard, .keys-stage[data-keys="tile"]) .palette-tile:not(.is-hit, .is-near, .is-other, .is-miss) {
+  border-color: var(--color-keys-tile-border);
+  background: linear-gradient(var(--color-keys-tile-bg), var(--color-keys-tile-deep));
+  color: var(--color-keys-tile-text);
+}
+html[data-keys="tile"] .picker.is-keyboard .palette-tile[aria-pressed="true"] {
+  box-shadow: 0 0 0 var(--stroke-thick) var(--color-border-focus), 0 var(--spacing-xs) 0 var(--color-keys-tile-back);
+}
+html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
+  box-shadow: 0 var(--stroke-thick) 0 var(--color-keys-tile-back);
+  transform: translateY(var(--stroke-thick));
+}
+
+/* ── Coin design: its example (step 10.1) ──────────────────────────── */
+
+.coin-stage { font-size: var(--font-size-2xl); }
+
+/* A seasonal look's window, under its name (js/points.js). */
+.swatch-season {
+  padding: 0 var(--spacing-xs);
+  font-size: var(--font-size-xs);
+  line-height: var(--font-lineHeight-snug);
+  color: var(--color-text-secondary);
+}
+
+/* ── The shrine: omikuji (js/shrine.js, step 10.1) ─────────────────── */
+
+/* Its card on the Points page, under the wallet: the torii, what it is,
+   and the way there. */
+.shrine-link {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+}
+.shrine-link-icon { font-size: var(--font-size-2xl); line-height: var(--font-lineHeight-tight); }
+.shrine-link-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+.shrine-link-title { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
+.shrine-link-note { font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: var(--font-lineHeight-snug); }
+.shrine-link .btn { flex: 0 0 auto; white-space: nowrap; }
+
+.shrine-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.shrine-note { color: var(--color-text-secondary); }
+
+/* The shrine page's hero: the Points wallet's layout, dressed as a torii
+   so it can't pass for the wallet. Vermilion fading to a deeper foot, a
+   top beam (kasagi) jutting past both sides, vermilion with a black cap as
+   on a real torii, and under it a tie beam (nuki) in the deeper red. The
+   same in every skin and scheme. */
+.shrine-hero {
+  position: relative;
+  margin-top: var(--spacing-md);
+  padding-top: calc(var(--spacing-lg) + var(--spacing-lg));
+  border-color: var(--color-shrine-heroDeep);
+  background: linear-gradient(180deg, var(--color-shrine-hero), var(--color-shrine-heroDeep));
+  color: var(--color-shrine-heroText);
+}
+.shrine-hero::before,
+.shrine-hero::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.shrine-hero::before {   /* kasagi */
+  top: calc(var(--spacing-md) * -1);
+  left: calc(var(--spacing-sm) * -1);
+  right: calc(var(--spacing-sm) * -1);
+  height: var(--spacing-lg);
+  border-top: var(--spacing-xs) solid var(--color-shrine-heroBeam);
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-sm) var(--radius-sm);
+  background: var(--color-shrine-hero);
+  box-shadow: var(--shadow-sm);
+}
+.shrine-hero::after {    /* nuki */
+  top: var(--spacing-md);
+  left: var(--spacing-md);
+  right: var(--spacing-md);
+  height: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-shrine-heroDeep);
+}
+.shrine-hero .wallet-label { color: var(--color-shrine-heroGold); }
+.shrine-hero .wallet-unit,
+.shrine-hero .shrine-note { color: var(--color-shrine-heroMuted); }
+.shrine-hero .wallet-stat { background: var(--color-shrine-heroStat); }
+.shrine-hero .wallet-stat dt { color: var(--color-shrine-heroMuted); }
+
+.shrine-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg) var(--spacing-md);
+}
+
+.shrine-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  text-align: center;
+}
+.shrine-why { color: var(--color-text-secondary); }
+.shrine-guarantee { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+
+/* The box: a six-sided wooden box seen a little from above, with brass
+   bands, a hole in its lid and a red label with a gilt edge (an SVG,
+   js/shrine.js BOX, on a 96 × 176 grid: the stick's room, then the box).
+   The stick waits in a slot above the hole and rises out of it; the label
+   is text over the front face. Wood in either scheme. */
+.omikuji {
+  position: relative;
+  width: var(--layout-omikujiW);
+  height: calc(var(--layout-omikujiH) + var(--layout-stickRise));
+  transform-origin: 50% 100%;
+}
+.omikuji-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* The stick's room: from the top down to the middle of the hole, so a
+   stick inside shows only above the hole. */
+.omikuji-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--layout-stickRise) + var(--spacing-sm));
+  overflow: hidden;
+}
+.omikuji-stick {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - var(--layout-stickW) / 2);
+  width: var(--layout-stickW);
+  height: 100%;   /* the whole slot: its number clears the hole */
+  display: flex;
+  justify-content: center;
+  padding-top: var(--spacing-xs);
+  border: var(--stroke-thin) solid var(--color-shrine-stickEdge);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: linear-gradient(90deg, var(--color-shrine-stick), var(--color-shrine-stick) 60%, var(--color-shrine-stickEdge));
+  transform: translateY(100%);
+}
+.omikuji.has-stick .omikuji-stick { transform: translateY(0); }
+.omikuji-stick-number {
+  color: var(--color-shrine-stickText);
+  font-family: var(--font-family-kanji);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-tight);
+  writing-mode: vertical-rl;
+}
+/* The label, between the bands on the front face. */
+.omikuji-label {
+  position: absolute;
+  top: calc(var(--layout-stickRise) + var(--spacing-xl));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--spacing-xs) var(--stroke-thick);
+  border: var(--stroke-thin) solid var(--color-shrine-bandLight);
+  border-radius: var(--radius-sm);
+  outline: var(--stroke-thin) solid var(--color-shrine-boxLine);
+  background: var(--color-shrine-label);
+  color: var(--color-shrine-labelText);
+  font-family: var(--font-family-kanji);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-tight);
+  writing-mode: vertical-rl;
+}
+
+/* The draw: the box shakes one of five ways, picked at random
+   (js/config/omikuji.js shakes), then the stick rises out of it and the
+   slip unfolds from the top. */
+.omikuji.is-shaking { animation: var(--transition-shake) var(--transition-ease) both; }
+.omikuji.is-shaking.is-rock  { animation-name: omikuji-rock; }
+.omikuji.is-shaking.is-side  { animation-name: omikuji-side; }
+.omikuji.is-shaking.is-hop   { animation-name: omikuji-hop; }
+.omikuji.is-shaking.is-swirl { animation-name: omikuji-swirl; }
+.omikuji.is-shaking.is-flip  { animation-name: omikuji-flip; transform-origin: 50% 60%; }
+/* Rocks on its foot, side to side, smaller each time. */
+@keyframes omikuji-rock {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(-12deg); }
+  30% { transform: rotate(10deg); }
+  45% { transform: rotate(-8deg); }
+  60% { transform: rotate(6deg); }
+  75% { transform: rotate(-3deg); }
+}
+/* A quick rattle from side to side. */
+@keyframes omikuji-side {
+  0%, 100% { transform: translateX(0); }
+  10%, 50% { transform: translateX(calc(var(--spacing-sm) * -1)); }
+  20%, 60% { transform: translateX(var(--spacing-sm)); }
+  30%, 70% { transform: translateX(calc(var(--spacing-xs) * -1)); }
+  40%, 80% { transform: translateX(var(--spacing-xs)); }
+  90% { transform: translateX(calc(var(--stroke-thick) * -1)); }
+}
+/* Three hops, each lower, landing with a little tilt. */
+@keyframes omikuji-hop {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  15% { transform: translateY(calc(var(--spacing-lg) * -1)) rotate(-4deg); }
+  30% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(calc(var(--spacing-md) * -1)) rotate(4deg); }
+  60% { transform: translateY(0) rotate(0deg); }
+  75% { transform: translateY(calc(var(--spacing-sm) * -1)) rotate(-2deg); }
+  90% { transform: translateY(0) rotate(0deg); }
+}
+/* Swirled in small circles, as if stirring the sticks. */
+@keyframes omikuji-swirl {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  12% { transform: translate(var(--spacing-sm), calc(var(--spacing-xs) * -1)) rotate(5deg); }
+  25% { transform: translate(0, calc(var(--spacing-sm) * -1)) rotate(0deg); }
+  37% { transform: translate(calc(var(--spacing-sm) * -1), calc(var(--spacing-xs) * -1)) rotate(-5deg); }
+  50% { transform: translate(0, 0) rotate(0deg); }
+  62% { transform: translate(var(--spacing-xs), calc(var(--stroke-thick) * -1)) rotate(3deg); }
+  75% { transform: translate(0, calc(var(--spacing-xs) * -1)) rotate(0deg); }
+  87% { transform: translate(calc(var(--spacing-xs) * -1), calc(var(--stroke-thick) * -1)) rotate(-3deg); }
+}
+/* Turned upside down and shaken, as at a shrine, then set upright. */
+@keyframes omikuji-flip {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(165deg); }
+  35% { transform: rotate(155deg) translateY(var(--spacing-xs)); }
+  45% { transform: rotate(170deg) translateY(calc(var(--spacing-xs) * -1)); }
+  55% { transform: rotate(155deg) translateY(var(--spacing-xs)); }
+  65% { transform: rotate(168deg); }
+  85% { transform: rotate(-6deg); }
+}
+.omikuji.is-new .omikuji-stick { animation: stick-rise var(--transition-stick) var(--transition-bounce) both; }
+@keyframes stick-rise { from { transform: translateY(100%); } }
+
+/* The slip, drawn like a paper omikuji (in either scheme: a thing you
+   hold): a red double rule round it, 御神籤 over the stick's number, the
+   fortune in a red box, what it says, then each prize in a box of its own
+   under a kanji heading, as a slip's sections (願望, 待人 …) are. */
+.slip {
+  align-self: center;
+  width: 100%;
+  max-width: var(--layout-tip);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg) var(--spacing-md);
+  border: var(--stroke-thick) solid var(--color-shrine-slipRule);
+  outline: var(--stroke-thin) solid var(--color-shrine-slipRule);
+  outline-offset: calc(var(--spacing-xs) * -1);
+  background: var(--color-shrine-slip);
+  color: var(--color-shrine-slipText);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+.slip.is-new {
+  animation: slip-unfold var(--transition-unfold) var(--transition-ease) var(--transition-stick) both;
+}
+@keyframes slip-unfold {
+  from { clip-path: inset(0 0 100% 0); opacity: var(--opacity-hidden); }
+  to   { clip-path: inset(0 0 0 0); opacity: var(--opacity-full); }
+}
+.slip-head {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: var(--stroke-thin) solid var(--color-shrine-slipRule);
+}
+.slip-title {
+  color: var(--color-shrine-slipRule);
+  font-family: var(--font-family-kanji);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-tight);
+  letter-spacing: var(--font-tracking-wide);
+  padding-left: var(--font-tracking-wide);   /* the tracking, both sides */
+}
+.slip-number { font-size: var(--font-size-xs); color: var(--color-shrine-slipMuted); }
+/* The fortune in its red box. */
+.slip-tier {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border: var(--stroke-thick) solid var(--color-shrine-slipRule);
+}
+.slip-kanji {
+  color: var(--color-shrine-slipRule);
+  font-family: var(--font-family-kanji);
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-black);
+  line-height: var(--font-lineHeight-tight);
+}
+.slip-reading { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
+.slip-fortune { line-height: var(--font-lineHeight-snug); }
+.slip-prizes {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+/* "You won" between two red rules. */
+.slip-label {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-shrine-slipMuted);
+}
+.slip-label::before,
+.slip-label::after {
+  content: '';
+  flex: 1 1 0;
+  border-top: var(--stroke-thin) solid var(--color-shrine-slipRule);
+}
+.slip-cells {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--layout-slipCell), 1fr));
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.slip-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-xs);
+  border: var(--stroke-thin) solid var(--color-shrine-slipRule);
+}
+.slip-cell-head {
+  align-self: stretch;
+  padding-bottom: var(--spacing-xs);
+  border-bottom: var(--stroke-thin) solid var(--color-shrine-slipRule);
+  color: var(--color-shrine-slipRule);
+  font-family: var(--font-family-kanji);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-tight);
+  letter-spacing: var(--font-tracking-wide);
+}
+.slip-cell-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--layout-headBtn);
+  font-size: var(--font-size-2xl);
+  line-height: var(--font-lineHeight-tight);
+}
+.slip-cell-value {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-snug);
+}
+.slip-cell-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--font-size-xs);
+  color: var(--color-shrine-slipMuted);
+}
+.slip-note { font-size: var(--font-size-xs); color: var(--color-shrine-slipMuted); line-height: var(--font-lineHeight-snug); }
+
+/* The odds: each fortune, its chance and its prize. */
+.odds-card { padding: var(--spacing-xs) var(--spacing-md); }
+.odds {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-xs);
+  line-height: var(--font-lineHeight-snug);
+}
+.odds th,
+.odds td {
+  padding: var(--spacing-sm) var(--spacing-xs);
+  border-bottom: var(--stroke-thin) solid var(--color-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+.odds tbody tr:last-child > * { border-bottom: 0; }
+.odds thead th { color: var(--color-text-secondary); font-weight: var(--font-weight-bold); }
+.odds tbody th { font-weight: var(--font-weight-regular); white-space: nowrap; }
+.odds tbody td,
+.odds tbody th { vertical-align: middle; }
+.odds tr.is-blank .odds-kanji,
+.odds tr.is-blank .odds-chip { color: var(--color-text-secondary); }
+
+/* A tier's prizes as chips: an icon and a word or number each. */
+.odds-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+.odds-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 0 var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-sunken);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--layout-headIcon);
+  white-space: nowrap;
+}
+.odds-chip.is-none { background: transparent; padding: 0; font-weight: var(--font-weight-regular); }
+.odds-chip-icon { display: inline-flex; font-size: var(--font-size-xs); }
+.odds-chip-icon svg { width: var(--font-size-md); height: var(--font-size-md); }
+
+/* The chance: the number, and under it a bar as long as its share of the
+   likeliest fortune's. */
+.odds-bar {
+  display: block;
+  width: var(--layout-oddsBar);
+  height: var(--spacing-xs);
+  margin: var(--spacing-xs) 0 0 auto;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-sunken);
+  overflow: hidden;
+}
+.odds-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-shrine-label);
+}
+.odds-note {
+  padding: var(--spacing-sm) 0;
+  border-top: var(--stroke-thin) solid var(--color-border-subtle);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+.odds-kanji {
+  display: block;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-tight);
+}
+.odds-reading { color: var(--color-text-secondary); }
+.odds .odds-share { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Past fortunes, newest first. */
+.fortunes-card { padding: var(--spacing-xs) var(--spacing-md); }
+.fortunes-card > .shrine-note { padding: var(--spacing-sm) 0; }
+.fortunes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fortune {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm) 0;
+  border-bottom: var(--stroke-thin) solid var(--color-border-subtle);
+}
+.fortune:last-child { border-bottom: 0; }
+.fortune-tier {
+  flex: 0 0 var(--layout-headBtn);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+.fortune-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--font-size-xs);
+  line-height: var(--font-lineHeight-snug);
+}
+.fortune-head { color: var(--color-text-secondary); }
+
 /* ── Reduced motion ────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
@@ -4909,6 +5604,14 @@ html[data-move]::view-transition-new(app-header) {
   .result-points.is-new { animation: none; }
   .result-gift.is-new,
   .result-gift.is-new * { animation: none; }
+  /* The omikuji draw (js/shrine.js): the slip is simply there. */
+  .swatch.is-spotlight,
+  .swatch.is-spotlight.is-leaving,
+  .omikuji.is-shaking,
+  .omikuji.is-new .omikuji-stick,
+  .slip.is-new { animation: none; }
+  .swatch.is-spotlight { z-index: auto; outline: var(--stroke-thick) solid var(--color-border-focus); }
+  html[data-keys] .picker.is-keyboard :is(.palette-tile, .palette .btn):active:not(:disabled) { transform: none; }
 }
 
 /* ── Home-screen tip (app.js) and steps (js/install.js) ────────────── */

@@ -98,6 +98,27 @@
         50: '#FFFBE0', 100: '#FFF19A', 200: '#FFE266', 300: '#FDDC55', 400: '#FCD535',
         500: '#EDB31C', 600: '#E9A818', 700: '#D49A16', 800: '#C28512', 900: '#A86E06'
       },
+      // The other coin designs (step 10.1): silver, an old copper coin's
+      // copper, and jade; the same stops as coin, so coinSet() reads any.
+      silver: {
+        50: '#FFFFFF', 100: '#F4F6F8', 200: '#E3E7EC', 300: '#D2D8DF', 400: '#BFC6CF',
+        500: '#A3ACB7', 600: '#8C96A2', 700: '#727C88', 800: '#5C6570', 900: '#454C55'
+      },
+      copper: {
+        50: '#FBE7D6', 100: '#F2C9A6', 200: '#E4AC7E', 300: '#D69563', 400: '#C47A45',
+        500: '#A86234', 600: '#8E4F28', 700: '#743F20', 800: '#5C3119', 900: '#432312'
+      },
+      jade: {
+        50: '#E9F7EE', 100: '#C8EBD5', 200: '#A2DCB9', 300: '#7DCB9D', 400: '#58B882',
+        500: '#3B9E69', 600: '#2E8457', 700: '#236A46', 800: '#1A5236', 900: '#123B27'
+      },
+      // Wood (step 10.1): the Wood keys and the shrine's omikuji box.
+      wood: {
+        50: '#F7EBDB', 100: '#EFD9BC', 200: '#E2C39C', 300: '#D2A877', 400: '#BE8C57',
+        500: '#A0703F', 600: '#82572F', 700: '#654324', 800: '#4A311B', 900: '#2F1F11'
+      },
+      // The Tile keys: an ivory face on a green back, in either scheme.
+      ivory: { 50: '#FDFBF4', 100: '#F6F0DE', 300: '#DDD2B4', 700: '#2F6B4F', 900: '#1D4532' },
       urushi: {   // 漆 lacquer
         500: '#B8321F', 700: '#8E2418', 800: '#2A1210', 900: '#1F0D0B', 950: '#140807'
       },
@@ -119,6 +140,9 @@
       },
       // The gold shine that sweeps a solved row (a win effect).
       shine: 'rgba(255, 255, 255, 0.56)',
+      // The Raised keys' deep edge: a shade under any key, of any colour.
+      // On dark, a grey: a shade wouldn't show on the dark page.
+      edge: { light: 'rgba(23, 21, 19, 0.32)', dark: '#3D3932' },
       white: '#FFFFFF',
       black: '#000000'
     },
@@ -159,7 +183,7 @@
       lgDark: '0 12px 32px rgba(0, 0, 0, 0.56)'
     },
 
-    duration: { 0: '0ms', 100: '100ms', 200: '200ms', 300: '300ms', 500: '500ms', 800: '800ms', 3000: '3000ms', 5000: '5000ms' },
+    duration: { 0: '0ms', 100: '100ms', 200: '200ms', 300: '300ms', 500: '500ms', 800: '800ms', 1000: '1000ms', 2000: '2000ms', 3000: '3000ms', 5000: '5000ms' },
     easing: {
       standard:   'cubic-bezier(0.2, 0, 0, 1)',
       emphasized: 'cubic-bezier(0.3, 0, 0, 1.3)',
@@ -182,6 +206,18 @@
   var c = primitives.color;
   var s = primitives.spacing;
   var f = primitives.fontSize;
+
+  // A coin design's colours from a palette with coin's stops (js/coin.js).
+  function coinSet(p) {
+    return {
+      faceLight: p[100], face: p[400], faceDeep: p[500],
+      fieldLight: p[300], fieldDeep: p[600],
+      edge: p[500], edgeDeep: p[800],
+      line: p[700], ridge: p[900],
+      mark: p[50], markDeep: p[200], shadow: p[900],
+      dot: p[100], shine: p[50]
+    };
+  }
 
   var semanticLight = {
     color: {
@@ -250,27 +286,75 @@
       // badge: the Badge hint icons' circles (js/play/hint-art.js), one per
       // hint (powers.js badge), the same in every skin. White on each
       // clears 3:1; near and hit are the tiles' own yellow and green.
-      // The points' coin (js/coin.js), the same in every skin. Each pair
-      // is a gradient, light to deep: the raised rim (face), the sunken
-      // field inside it, the edge below; then the lines round the field,
-      // the edge's ridges, the stamped 金 (mark, with its shadow), the dots
+      // The points' coin (js/coin.js), the same in every skin, one set per
+      // design (the Coin design looks): coinSet() below. Each pair is a
+      // gradient, light to deep: the raised rim (face), the sunken field
+      // inside it, the edge below; then the lines round the field, the
+      // edge's ridges, the stamped kanji (mark, with its shadow), the dots
       // and the glint.
       coin: {
-        faceLight:  c.coin[100],
-        face:       c.coin[400],
-        faceDeep:   c.coin[500],
-        fieldLight: c.coin[300],
-        fieldDeep:  c.coin[600],
-        edge:       c.coin[500],
-        edgeDeep:   c.coin[800],
-        line:       c.coin[700],
-        ridge:      c.coin[900],
-        mark:       c.coin[50],
-        markDeep:   c.coin[200],
-        shadow:     c.coin[900],
-        dot:        c.coin[100],
-        shine:      c.coin[50]
+        gold:   coinSet(c.coin),
+        silver: coinSet(c.silver),
+        mon:    coinSet(c.copper),
+        jade:   coinSet(c.jade)
       },
+      // Board paper (styles.css "Board paper"): Washi's fibres, Genkō's
+      // grid, New Year's gold flecks and its plum branch. Faint, so text on
+      // the page keeps its contrast.
+      paper: {
+        fibre: c.gray[200],
+        line:  c.vermilion[100],
+        fleck: c.kin[300],
+        plum:  c.vermilion[200]
+      },
+      // Key style (styles.css "Key style"): the Raised keys' edge, the
+      // Wood keys and the Tile keys (an ivory face on a green back). A
+      // marked key keeps its mark's colours.
+      keys: {
+        edge: c.edge.light,
+        wood: { bg: c.wood[100], deep: c.wood[200], grain: c.wood[300], border: c.wood[400], text: c.gray[900] },
+        tile: { bg: c.ivory[50], deep: c.ivory[100], border: c.ivory[300], back: c.ivory[700], text: c.gray[900] }
+      },
+      // The shrine (js/shrine.js): the omikuji box of wood with its red
+      // label, the stick, and the paper slip with its red rules. Things
+      // you hold, so the same in either scheme.
+      shrine: {
+        box:       c.wood[500],
+        boxLight:  c.wood[400],
+        boxDeep:   c.wood[700],
+        boxLine:   c.wood[800],
+        boxSide:   c.wood[600],
+        hole:      c.wood[900],
+        // The brass bands round it, and the label's gilt edge.
+        band:      c.kin[500],
+        bandLight: c.kin[300],
+        bandDeep:  c.kin[700],
+        label:     c.vermilion[600],
+        labelText: c.white,
+        stick:     c.wood[100],
+        stickEdge: c.wood[400],
+        stickText: c.gray[900],
+        slip:      c.gray[0],
+        slipRule:  c.vermilion[600],
+        // The shrine page's hero, a torii in vermilion: its face, the deeper
+        // foot it fades to, the black top beam (kasagi), gold label, text
+        // and the counts' boxes (the user asked, 2026-12-18).
+        hero:      c.vermilion[600],
+        heroDeep:  c.vermilion[800],
+        heroBeam:  c.gray[950],
+        heroGold:  c.kin[100],   // 5:1 on the face (kin 300 was 3.4)
+        heroText:  c.white,
+        heroMuted: c.vermilion[100],
+        heroStat:  c.vermilion[900],
+        slipText:  c.gray[900],
+        slipMuted: c.gray[600]
+      },
+      // Something new waiting (a look's New tag, the header's dot): the
+      // same vermilion in every skin, deep on light pages, light on dark
+      // ones, so it stands out where a skin's own accent would blend in
+      // (the user asked, 2026-12-18). At least 3:1 on every surface, its
+      // text 4.5:1.
+      notice: { bg: c.vermilion[600], text: c.white },
       hint: {
         bulb:  c.kin[300],
         glint: c.white,
@@ -380,7 +464,31 @@
       headIcon:  s[20],
       // A hint's card over the board (js/play/reveal.js): the square a
       // kanji's layout splits, and the width of a meaning.
-      hintBox:   s[80]
+      hintBox:   s[80],
+      // The shrine's omikuji box (js/shrine.js): its width and height, the
+      // stick's width (wide enough for its number, 八十七, in xs kanji),
+      // how far it rises out of the hole, and the least width of a prize's
+      // box on the slip. The box's drawing (js/shrine.js BOX) is on a
+      // 96 × 176 grid: the stick's room on top, the box under it.
+      omikujiW:  s[96],
+      omikujiH:  s[128],
+      stickW:    s[16],
+      stickRise: s[48],
+      slipCell:  s[96],
+      oddsBar:   s[48]     // the odds table's chance bar, at its longest
+    },
+
+    // Board paper (styles.css "Board paper"): Genkō's squares and the gap
+    // between their columns, Washi's fibre tile, New Year's three fleck
+    // tiles (different sizes, so the flecks don't line up) and its plum.
+    paper: {
+      cell:   s[24],
+      gutter: s[8],
+      fibres: s[128],
+      fleckA: s[96],
+      fleckB: s[64],
+      fleckC: s[128],
+      plum:   s[128]
     },
 
     radius: {
@@ -406,6 +514,11 @@
       reveal: primitives.duration[500],
       long:   primitives.duration[800],
       message: primitives.duration[3000],   // how long a game message stays up
+      // View in Points (the user asked, 2026-12-18): the page dims round a
+      // look over spotlightIn, stays dimmed for spotlight, then comes back
+      // over spotlight again, evenly.
+      spotlightIn: primitives.duration[1000],
+      spotlight: primitives.duration[2000],
       toast:  primitives.duration[5000],    // how long a toast stays up
       ease:   primitives.easing.standard,
       bounce: primitives.easing.emphasized,
@@ -425,7 +538,14 @@
       look:     primitives.duration[200],   // light/dark, a skin or the language changing
       sheetIn:  primitives.duration[200],   // a modal opening
       sheetOut: primitives.duration[100],   // a modal closing, a tip leaving
-      exit:     primitives.easing.accelerate
+      exit:     primitives.easing.accelerate,
+      // Omikuji's draw (js/shrine.js, step 10.1): a show, like a hint's
+      // reveal, so longer than a move between states. The box shakes, the
+      // stick slides out, the slip unfolds; under reduced motion the slip
+      // is simply there.
+      shake:    primitives.duration[800],
+      stick:    primitives.duration[500],
+      unfold:   primitives.duration[500]
     },
 
     // How far a move scales (styles.css): a press, a modal coming in, a
@@ -461,6 +581,7 @@
 
   var darkOverrides = {
     color: {
+      notice: { bg: c.vermilion[400], text: c.gray[950] },
       text: {
         primary:   c.gray[50],
         secondary: c.gray[300],
@@ -498,6 +619,16 @@
         bg:     c.gray[900],
         border: c.gray[700],
         text:   c.gray[50]
+      },
+      paper: {
+        fibre: c.gray[800],
+        line:  c.vermilion[900],
+        fleck: c.kin[700],
+        plum:  c.vermilion[800]
+      },
+      keys: {
+        edge: c.edge.dark,
+        wood: { bg: c.wood[700], deep: c.wood[800], grain: c.wood[600], border: c.wood[500], text: c.wood[50] }
       }
     },
     shadow: {
