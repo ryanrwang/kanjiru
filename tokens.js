@@ -445,12 +445,15 @@
       // kanji's layout splits, and the width of a meaning.
       hintBox:   s[80],
       // The shrine's omikuji box (js/shrine.js): its width and height, the
-      // stick's width and length, and how far the stick rises out of it.
+      // stick's width and length (wide enough for its number, 八十七, in
+      // xs kanji), how far the stick rises out of it, and the least width
+      // of a prize's box on the slip.
       omikujiW:  s[96],
       omikujiH:  s[128],
-      stickW:    s[12],
+      stickW:    s[20],
       stickH:    s[96],
-      stickRise: s[48]
+      stickRise: s[48],
+      slipCell:  s[96]
     },
 
     // Board paper (styles.css "Board paper"): Genkō's squares and the gap

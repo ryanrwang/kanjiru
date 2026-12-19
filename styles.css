@@ -5184,8 +5184,10 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 .omikuji.is-new .omikuji-stick { animation: stick-rise var(--transition-stick) var(--transition-bounce) both; }
 @keyframes stick-rise { from { transform: translateY(0); } }
 
-/* The slip: paper with a red double rule (in either scheme: a thing you
-   hold), its number, the fortune large, what it says, and what it gave. */
+/* The slip, drawn like a paper omikuji (in either scheme: a thing you
+   hold): a red double rule round it, 御神籤 over the stick's number, the
+   fortune in a red box, what it says, then each prize in a box of its own
+   under a kanji heading, as a slip's sections (願望, 待人 …) are. */
 .slip {
   align-self: center;
   width: 100%;
@@ -5193,7 +5195,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-md);
   padding: var(--spacing-lg) var(--spacing-md);
   border: var(--stroke-thick) solid var(--color-shrine-slipRule);
   outline: var(--stroke-thin) solid var(--color-shrine-slipRule);
@@ -5211,15 +5213,37 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   from { clip-path: inset(0 0 100% 0); opacity: var(--opacity-hidden); }
   to   { clip-path: inset(0 0 0 0); opacity: var(--opacity-full); }
 }
+.slip-head {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: var(--stroke-thin) solid var(--color-shrine-slipRule);
+}
+.slip-title {
+  color: var(--color-shrine-slipRule);
+  font-family: var(--font-family-kanji);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-tight);
+  letter-spacing: var(--font-tracking-wide);
+  padding-left: var(--font-tracking-wide);   /* the tracking, both sides */
+}
 .slip-number { font-size: var(--font-size-xs); color: var(--color-shrine-slipMuted); }
+/* The fortune in its red box. */
 .slip-tier {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border: var(--stroke-thick) solid var(--color-shrine-slipRule);
 }
 .slip-kanji {
   color: var(--color-shrine-slipRule);
+  font-family: var(--font-family-kanji);
   font-size: var(--font-size-3xl);
   font-weight: var(--font-weight-black);
   line-height: var(--font-lineHeight-tight);
@@ -5231,21 +5255,74 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-xs);
-  padding-top: var(--spacing-sm);
-  border-top: var(--stroke-thin) solid var(--color-shrine-slipRule);
+  gap: var(--spacing-sm);
 }
+/* "You won" between two red rules. */
 .slip-label {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   color: var(--color-shrine-slipMuted);
 }
-.slip-list {
+.slip-label::before,
+.slip-label::after {
+  content: '';
+  flex: 1 1 0;
+  border-top: var(--stroke-thin) solid var(--color-shrine-slipRule);
+}
+.slip-cells {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--layout-slipCell), 1fr));
+  gap: var(--spacing-sm);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-weight: var(--font-weight-bold);
 }
+.slip-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-xs);
+  border: var(--stroke-thin) solid var(--color-shrine-slipRule);
+}
+.slip-cell-head {
+  align-self: stretch;
+  padding-bottom: var(--spacing-xs);
+  border-bottom: var(--stroke-thin) solid var(--color-shrine-slipRule);
+  color: var(--color-shrine-slipRule);
+  font-family: var(--font-family-kanji);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-tight);
+  letter-spacing: var(--font-tracking-wide);
+}
+.slip-cell-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--layout-headBtn);
+  font-size: var(--font-size-2xl);
+  line-height: var(--font-lineHeight-tight);
+}
+.slip-cell-value {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-lineHeight-snug);
+}
+.slip-cell-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--font-size-xs);
+  color: var(--color-shrine-slipMuted);
+}
+.slip-note { font-size: var(--font-size-xs); color: var(--color-shrine-slipMuted); line-height: var(--font-lineHeight-snug); }
 
 /* The odds: each fortune, its chance and its prize. */
 .odds-card { padding: var(--spacing-xs) var(--spacing-md); }

@@ -34,7 +34,7 @@
  * (history.state.depth), so 漢 goes back to the play page's own entry and
  * Close goes back one, and the phone's Back does the same.
  */
-import { MODES, MODE, LEVEL, ECONOMY, RULES, settingsLevel, validate } from './js/registry.js';
+import { MODES, MODE, LEVEL, ECONOMY, RULES, settingsLevel, validate, OMIKUJI } from './js/registry.js';
 import { t, tIn, setLang, lang, detect, LANGUAGES } from './js/i18n.js';
 import { el, switchRow, motion, smoothFold, shrinkOut, crossfade } from './js/dom.js';
 import * as store from './js/store.js';
@@ -77,6 +77,8 @@ const BULB = '<svg class="bulb" viewBox="0 0 24 24" fill="none" stroke-width="2"
   + '<path class="bulb-glint" d="M9.6 11.2a2.6 2.6 0 0 1 2-2.5"/>'
   + '<path class="bulb-base" d="M9.5 21h5M10.75 23h2.5"/></svg>';
 const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+// The omikuji's box, with its stick out of the top (the shrine, #shrine).
+const SHRINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 8V2h3v6"/><rect x="4" y="8" width="16" height="14" rx="2"/><path d="M12 12v6"/></svg>';
 const CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 // The tooltip's arrow, drawn to its box (tokens layout.tipArrowW × H, one
 // unit a pixel): a 70° point with a rounded tip, its sides curving into
@@ -108,11 +110,13 @@ const TITLE = document.title;
 // The controls stay put between redraws, so the focus stays on them.
 const hintsBtn = byId('hints-open');
 const walletBtn = byId('wallet');
+const shrineBtn = byId('shrine-open');
 const settingsBtn = byId('settings-open');
 const closeBtn = byId('page-close');
 const dockBtn = byId('head-points');
 let dockShown = null;   // the points the docked total last showed
 settingsBtn.innerHTML = GEAR;
+shrineBtn.innerHTML = SHRINE;
 closeBtn.innerHTML = CLOSE;
 
 function label(node, text) {
@@ -171,14 +175,20 @@ function renderHeader() {
   // The points open the Points page. A change since they last showed rises
   // from them, once they're on screen (a game on the go shows the hints;
   // while a game loads, neither: it's about to show the hints).
+  // The total alone, without "pts", to save room: the coin says what it
+  // is, and the label says it in words (the user asked, 2026-12-18).
   const hidden = own || hintsOn || (p.name === 'game' && !game);
   walletBtn.hidden = hidden;
   const now = store.points(save);
   const amount = el('span', { class: 'wallet-amount' },
-    el('span', { class: 'wallet-icon', 'aria-hidden': 'true' }, coin()), pts(now));
+    el('span', { class: 'wallet-icon', 'aria-hidden': 'true' }, coin()), String(now));
   walletBtn.replaceChildren(amount);
   walletBtn.title = t('header.points');
   walletBtn.setAttribute('aria-label', t('header.wallet', { amount: pts(now) }));
+  // The shrine beside them, where the points show (the user asked,
+  // 2026-12-18), unless the omikuji is off.
+  shrineBtn.hidden = hidden || !OMIKUJI.on;
+  label(shrineBtn, t('header.shrine'));
   if (!hidden) {
     if (shownPoints !== null && now !== shownPoints) bump(amount, now - shownPoints);
     shownPoints = now;
@@ -190,7 +200,7 @@ function renderHeader() {
   const docked = p.name === 'points';
   dockBtn.hidden = !docked;
   const dockAmount = el('span', { class: 'wallet-amount' },
-    el('span', { class: 'wallet-icon' }, coin()), pts(now));
+    el('span', { class: 'wallet-icon' }, coin()), String(now));
   dockBtn.replaceChildren(dockAmount);
   if (docked && dockShown !== null && now !== dockShown) bump(dockAmount, now - dockShown);
   dockShown = docked ? now : null;
@@ -755,7 +765,7 @@ function slide(way, draw, native = false) {
 // points, the gear). With a mouse or a finger nothing takes the focus, so
 // no ring shows; and in a game it stays where the game's keys expect it.
 const routeStatus = byId('route-status');
-const OPENERS = { points: walletBtn, settings: settingsBtn };
+const OPENERS = { points: walletBtn, shrine: shrineBtn, settings: settingsBtn };
 let keyed = false;   // the last move came from the keyboard
 document.addEventListener('keydown', (event) => { if (!event.metaKey && !event.ctrlKey && !event.altKey) keyed = true; }, true);
 document.addEventListener('pointerdown', () => { keyed = false; }, true);

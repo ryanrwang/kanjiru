@@ -21,7 +21,7 @@
  *   onWallet()   the points changed: redraw the header
  *   onLook()     a look won was put on: apply it
  */
-import { OMIKUJI, POWER, SKINS } from './registry.js';
+import { OMIKUJI, POWER, SKINS, SLOTS } from './registry.js';
 import { t } from './i18n.js';
 import { el, motion } from './dom.js';
 import * as store from './store.js';
@@ -29,7 +29,8 @@ import { omikujiOffer, drawOmikuji, isUnlocked } from './shop.js';
 import { drawsOf, oddsOf, guaranteed, untilGuarantee, kanjiNumber } from './omikuji.js';
 import { amounts } from './play/rewards.js';
 import { ask } from './confirm.js';
-import { withCoin } from './coin.js';
+import { coin, withCoin } from './coin.js';
+import { hintIcon } from './play/hint-art.js';
 import { bump } from './toast.js';
 
 const pts = (n) => t('currency.amount', { n });
@@ -59,6 +60,18 @@ const percent = (share) => {
   return `${n < 1 && n > 0 ? n.toFixed(1) : Math.round(n)}%`;
 };
 
+// Points a draw won: its entry's, plus the price it paid (nothing for a
+// debug draw, draw.free).
+const wonPts = (entry) => (Number(entry.pts) || 0) + ((entry.draw || {}).free ? 0 : OMIKUJI.price);
+
+// What turned into points, in words: a look tier with every look owned,
+// a hint held at its limit.
+function turnedLines(entry) {
+  return ((entry.draw || {}).turned || []).map((x) => (x.kind === 'look'
+    ? t('omikuji.won.turnedLook', { n: x.pts })
+    : t('omikuji.won.turnedHint', { name: POWER[x.id] ? t(`power.${x.id}.name`) : x.id, n: x.pts })));
+}
+
 // What a draw gave, as lines: the look, its points and hints, and what
 // turned into points.
 function wonLines(entry) {
@@ -68,14 +81,8 @@ function wonLines(entry) {
     const [slot, id] = String(draw.look).split('/');
     lines.push(t('omikuji.won.look', { name: lookName(slot, id), slot: t(`slot.${slot}`) }));
   }
-  const gotPts = (Number(entry.pts) || 0) + OMIKUJI.price;
-  const counted = amounts({ pts: gotPts, hints: entry.hints });
-  lines.push(...counted);
-  (draw.turned || []).forEach((x) => {
-    lines.push(x.kind === 'look'
-      ? t('omikuji.won.turnedLook', { n: x.pts })
-      : t('omikuji.won.turnedHint', { name: POWER[x.id] ? t(`power.${x.id}.name`) : x.id, n: x.pts }));
-  });
+  lines.push(...amounts({ pts: wonPts(entry), hints: entry.hints }));
+  lines.push(...turnedLines(entry));
   return lines;
 }
 
@@ -97,7 +104,7 @@ export function openShrine(root, ctx) {
   function intro(save) {
     return el('div', { class: 'shrine-intro' },
       el('h2', { class: 'section-title', id: 'shrine-title' }, t('omikuji.heading')),
-      el('p', { class: 'shrine-note' }, t('omikuji.intro', { price: OMIKUJI.price })),
+      el('p', { class: 'shrine-note' }, t('omikuji.intro')),
       el('p', { class: 'shrine-have' }, withCoin((icon) => t('omikuji.have', { icon, n: store.points(save) }))));
   }
 
@@ -125,7 +132,8 @@ export function openShrine(root, ctx) {
     const button = el('button', {
       class: 'btn btn-primary shrine-draw', type: 'button', disabled: !!offer.why || ui.busy,
       onclick: () => confirmDraw(offer)
-    }, t(ui.shown ? 'omikuji.again' : 'omikuji.draw', { price: OMIKUJI.price }));
+    }, offer.free ? t(ui.shown ? 'omikuji.againFree' : 'omikuji.drawFree')
+      : t(ui.shown ? 'omikuji.again' : 'omikuji.draw', { price: OMIKUJI.price }));
     const sure = guaranteed(OMIKUJI, save.ledger);
     const bar = tierName(OMIKUJI.guarantee.tier);
     return el('div', { class: 'card shrine-card' },
@@ -140,6 +148,9 @@ export function openShrine(root, ctx) {
 
   async function confirmDraw(offer) {
     if (ui.busy || offer.why) return;
+    // Debug mode's draws are free: no ask, so they can be drawn one after
+    // another.
+    if (offer.free) { play(); return; }
     const pick = await ask({
       icon: '⛩️',
       title: t('omikuji.ask.title'),
@@ -194,36 +205,69 @@ export function openShrine(root, ctx) {
 
   // ── The slip ───────────────────────────────────────────────────────
 
+  // A paper omikuji: 御神籤 at the top with the stick's number, the
+  // fortune in its red box, what it says, then each prize in a box of its
+  // own, like the slip's sections (願望, 待人 …): a kanji heading, its
+  // icon, what it is. A look won can be put on from its box.
   function slip() {
     const entry = ui.shown;
     if (!entry) return null;
     const draw = entry.draw || {};
-    let wear = null;
+    const notes = turnedLines(entry);
+    return el('article', { class: `slip${ui.fresh ? ' is-new' : ''}`, 'aria-labelledby': 'slip-tier' },
+      el('header', { class: 'slip-head' },
+        el('span', { class: 'slip-title', lang: 'ja', 'aria-hidden': 'true' }, t('omikuji.slip')),
+        el('span', { class: 'slip-number' }, stickText(draw.stick))),
+      el('h3', { class: 'slip-tier', id: 'slip-tier' },
+        el('span', { class: 'slip-kanji', lang: 'ja' }, tierName(entry.what)),
+        el('span', { class: 'slip-reading' }, tierReading(entry.what))),
+      el('p', { class: 'slip-fortune' }, t(`omikuji.tier.${entry.what}.fortune`)),
+      el('section', { class: 'slip-prizes', 'aria-labelledby': 'slip-won' },
+        el('h4', { class: 'slip-label', id: 'slip-won' }, t('omikuji.won.title')),
+        el('ul', { class: 'slip-cells' }, prizeCells(entry)),
+        notes.length ? el('p', { class: 'slip-note' }, notes.join(sep())) : null));
+  }
+
+  // One box: its heading (a kanji, as on a paper slip), icon, what it is,
+  // and a line or button under it.
+  function cell(kind, icon, value, extra = null) {
+    return el('li', { class: `slip-cell is-${kind}` },
+      el('span', { class: 'slip-cell-head', lang: 'ja', 'aria-hidden': 'true' }, t(`omikuji.won.kind.${kind}`)),
+      el('span', { class: 'slip-cell-icon', 'aria-hidden': 'true' }, icon),
+      el('span', { class: 'slip-cell-value' }, value),
+      extra);
+  }
+
+  function prizeCells(entry) {
+    const draw = entry.draw || {};
+    const cells = [];
     if (draw.look) {
       const [slot, id] = String(draw.look).split('/');
       const item = (SKINS[slot] || []).find((x) => x.id === id);
       const on = store.get().settings[slot] === id;
-      if (item && isUnlocked(slot, item)) {
-        wear = el('button', {
+      const wear = item && isUnlocked(slot, item)
+        ? el('button', {
           class: 'btn btn-secondary btn-small', type: 'button', disabled: on,
           onclick: () => {
             store.update((s) => { s.settings[slot] = id; });
             ctx.onLook();
             render();
           }
-        }, t(on ? 'omikuji.won.wearing' : 'omikuji.won.wear'));
-      }
+        }, t(on ? 'omikuji.won.wearing' : 'omikuji.won.wear'))
+        : null;
+      // A coin shows itself; any other look, its slot's icon.
+      const icon = slot === 'coin' ? coin(id) : (SLOTS.find((x) => x.id === slot) || {}).icon || '';
+      cells.push(cell('look', icon, lookName(slot, id),
+        el('span', { class: 'slip-cell-detail' }, t(`slot.${slot}`), wear)));
     }
-    return el('article', { class: `slip${ui.fresh ? ' is-new' : ''}`, 'aria-labelledby': 'slip-tier' },
-      el('p', { class: 'slip-number' }, stickText(draw.stick)),
-      el('h3', { class: 'slip-tier', id: 'slip-tier' },
-        el('span', { class: 'slip-kanji', lang: 'ja' }, tierName(entry.what)),
-        el('span', { class: 'slip-reading' }, tierReading(entry.what))),
-      el('p', { class: 'slip-fortune' }, t(`omikuji.tier.${entry.what}.fortune`)),
-      el('div', { class: 'slip-prizes' },
-        el('p', { class: 'slip-label' }, t('omikuji.won.title')),
-        el('ul', { class: 'slip-list' }, wonLines(entry).map((line) => el('li', {}, line))),
-        wear ? el('div', { class: 'btn-row' }, wear) : null));
+    Object.entries(entry.hints || {}).forEach(([id, n]) => {
+      if (!(n > 0) || !POWER[id]) return;
+      cells.push(cell('hint', hintIcon(POWER[id]), t(`power.${id}.name`),
+        n > 1 ? el('span', { class: 'slip-cell-detail' }, t('omikuji.won.count', { n })) : null));
+    });
+    const got = wonPts(entry);
+    if (got > 0) cells.push(cell('pts', coin(), t('omikuji.won.pts', { n: got })));
+    return cells;
   }
 
   // ── The odds and past fortunes ─────────────────────────────────────

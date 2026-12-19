@@ -11,6 +11,7 @@ export default {
     home: 'プレイ',
     points: 'ポイント',
     wallet: 'ポイント {amount}。ポイント画面を開く',
+    shrine: 'おみくじを引く',
     game: 'プレイ',
     hints: 'ヒント {n}個。ヒントを開く',
     close: '閉じる'
@@ -650,11 +651,14 @@ export default {
   omikuji: {
     title: 'おみくじ',
     heading: 'おみくじ',
-    intro: '箱を振って、おみくじを引こう。1回{price}pt。ポイント・ヒント・まだ持っていないきせかえが当たります。',
+    intro: 'ポイント・ヒント・きせかえが当たる。',
+    slip: '御神籤',
     have: '所持 {icon} {n}pt',
     label: 'おみくじ',
     draw: '引く・{price}pt',
     again: 'もう一度引く・{price}pt',
+    drawFree: '引く・無料（デバッグ）',
+    againFree: 'もう一度引く・無料（デバッグ）',
     short: 'あと{n}pt必要',
     cap: '今日の{n}回はおしまい。また明日どうぞ。',
     off: '神社はいまお休みです。',
@@ -665,7 +669,7 @@ export default {
     announce: '{stick}、{tier}。{fortune}当たり：{prizes}。',
     card: {
       title: 'おみくじ',
-      body: '神社で{price}ptのおみくじを引こう。ポイント・ヒント・まだ持っていないきせかえが当たります。',
+      body: 'ポイント・ヒント・きせかえが当たる。',
       visit: '神社へ行く'
     },
     ask: {
@@ -689,6 +693,9 @@ export default {
     },
     won: {
       title: '当たり',
+      kind: { pts: '金運', hint: '学問', look: '新装' },
+      pts: '+{n}pt',
+      count: '×{n}',
       look: '新しいきせかえ：{name}（{slot}）',
       wear: '使う',
       wearing: '使用中',

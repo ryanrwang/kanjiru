@@ -113,23 +113,30 @@ export function omikujiHints(save = store.get()) {
     .map((p) => ({ id: p.id, cost: p.cost, drop: p.drop, room: p.hold - (held[p.id] || 0) }));
 }
 
-// Whether a draw can be made now: { price, have, why, need } (js/omikuji.js
-// drawOffer(): why null, 'off', 'cap' or 'short').
+// Whether a draw can be made now: { price, have, why, need, free }
+// (js/omikuji.js drawOffer(): why null, 'off', 'cap' or 'short'). In
+// debug mode draws are free and unlimited, to test (the user asked,
+// 2026-12-18): the price is 0 and the daily cap doesn't count.
 export function omikujiOffer(save = store.get(), date = today()) {
   const have = store.points(save);
-  return { price: OMIKUJI.price, have, ...omikuji.drawOffer(OMIKUJI, { points: have, ledger: save.ledger, date }) };
+  if (save.settings.debug && OMIKUJI.on) return { price: 0, have, why: null, need: 0, free: true };
+  return { price: OMIKUJI.price, have, free: false, ...omikuji.drawOffer(OMIKUJI, { points: have, ledger: save.ledger, date }) };
 }
 
 // A draw: the ledger entry (the price less what it won), a look won into
 // save.unlocked. Returns js/omikuji.js draw()'s result with the entry's
 // id, or null when no draw can be made.
 export function drawOmikuji({ rng = Math.random, now = Date.now() } = {}) {
-  if (omikujiOffer().why) return null;
+  const offer = omikujiOffer();
+  if (offer.why) return null;
+  const config = offer.free ? { ...OMIKUJI, price: 0 } : OMIKUJI;
   let result = null;
   store.update((s) => {
-    result = omikuji.draw(OMIKUJI, { ledger: s.ledger, looks: omikujiLooks(s), hints: omikujiHints(s), rng });
+    result = omikuji.draw(config, { ledger: s.ledger, looks: omikujiLooks(s), hints: omikujiHints(s), rng });
     const look = result.look ? `${result.look.slot}/${result.look.id}` : null;
+    // free: a debug draw, which cost nothing (what it won is entry.pts).
     const details = { stick: result.stick, time: now };
+    if (offer.free) details.free = true;
     if (look) details.look = look;
     if (result.turned.length) details.turned = result.turned;
     result.entry = store.enter(s, 'omikuji', { pts: result.pts, hints: result.hints, what: result.tier, draw: details });

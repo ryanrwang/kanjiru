@@ -14,6 +14,7 @@ export default {
     home: 'Play',
     points: 'Points',
     wallet: 'Your points: {amount}. Open Points',
+    shrine: 'Omikuji: draw a fortune',
     game: 'Play',
     hints: 'Hints: you have {n}. Open hints',
     // Points, Settings and About: back where you came from.
@@ -670,11 +671,16 @@ export default {
   omikuji: {
     title: 'Omikuji',
     heading: 'Omikuji おみくじ',
-    intro: 'Shake the box and draw a fortune. Each draw costs {price} pts and gives points, hints or a look you don’t own.',
+    intro: 'Win points, hints or a new look.',
+    // The slip's heading, in kanji in every language (a paper omikuji's).
+    slip: '御神籤',
     have: 'You have {icon} {n} pts',
     label: 'おみくじ',
     draw: 'Draw · {price} pts',
     again: 'Draw again · {price} pts',
+    // Debug mode: draws are free and unlimited.
+    drawFree: 'Draw · free (debug)',
+    againFree: 'Draw again · free (debug)',
     short: '{n} more pts needed',
     cap: 'That’s today’s {n} draws. Come back tomorrow.',
     off: 'The shrine is closed for now.',
@@ -685,7 +691,7 @@ export default {
     announce: '{stick}: {tier}. {fortune} You won {prizes}.',
     card: {
       title: 'Omikuji おみくじ',
-      body: 'Draw a fortune at the shrine for {price} pts: points, hints or a look you don’t own.',
+      body: 'Draw a fortune: points, hints or a new look.',
       visit: 'Visit the shrine'
     },
     ask: {
@@ -709,6 +715,11 @@ export default {
     },
     won: {
       title: 'You won',
+      // Each prize's box on the slip is headed in kanji, like a paper
+      // omikuji's sections: money luck, study, a new look.
+      kind: { pts: '金運', hint: '学問', look: '新装' },
+      pts: '+{n} pts',
+      count: '×{n}',
       look: 'New look: {name} ({slot})',
       wear: 'Put it on',
       wearing: 'In use',
