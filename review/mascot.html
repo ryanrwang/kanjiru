@@ -321,7 +321,12 @@
     .ma-check { display: flex; gap: var(--spacing-sm); align-items: center; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
     .ma-stage { display: flex; flex-direction: column; gap: var(--spacing-sm); }
     .ma-stage .ma-panes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    #stage .m { width: 100%; height: auto; max-width: 200px; }
+    #stage .m, #art-stage .m { width: 100%; height: auto; max-width: 200px; }
+    @media (max-width: 600px) { #art-sizes { grid-template-columns: minmax(0, 1fr); } }
+    /* The drawn Daruma: pictures cut from the image tool's sheet, the kanji as text. */
+    .m .art-kan { fill: var(--m-gold-l); stroke: var(--m-art-line); stroke-width: 7; paint-order: stroke; stroke-linejoin: round; }
+    .m .art-shadow { fill: var(--m-black); opacity: var(--opacity-tint); }
+    .m .art-dot { fill: var(--color-feedback-hit); stroke: var(--m-paper); stroke-width: 1.5; }
     @media (max-width: 600px) { #sizes { grid-template-columns: minmax(0, 1fr); } }
     .ma-sizes { display: flex; gap: var(--spacing-md); align-items: flex-end; flex-wrap: wrap; }
     .ma-sizes figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-xs); }
@@ -374,6 +379,19 @@
 
   <main class="ma-main">
     <p class="ma-lede">The mascot is a kanji come to life: a face, little arms and legs, and things to wear from the album’s shop. Two kinds: a thing with a face that carries the kanji, like a hanko, or the kanji itself as the body. Pick a style, then try it on with every hat, outfit and held item. Every sample shows in light and dark side by side; the skin at the top changes the accent colours. Picks stay in this browser, and the last section lists them, ready to send.</p>
+
+    <section>
+      <h2>The Daruma, drawn</h2>
+      <p class="ma-sub">The pick, Daruma, from an image tool’s sprite sheet (Gemini, <code>mascot-art/sheet-2-gemini.png</code>), cut into layers: body per pose, face, hat, outfit, held item, with the kanji written on the belly as text, so any kanji fits. The parts are in <code>mascot-art/parts/</code>.</p>
+      <div class="card ma-dress">
+        <div class="ma-opts" id="art-opts"></div>
+        <div class="ma-stage">
+          <div class="ma-panes" id="art-stage"></div>
+          <div class="ma-panes" id="art-sizes"></div>
+        </div>
+      </div>
+      <div class="card ma-gallery" id="art-gallery"></div>
+    </section>
 
     <section>
       <h2>1 · Style</h2>
@@ -996,7 +1014,7 @@
       set('red', C.vermilion[500]); set('indigo', C.ai[500]); set('indigo-d', C.ai[700]);
       set('green', C.matcha[500]); set('green-l', C.matcha[300]); set('green-d', C.matcha[700]);
       set('pink', C.sakura[300]); set('head', C.kin[50]); set('gold-l', C.kin[300]); set('gilt', C.kin[100]); set('red-d', C.vermilion[700]); set('pink-l', C.sakura[100]); set('wist', C.fuji[300]); set('wist-d', C.fuji[500]);
-      set('nori', C.sumi[900]); set('tear', C.ai[300]); set('black', C.black); set('tin', C.gray[300]); set('pink-d', C.sakura[500]);
+      set('nori', C.sumi[900]); set('art-line', C.vermilion[950] || C.vermilion[900]); set('tear', C.ai[300]); set('black', C.black); set('tin', C.gray[300]); set('pink-d', C.sakura[500]);
       set('orange', 'color-mix(in srgb, ' + C.coin[500] + ' 60%, ' + C.vermilion[500] + ')');
       set('hit-d', 'color-mix(in srgb, ' + C.feedback.hit + ' 70%, ' + C.black + ')');
       var p = C[PALETTE_OF[window.TOKENS.look().theme] || 'vermilion'];
@@ -1125,7 +1143,114 @@
       $('summary').textContent = lines.join('\n');
     }
 
-    function render() { renderStrip(); renderStyles(); renderOpts(); renderStage(); renderGallery(); renderSummary(); }
+    // ── The drawn Daruma ──────────────────────────────────────────
+    // Each part is a picture with an anchor (parts.json): a body's at its
+    // face patch's middle, which is (0, 0) here; a face's at its patch's
+    // middle; a hat's and a held item's at the middle of its bottom.
+    var ART_DIR = 'mascot-art/parts/';
+    var PARTS = null;
+    var ART = {
+      poses: [{ id: 'rest', name: 'At rest' }, { id: 'wave', name: 'Wave' }, { id: 'cheer', name: 'Cheer' }],
+      faces: [{ id: 'happy', name: 'Happy' }, { id: 'joy', name: 'Joy' }, { id: 'wow', name: 'Wow' }, { id: 'sad', name: 'Sad' }, { id: 'wish', name: 'Wish' }],
+      // sink: how far the hat comes down over the head
+      hats: [{ id: 'none', name: 'None' }, { id: 'kagami', name: 'Kagami mochi', sink: 8 }, { id: 'kasa', name: 'Straw kasa', sink: 26 },
+        { id: 'kabuto', name: 'Paper kabuto', sink: 24 }, { id: 'knit', name: 'Knit cap', sink: 40 }, { id: 'sprout', name: 'Sprout', sink: 6 }],
+      // at: where the part's anchor goes; back: behind the body
+      // kanji: where the belly's kanji moves to, [y, size, x], when the outfit takes room
+      outfits: [{ id: 'none', name: 'None' }, { id: 'crest', name: 'Gold crest', parts: [['brows', 0, -39, 0.62], ['beard', 0, 72, 0.74]], kanji: [97, 34] },
+        { id: 'scarf', name: 'Scarf', at: [8, 74], scale: 0.72, kanji: [100, 32, -14] }, { id: 'obi', name: 'Obi sash', at: [0, 120], scale: 0.78, kanji: [70, 40] },
+        { id: 'cape', name: 'Cape', at: [0, 66], scale: 1.12, back: true }],
+      // grip: the held point, as a share of the picture from its anchor; tilt in degrees
+      items: [{ id: 'none', name: 'None' }, { id: 'mallet', name: 'Lucky mallet', grip: [0.15, -0.3], tilt: -10 },
+        { id: 'ema', name: 'Ema', grip: [0, -0.2], tilt: -6 }, { id: 'dango', name: 'Dango', grip: [-0.2, -0.05], tilt: -4 },
+        { id: 'uchiwa', name: 'Uchiwa', grip: [-0.12, -0.05], tilt: -12 }, { id: 'brush', name: 'Brush', grip: [-0.3, -0.1], tilt: -14 },
+        { id: 'onigiri', name: 'Onigiri', grip: [0, -0.15], tilt: -6 }],
+      // where the raised (or resting) hand is, per pose
+      hand: { rest: [-88, 62], wave: [-84, 6], cheer: [-82, 4] },
+      kanji: { y: 82, size: 46 },
+      headTop: -70, ground: 135, itemScale: 0.55
+    };
+    var artPicks = { pose: 'wave', face: 'happy', hat: 'kagami', outfit: 'crest', item: 'mallet', kanji: '字', debug: false };
+    try { Object.assign(artPicks, JSON.parse(localStorage.getItem(KEY + '-art') || '{}')); } catch (e) { /* a fresh start */ }
+    function saveArt() { try { localStorage.setItem(KEY + '-art', JSON.stringify(artPicks)); } catch (e) { /* private mode */ } }
+
+    function img(name, x, y, scale, extra) {
+      var p = PARTS[name], s = scale || 1;
+      return '<image href="' + ART_DIR + name + '.png" x="' + f(x - p.ax * s) + '" y="' + f(y - p.ay * s) + '" width="' + f(p.w * s) + '" height="' + f(p.h * s) + '"' + (extra || '') + '/>';
+    }
+    function drawn(o) {
+      var size = o.size || 96;
+      if (!PARTS) return '<svg class="m" viewBox="-170 -190 340 340" width="' + size + '" height="' + size + '"></svg>';
+      var body = 'body-' + o.pose, B = PARTS[body];
+      var hat = byId(ART.hats, o.hat), outfit = byId(ART.outfits, o.outfit), item = byId(ART.items, o.item);
+      var s = '<ellipse class="art-shadow" cx="0" cy="' + ART.ground + '" rx="72" ry="8"/>';
+      var dress = outfit.id === 'none' ? '' : outfit.parts
+        ? outfit.parts.map(function (q) { return img('outfit-' + q[0], q[1], q[2], q[3]); }).join('')
+        : img('outfit-' + outfit.id, outfit.at[0], outfit.at[1], outfit.scale);
+      var held = '';
+      if (item.id !== 'none') {
+        var P = PARTS['item-' + item.id], k = ART.itemScale, H = ART.hand[o.pose];
+        var gx = item.grip[0] * P.w * k, gy = item.grip[1] * P.h * k;
+        held = '<g transform="translate(' + H[0] + ' ' + H[1] + ') rotate(' + (item.tilt || 0) + ')">' + img('item-' + item.id, -gx, -gy, k) + '</g>';
+      }
+      // a held item goes behind the body, so the hand closes over it
+      s += held;
+      if (outfit.back) s += dress;
+      s += img(body, 0, 0);
+      var K = outfit.kanji || [ART.kanji.y, ART.kanji.size];
+      s += kanjiText(o.kanji, 'art-kan', K[1], K[2] || 0, K[0]);
+      if (outfit.id !== 'none' && !outfit.back) s += dress;
+      s += img('face-' + o.face, 0, 0, B.pw / PARTS['face-' + o.face].pw);
+      if (hat.id !== 'none') s += img('hat-' + hat.id, 0, ART.headTop + hat.sink);
+      if (o.debug) {
+        var H2 = ART.hand[o.pose];
+        s += '<circle class="art-dot" cx="0" cy="0" r="4"/><circle class="art-dot" cx="' + H2[0] + '" cy="' + H2[1] + '" r="4"/>'
+          + '<circle class="art-dot" cx="0" cy="' + ART.headTop + '" r="4"/><circle class="art-dot" cx="0" cy="' + ART.kanji.y + '" r="4"/>';
+      }
+      return '<svg class="m" viewBox="-170 -190 340 340" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(o.kanji + ' · Daruma') + '">' + s + '</svg>';
+    }
+    function artSeg(key, list, label, kanji) {
+      return '<div class="ma-opt"><p class="ma-label">' + label + '</p><div class="ma-seg">'
+        + list.map(function (x) {
+          var id = typeof x === 'string' ? x : x.id, name = typeof x === 'string' ? x : x.name;
+          return '<button type="button" data-art="' + key + '" data-val="' + esc(id) + '" aria-pressed="' + (artPicks[key] === id) + '"'
+            + (kanji ? ' class="kanji" lang="ja"' : '') + '>' + esc(name) + '</button>';
+        }).join('') + '</div></div>';
+    }
+    function renderArt() {
+      $('art-opts').innerHTML = artSeg('kanji', ALL, 'Kanji', true) + artSeg('pose', ART.poses, 'Pose') + artSeg('face', ART.faces, 'Face')
+        + artSeg('hat', ART.hats, 'Hat') + artSeg('outfit', ART.outfits, 'Outfit') + artSeg('item', ART.items, 'Held item')
+        + '<label class="ma-check"><input type="checkbox" id="art-debug"' + (artPicks.debug ? ' checked' : '') + '> Show the anchors (face patch, hand, head top, kanji)</label>';
+      var pick = function (extra) { return Object.assign({}, artPicks, extra); };
+      $('art-stage').innerHTML = panes(function () { return drawn(pick({ size: 200 })); });
+      $('art-sizes').innerHTML = panes(function () { return [120, 64, 40].map(function (n) { return drawn(pick({ size: n, debug: false })); }).join(''); });
+      var row = function (title, list, key, extra) {
+        return '<div><div class="ma-row-head"><h3>' + title + '</h3></div><div class="ma-items">'
+          + list.filter(function (x) { return x.id !== 'none'; }).map(function (x) {
+            return '<div class="ma-item"><div class="ma-item-row">'
+              + MAIN.map(function (k) {
+                var o = Object.assign({ kanji: k, pose: 'rest', face: 'happy', hat: 'none', outfit: 'none', item: 'none', size: 88 }, extra);
+                o[key] = x.id;
+                return drawn(o);
+              }).join('') + '</div><span class="ma-name">' + esc(x.name) + '</span></div>';
+          }).join('') + '</div></div>';
+      };
+      $('art-gallery').innerHTML = row('Poses', ART.poses, 'pose') + row('Faces', ART.faces, 'face') + row('Hats', ART.hats, 'hat')
+        + row('Outfits', ART.outfits, 'outfit') + row('Held items', ART.items, 'item', { pose: 'wave' });
+    }
+    fetch(ART_DIR + 'parts.json').then(function (r) { return r.json(); }).then(function (j) { PARTS = j; renderArt(); });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-art]');
+      if (!b) return;
+      artPicks[b.dataset.art] = b.dataset.val;
+      saveArt(); renderArt();
+    });
+    document.addEventListener('change', function (e) {
+      if (e.target.id !== 'art-debug') return;
+      artPicks.debug = e.target.checked; saveArt(); renderArt();
+    });
+
+    function render() { renderArt(); renderStrip(); renderStyles(); renderOpts(); renderStage(); renderGallery(); renderSummary(); }
 
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-style], [data-key]');
@@ -1183,7 +1308,7 @@
     setThingColours();
     paneCss();
     render();
-    window.mascotArt = { mascot: mascot, anchors: anchors, STYLES: STYLES };  // for the console
+    window.mascotArt = { mascot: mascot, anchors: anchors, STYLES: STYLES, drawn: drawn, ART: ART };  // for the console
     // The serif arrives after first paint; nothing to redo, since the text
     // is live SVG, but the debug box is from KanjiVG and needs no font.
   })();
