@@ -666,7 +666,7 @@ export default {
     guaranteeNext: '次は{tier}以上が必ず出ます。',
     guaranteeLeft: 'あと{n}回以内に{tier}以上が出ます。',
     stick: '第{kanji}番',
-    announce: '{stick}、{tier}。{fortune}当たり：{prizes}。',
+    announce: '{stick}、{tier}。{fortune}{won}',
     card: {
       title: 'おみくじ',
       body: 'ポイント・ヒント・きせかえが当たる。',
@@ -689,13 +689,16 @@ export default {
       hints: 'ヒント{n}個',
       hint: 'ヒント1個',
       and: '＋',
-      noLook: 'きせかえを全部持っていれば{n}pt'
+      noLook: 'きせかえを全部持っていれば{n}pt',
+      none: 'なし'
     },
     won: {
       title: '当たり',
       kind: { pts: '金運', hint: '学問', look: '新装' },
       pts: '+{n}pt',
       count: '×{n}',
+      nothing: '今回は何もありません。',
+      list: '当たり：{prizes}。',
       look: '新しいきせかえ：{name}（{slot}）',
       wear: '使う',
       wearing: '使用中',
@@ -712,7 +715,8 @@ export default {
       shokichi: { name: '小吉', reading: 'しょうきち', fortune: '小さな喜びが積み重なります。' },
       kichi:    { name: '吉', reading: 'きち', fortune: '穏やかで、着実な一日になるでしょう。' },
       suekichi: { name: '末吉', reading: 'すえきち', fortune: '運は遅れて、でも必ずやって来ます。' },
-      kyo:      { name: '凶', reading: 'きょう', fortune: 'おみくじを結んで、悪い運を置いていきましょう。' }
+      kyo:      { name: '凶', reading: 'きょう', fortune: 'おみくじを結んで、悪い運を置いていきましょう。' },
+      daikyo:   { name: '大凶', reading: 'だいきょう', fortune: 'これ以上悪くはなりません。あとは上がるだけ。' }
     }
   },
 

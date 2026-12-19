@@ -688,7 +688,7 @@ export default {
     guaranteeNext: 'Your next draw is sure to be {tier} or better.',
     guaranteeLeft: '{tier} or better within {n} draws.',
     stick: 'No. {n}',
-    announce: '{stick}: {tier}. {fortune} You won {prizes}.',
+    announce: '{stick}: {tier}. {fortune} {won}',
     card: {
       title: 'Omikuji おみくじ',
       body: 'Draw a fortune: points, hints or a new look.',
@@ -711,7 +711,8 @@ export default {
       hints: '{n} hints',
       hint: '1 hint',
       and: ' + ',
-      noLook: '{n} pts once you own every look'
+      noLook: '{n} pts once you own every look',
+      none: 'Nothing'
     },
     won: {
       title: 'You won',
@@ -720,6 +721,8 @@ export default {
       kind: { pts: '金運', hint: '学問', look: '新装' },
       pts: '+{n} pts',
       count: '×{n}',
+      nothing: 'Nothing this time.',
+      list: 'You won {prizes}.',
       look: 'New look: {name} ({slot})',
       wear: 'Put it on',
       wearing: 'In use',
@@ -736,7 +739,8 @@ export default {
       shokichi: { name: '小吉', reading: 'Small blessing', fortune: 'Small joys add up.' },
       kichi:    { name: '吉', reading: 'Blessing', fortune: 'A calm, steady day.' },
       suekichi: { name: '末吉', reading: 'Future blessing', fortune: 'Luck comes late, but it comes.' },
-      kyo:      { name: '凶', reading: 'Bad luck', fortune: 'Tie this slip at the shrine and leave the bad luck behind.' }
+      kyo:      { name: '凶', reading: 'Bad luck', fortune: 'Tie this slip at the shrine and leave the bad luck behind.' },
+      daikyo:   { name: '大凶', reading: 'Great bad luck', fortune: 'The worst there is. From here, the only way is up.' }
     }
   },
 

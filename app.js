@@ -77,8 +77,6 @@ const BULB = '<svg class="bulb" viewBox="0 0 24 24" fill="none" stroke-width="2"
   + '<path class="bulb-glint" d="M9.6 11.2a2.6 2.6 0 0 1 2-2.5"/>'
   + '<path class="bulb-base" d="M9.5 21h5M10.75 23h2.5"/></svg>';
 const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-// The omikuji's box, with its stick out of the top (the shrine, #shrine).
-const SHRINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 8V2h3v6"/><rect x="4" y="8" width="16" height="14" rx="2"/><path d="M12 12v6"/></svg>';
 const CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 // The tooltip's arrow, drawn to its box (tokens layout.tipArrowW × H, one
 // unit a pixel): a 70° point with a rounded tip, its sides curving into
@@ -116,7 +114,8 @@ const closeBtn = byId('page-close');
 const dockBtn = byId('head-points');
 let dockShown = null;   // the points the docked total last showed
 settingsBtn.innerHTML = GEAR;
-shrineBtn.innerHTML = SHRINE;
+// The shrine's torii, as on the Points page's card (the user asked).
+shrineBtn.textContent = '⛩️';
 closeBtn.innerHTML = CLOSE;
 
 function label(node, text) {
@@ -185,8 +184,8 @@ function renderHeader() {
   walletBtn.replaceChildren(amount);
   walletBtn.title = t('header.points');
   walletBtn.setAttribute('aria-label', t('header.wallet', { amount: pts(now) }));
-  // The shrine beside them, where the points show (the user asked,
-  // 2026-12-18), unless the omikuji is off.
+  // The shrine to the right of them, where the points show (the user
+  // asked, 2026-12-18), unless the omikuji is off.
   shrineBtn.hidden = hidden || !OMIKUJI.on;
   label(shrineBtn, t('header.shrine'));
   if (!hidden) {

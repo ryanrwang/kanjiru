@@ -24,6 +24,7 @@
  *                look   'dearest' (the dearest look not owned) or 'any'
  *                       (one at random): only looks on sale now, from the
  *                       shop (points to buy, in season, built)
+ *              {} gives nothing: the draw's price is lost
  *     noLook   points instead of the look when every look is owned
  *   guarantee  { every, tier }: at least one draw of `tier` or better in
  *              every `every` draws. Counted from the ledger's draws, so a
@@ -32,8 +33,8 @@
  *              its price in points (1: its whole price)
  *
  * The numbers (2026-12-18, a first try to tune after play): the average
- * draw gives back about 75% of its price, owning nothing (73%) or every
- * look and hint (76%), the guarantee included; never the price.
+ * draw gives back about 73% of its price, owning nothing (72%) or every
+ * look and hint (74%), the guarantee included; never the price.
  */
 export const OMIKUJI = {
   on: true,
@@ -46,7 +47,9 @@ export const OMIKUJI = {
     { id: 'shokichi', odds: 15, prize: { hints: 3 } },
     { id: 'kichi',    odds: 25, prize: { pts: 400 } },
     { id: 'suekichi', odds: 25, prize: { hints: 1, pts: 150 } },
-    { id: 'kyo',      odds: 20, prize: { pts: 150 } }
+    { id: 'kyo',      odds: 15, prize: { pts: 150 } },
+    // 大凶, the worst: nothing back (the user asked, 2026-12-18).
+    { id: 'daikyo',   odds: 5,  prize: {} }
   ],
   guarantee: { every: 10, tier: 'chukichi' },
   fullHint: 1

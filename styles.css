@@ -195,6 +195,8 @@ body [lang="ja"], .kanji { font-family: var(--font-family-kanji); }
   padding: 0;
   color: var(--color-text-secondary);
 }
+/* An emoji in place of a drawn icon (the shrine's ⛩️), at the icons' size. */
+.head-btn.is-emoji { font-size: var(--font-size-lg); font-weight: var(--font-weight-regular); }
 
 @media (hover: hover) {
   .head-btn:hover {

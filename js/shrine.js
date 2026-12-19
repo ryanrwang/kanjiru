@@ -50,6 +50,7 @@ function prizeText(tier) {
   if (prize.look) parts.push(t(`omikuji.prize.${prize.look}`));
   if (prize.hints) parts.push(prize.hints > 1 ? t('omikuji.prize.hints', { n: prize.hints }) : t('omikuji.prize.hint'));
   if (prize.pts) parts.push(pts(prize.pts));
+  if (!parts.length) return t('omikuji.prize.none');
   const line = parts.join(t('omikuji.prize.and'));
   return prize.look ? `${line}${sep()}${t('omikuji.prize.noLook', { n: tier.noLook + (prize.pts || 0) })}` : line;
 }
@@ -83,7 +84,8 @@ function wonLines(entry) {
   }
   lines.push(...amounts({ pts: wonPts(entry), hints: entry.hints }));
   lines.push(...turnedLines(entry));
-  return lines;
+  // 大凶: nothing back.
+  return lines.length ? lines : [t('omikuji.won.nothing')];
 }
 
 export function openShrine(root, ctx) {
@@ -197,7 +199,9 @@ export function openShrine(root, ctx) {
           stick: stickText(entry.draw.stick),
           tier: `${tierName(entry.what)} ${tierReading(entry.what)}`,
           fortune: t(`omikuji.tier.${entry.what}.fortune`),
-          prizes: wonLines(entry).join(sep())
+          won: wonPts(entry) > 0 || entry.draw.look || Object.keys(entry.hints || {}).length
+            ? t('omikuji.won.list', { prizes: wonLines(entry).join(sep()) })
+            : t('omikuji.won.nothing')
         });
       }, rise + unfold);
     }, shake);
@@ -214,6 +218,7 @@ export function openShrine(root, ctx) {
     if (!entry) return null;
     const draw = entry.draw || {};
     const notes = turnedLines(entry);
+    const cells = prizeCells(entry);
     return el('article', { class: `slip${ui.fresh ? ' is-new' : ''}`, 'aria-labelledby': 'slip-tier' },
       el('header', { class: 'slip-head' },
         el('span', { class: 'slip-title', lang: 'ja', 'aria-hidden': 'true' }, t('omikuji.slip')),
@@ -222,10 +227,13 @@ export function openShrine(root, ctx) {
         el('span', { class: 'slip-kanji', lang: 'ja' }, tierName(entry.what)),
         el('span', { class: 'slip-reading' }, tierReading(entry.what))),
       el('p', { class: 'slip-fortune' }, t(`omikuji.tier.${entry.what}.fortune`)),
-      el('section', { class: 'slip-prizes', 'aria-labelledby': 'slip-won' },
-        el('h4', { class: 'slip-label', id: 'slip-won' }, t('omikuji.won.title')),
-        el('ul', { class: 'slip-cells' }, prizeCells(entry)),
-        notes.length ? el('p', { class: 'slip-note' }, notes.join(sep())) : null));
+      cells.length
+        ? el('section', { class: 'slip-prizes', 'aria-labelledby': 'slip-won' },
+          el('h4', { class: 'slip-label', id: 'slip-won' }, t('omikuji.won.title')),
+          el('ul', { class: 'slip-cells' }, cells),
+          notes.length ? el('p', { class: 'slip-note' }, notes.join(sep())) : null)
+        // 大凶: nothing won, so no boxes.
+        : el('p', { class: 'slip-note' }, t('omikuji.won.nothing')));
   }
 
   // One box: its heading (a kanji, as on a paper slip), icon, what it is,
