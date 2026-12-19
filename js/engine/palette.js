@@ -104,6 +104,17 @@ export function buildPalette({ data, answerKanji, size, rules, rng, always = rul
   return data.tiles.filter((t) => chosen.has(t.id)).map((t) => t.id);
 }
 
+// A kanji's data, or for the repeat mark (々, rules.js kanjiKeys.repeat),
+// which isn't in the data, a kanji of its own with no parts; else null.
+const repeats = new WeakMap();
+export function kanjiInfo(data, ch, rules) {
+  if (data.kanji[ch]) return data.kanji[ch];
+  const repeat = rules && rules.kanjiKeys && rules.kanjiKeys.repeat;
+  if (!repeat || ch !== repeat.char) return null;
+  if (!repeats.has(repeat)) repeats.set(repeat, { strokes: repeat.strokes, meanings: [], on: [], kun: [], parts: [] });
+  return repeats.get(repeat);
+}
+
 // The keyboard of a whole-kanji game (a level with kanjiKeys: Idioms, step
 // 10.4): `size` keys in all. The answer's kanji, the repeat mark (々,
 // always there, so its key gives nothing away), and decoys: a share of them

@@ -125,7 +125,7 @@ test('achievements with a mode count that mode alone, and wait for it to play', 
   // Classic: two guesses, no hints. Reverse: three guesses, a hint.
   assert.ok(ids.includes('sharp-eye') && ids.includes('unaided'));
   assert.ok(!ids.includes('reverse-quick') && !ids.includes('reverse-unaided'));
-  // Idioms doesn't play yet, so neither its own nor All-rounder.
+  // No Idioms win yet, so neither its own nor All-rounder.
   assert.ok(!ids.some((id) => id.startsWith('idiom-')) && !ids.includes('all-modes'));
   assert.deepEqual(statsFor({ mode: 'idiom' }, values), {});
 });
@@ -137,7 +137,8 @@ test('an achievement with needs counts wins in those modes alone; the list match
   assert.equal(statsFor({ needs: ['main', 'reverse', 'idiom'] }, values).modesWon, 2);
   const listed = listedAchievements({ achievements: { 'streak-7': '2026-11-01' } }).map((a) => a.id);
   assert.ok(listed.includes('streak-7') && listed.includes('reverse-quick'));
-  assert.ok(!listed.includes('all-modes') && !listed.includes('idiom-hard') && !listed.includes('streak-30'));
+  // Idioms plays (step 10.4), so its own and All-rounder are listed.
+  assert.ok(listed.includes('all-modes') && listed.includes('idiom-hard') && !listed.includes('streak-30'));
 });
 
 test('streak rewards: each length passed pays', () => {

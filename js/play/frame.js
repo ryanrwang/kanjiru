@@ -29,6 +29,8 @@
  */
 import { t } from '../i18n.js';
 import { el } from '../dom.js';
+import { RULES } from '../registry.js';
+import { kanjiInfo } from '../engine/palette.js';
 
 // Places that cover the whole frame when they hold one part (門 around 日).
 // Holding several (立 and 厂 around 生 in 産), they'd pile up past the
@@ -65,15 +67,20 @@ const drawsParts = (known) => !!known.parts && (!!known.shape || anyFound(known)
 //   solved(slot)    kanji `slot` solved
 //   shape           the shape shows (Guided, or Layout used)
 //   strokes         Stroke count used
+// An idiom's 々 (rules.js kanjiKeys.repeat) has no parts: its frame shows
+// only once solved, or its strokes.
 export function knownKanji(answer, data, { found = () => false, solved = () => false, shape = false, strokes = false } = {}) {
-  return [...answer].map((ch, slot) => ({
-    kanji: ch,
-    solved: !!solved(slot),
-    parts: data.kanji[ch].parts,
-    found: (i) => !!found(slot, i),
-    shape: !!shape,
-    strokes: strokes ? data.kanji[ch].strokes : null
-  }));
+  return [...answer].map((ch, slot) => {
+    const k = kanjiInfo(data, ch, RULES) || { parts: [], strokes: null };
+    return {
+      kanji: ch,
+      solved: !!solved(slot),
+      parts: k.parts,
+      found: (i) => !!found(slot, i),
+      shape: !!shape,
+      strokes: strokes ? k.strokes : null
+    };
+  });
 }
 
 // How many zones the frame has (the Layout card builds them one by one).

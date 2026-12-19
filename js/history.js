@@ -18,12 +18,13 @@
  * answer's parts (the data changed, or a game from the retired Easy level,
  * which guessed kanji) lists without its squares or board.
  */
-import { LEVEL, POWER, MODE } from './registry.js';
+import { LEVEL, POWER, MODE, RULES } from './registry.js';
 import { t, lang } from './i18n.js';
 import { el, smoothFold } from './dom.js';
 import { games } from './engine/stats.js';
 import { keyTime } from './engine/daily.js';
-import { scoreOrder, nearWays } from './engine/score.js';
+import { scoreOrder, scoreKanji, nearWays, nearKanjiWays } from './engine/score.js';
+import { kanjiInfo } from './engine/palette.js';
 import { kanjiFrame, strokesLine, frameLabel, guideShown, knownKanji } from './play/frame.js';
 
 export const PAGE = 20;
@@ -37,11 +38,27 @@ export function playedGames(history) {
     String(b.date).localeCompare(String(a.date)) || keyTime(b.key) - keyTime(a.key));
 }
 
+// Whether a game guessed whole kanji from kanji keys (Idioms).
+const wholeKanji = (entry) => !!(LEVEL[entry.level] || {}).kanjiKeys;
+
 // Each guess scored again (scoreOrder: per kanji, its tiles with their
-// marks), or null when they can't be worked out.
+// marks; Idioms' words, scoreKanji: a tile per kanji, with the part mark),
+// or null when they can't be worked out.
 export function scoredOf(entry, data) {
   if (!Array.isArray(entry.guesses) || !entry.guesses.length || !entry.answer) return null;
   const chars = [...entry.answer];
+  if (wholeKanji(entry)) {
+    const cells = (word) => [...word].map((ch) => ({ kanji: ch, parts: (kanjiInfo(data, ch, RULES) || {}).parts }));
+    if (chars.some((ch) => !kanjiInfo(data, ch, RULES))) return null;
+    try {
+      return entry.guesses.map((word) => {
+        if (typeof word !== 'string' || [...word].length !== chars.length || [...word].some((ch) => !kanjiInfo(data, ch, RULES))) throw new Error('not a word guess');
+        return scoreKanji(cells(word), cells(entry.answer), RULES.partMark.ignore);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
   if (chars.some((ch) => !data.kanji[ch])) return null;
   const answer = chars.map((ch) => ({ kanji: ch, parts: data.kanji[ch].parts }));
   try {
@@ -67,9 +84,12 @@ export function marksOf(entry, data) {
 export function knownAtEnd(entry, data, scored) {
   const used = new Set((entry.powers || []).map((id) => (POWER[id] || {}).effect));
   const hit = new Set();
-  scored.forEach((guess) => guess.forEach((s) => s.tiles.forEach((tile) => {
-    if (tile.mark === 'hit' && tile.of) hit.add(`${tile.of.slot}:${tile.of.part}`);
-  })));
+  // Idioms: a green is a whole kanji (solved, below), not a part.
+  if (!wholeKanji(entry)) {
+    scored.forEach((guess) => guess.forEach((s) => s.tiles.forEach((tile) => {
+      if (tile.mark === 'hit' && tile.of) hit.add(`${tile.of.slot}:${tile.of.part}`);
+    })));
+  }
   return knownKanji(entry.answer, data, {
     found: (slot, i) => hit.has(`${slot}:${i}`),
     solved: (slot) => !!entry.won || scored.some((guess) => guess[slot].solved),
@@ -107,15 +127,18 @@ function finalBoard(g, data, glyph, scored) {
     : null;
   // The Arrows hint's arrows, on every guess, when the game used it.
   const pointed = (g.powers || []).some((id) => (POWER[id] || {}).effect === 'pointNear');
-  const answer = [...g.answer].map((ch) => ({ kanji: ch, parts: data.kanji[ch].parts }));
-  const tile = (tileOf, way) => el('span', { class: `tile is-cell is-${tileOf.mark}${way ? ' has-way' : ''}`, lang: 'ja' },
-    glyph(tileOf.form), way ? el('span', { class: `tile-way is-${way}`, 'aria-hidden': 'true' }) : null);
+  // Idioms: a cell per kanji, its glyph as text, with the part mark.
+  const whole = wholeKanji(g);
+  const answer = [...g.answer].map((ch) => ({ kanji: ch, parts: (kanjiInfo(data, ch, RULES) || { parts: [] }).parts }));
+  const tile = (tileOf, way) => el('span', { class: `tile is-cell is-${tileOf.mark}${way ? ' has-way' : ''}${tileOf.part ? ' has-part' : ''}`, lang: 'ja' },
+    whole ? tileOf.form : glyph(tileOf.form), way ? el('span', { class: `tile-way is-${way}`, 'aria-hidden': 'true' }) : null,
+    tileOf.part ? el('span', { class: 'tile-part', 'aria-hidden': 'true' }) : null);
   const rows = scored.map((guess, i) => {
-    const ways = pointed ? nearWays(guess, answer) : null;
+    const ways = !pointed ? null : whole ? nearKanjiWays(guess) : nearWays(guess, answer);
     const tiles = guess.map((slot, s) => slot.tiles.map((x, k) => tile(x, ways && ways[s][k])));
     const marks = guess.flatMap((slot, s) => slot.tiles.map((x, k) => {
       const way = ways && ways[s][k];
-      return `${x.form} ${t(`game.mark.${x.mark}`)}${way ? t('game.listSep') + t(`game.way.${way}`) : ''}`;
+      return `${x.form} ${t(`game.mark.${x.mark}`)}${x.part ? t('game.listSep') + t('game.partMark') : ''}${way ? t('game.listSep') + t(`${whole ? 'game.wayKanji' : 'game.way'}.${way}`) : ''}`;
     }));
     return el('li', { class: 'history-row', 'aria-label': t('game.rowLabelParts', { n: i + 1, parts: marks.join(t('game.listSep')) }) },
       grouped ? tiles.map((nodes) => el('span', { class: 'history-slot', 'aria-hidden': 'true' }, nodes))

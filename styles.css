@@ -1878,6 +1878,21 @@ a.btn { text-decoration: none; }
   border-width: var(--stroke-thick) var(--stroke-thick) 0 0;
   transform: translateY(-50%) rotate(45deg);
 }
+
+/* Idioms' part mark (rules.js partMark): a dot in a tile's top-right
+   corner, in its text colour, when its kanji shares a part with the
+   answer's kanji in that cell. */
+.tile.has-part { position: relative; }
+.tile-part {
+  position: absolute;
+  top: var(--spacing-xs);
+  right: var(--spacing-xs);
+  width: var(--spacing-sm);
+  height: var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: currentColor;
+  pointer-events: none;
+}
 /* Used: each arrow slides out from the middle toward its edge and nudges. */
 .tile-way.is-pointed {
   animation: way-point var(--transition-reveal) var(--transition-bounce) var(--at, 0ms) both;
@@ -2557,6 +2572,10 @@ button.frame-slot:focus-visible .kanji-frame {
 }
 
 .picker.is-keyboard[data-keys="sm"] .palette-tile { font-size: var(--font-size-md); }
+
+/* Idioms: whole kanji on the keys, a size up so their strokes read. */
+.picker.is-kanji .palette-tile { font-size: var(--font-size-xl); }
+.picker.is-kanji[data-keys="sm"] .palette-tile { font-size: var(--font-size-lg); }
 
 /* Delete and Guess, keys like the rest. */
 .picker.is-keyboard .palette .btn {

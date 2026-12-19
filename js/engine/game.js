@@ -20,7 +20,7 @@
  */
 import { MODES, POWERS, ECONOMY, RULES, LEVELS, DEFAULT_LEVEL } from '../registry.js';
 import { scoreGuess, scoreParts, scoreOrder, scoreKanji, layoutOf, nearWays, nearKanjiWays, MARKS } from './score.js';
-import { buildPalette, buildKeys, buildable, easiestFirst } from './palette.js';
+import { buildPalette, buildKeys, buildable, easiestFirst, kanjiInfo } from './palette.js';
 import { seeded, shuffle, weightedIndex } from './random.js';
 
 export const DEFAULT_CONFIG = {
@@ -49,9 +49,7 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
 
   // The repeat mark (々, rules.js kanjiKeys.repeat) isn't in the data: a
   // kanji of its own here, with no parts, at a kanjiKeys level (Idioms).
-  const repeat = (rules.kanjiKeys && rules.kanjiKeys.repeat) || null;
-  const REPEAT = repeat ? { strokes: repeat.strokes, meanings: [], on: [], kun: [], parts: [] } : null;
-  const kanjiOf = (ch) => data.kanji[ch] || (repeat && ch === repeat.char ? REPEAT : null);
+  const kanjiOf = (ch) => kanjiInfo(data, ch, rules);
   const ignored = (rules.partMark && rules.partMark.ignore) || [];
 
   const slotsOf = (word) => [...word].map((kanji) => ({ kanji, parts: kanjiOf(kanji).parts }));
@@ -697,6 +695,6 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
 
   return {
     newGame, guess, checkGuess, usePower, canUse, giveUp, clues, arrows, shownCells, answerInfo,
-    replay, points, record, rollDrop, quickSolve, fits, effects: Object.keys(EFFECTS)
+    replay, points, record, rollDrop, quickSolve, fits, kanjiOf, effects: Object.keys(EFFECTS)
   };
 }

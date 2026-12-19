@@ -83,7 +83,8 @@ export default {
     mult: 'ポイント×{mult}',
     hard: {
       name: 'むずかしい',
-      body: '回答は実在する漢字だけ。見つけたパーツは必ず使う。'
+      body: '回答は実在する漢字だけ。見つけたパーツは必ず使う。',
+      bodyKanji: '緑の漢字はそのまま。見つけた漢字は必ずもう一度使う。'
     },
     guided: {
       name: 'ガイド',
@@ -129,6 +130,9 @@ export default {
     guess: '回答',
     delete: '消す',
     palette: 'パーツ',
+    paletteKanji: '漢字',
+    keysHelpKanji: '矢印キーで漢字を選び、EnterかSpaceでマスに入れます。Backspaceで消します。キーボードでは、キーの文字を押すとその漢字を入力できます。',
+    partMark: 'このマスの答えの漢字と同じパーツがあります',
     keysHelp: '矢印キーでパーツを選び、EnterかSpaceでマスに入れます。Backspaceで消します。キーボードでは、キーの文字を押すとそのパーツを入力できます。',
     key: {
       enter: 'Enter',
@@ -147,6 +151,10 @@ export default {
       miss: '答えにない'
     },
     way: {
+      left: 'もっと左',
+      right: 'もっと右'
+    },
+    wayKanji: {
       left: 'もっと左',
       right: 'もっと右'
     },
@@ -183,6 +191,10 @@ export default {
       swept: '答えにないパーツを{n}個おそうじしました。',
       pointed: '黄色のマス{n}個に、パーツのある方向を示す矢印が出ました。',
       pointLater: 'これからは黄色のマスに、パーツのある方向を示す矢印が出ます。',
+      sweptKanji: '答えにない漢字を{n}個おそうじしました。',
+      pointedKanji: '黄色の漢字{n}個に、入るマスの方向を示す矢印が出ました。',
+      pointLaterKanji: 'これからは黄色の漢字に、入るマスの方向を示す矢印が出ます。',
+      partShown: '{n}文字目の漢字のパーツを、盤の上の枠に出しました。',
       bought: '買いました（所持 {n}個）。',
       why: {
         none: '持っていません。ここで買えるほか、クリアするとボーナスでもらえることもあります。',
@@ -262,6 +274,7 @@ export default {
     points: 'ポイント',
     pointsEarned: '+{n}pt',
     pointsWhy: 'パーツ {parts} + クリア {solve}、×{mult}',
+    pointsWhyKanji: '漢字 {parts} + クリア {solve}、×{mult}',
     rewards: 'ごほうび',
     balance: '所持 {icon} {n}pt',
     spend: 'ポイントを使う',
@@ -595,7 +608,7 @@ export default {
   mode: {
     main: { name: '漢じる クラシック', short: 'クラシック', desc: 'ことばをパーツから当てよう。チャンスは{rows}回。' },
     reverse: { name: '漢じる リバース', short: 'リバース', desc: '意味からことばを当てよう。チャンスは{rows}回。' },
-    idiom: { name: '漢じる 四字熟語', short: '四字熟語', desc: '四字熟語を、漢字ごとに当てよう。' },
+    idiom: { name: '漢じる 四字熟語', short: '四字熟語', desc: '四字熟語を当てよう。点のついた漢字は、そのマスの答えの漢字と同じパーツを持っています。' },
     k1: { name: '漢字一字', short: '漢字一字', desc: '' },
     k2: { name: '二字熟語', short: '二字熟語', desc: '' },
     k3: { name: '三字熟語', short: '三字熟語', desc: '' },
@@ -782,11 +795,13 @@ export default {
     },
     sweep: {
       name: 'おそうじ',
-      desc: '答えにないパーツを10個消します。'
+      desc: '答えにないパーツを10個消します。',
+      descKanji: '答えにない漢字のキーを{count}個消します。'
     },
     'reveal-part': {
       name: 'パーツ公開',
-      desc: '答えのパーツを1つ、そのマスに緑で入れます。いつでも使えます。'
+      desc: '答えのパーツを1つ、そのマスに緑で入れます。いつでも使えます。',
+      descKanji: 'まだ見つけていない漢字のパーツを1つ、そのマスの上の枠に見せます。いつでも使えます。'
     },
     'head-start': {
       name: 'スタートダッシュ',

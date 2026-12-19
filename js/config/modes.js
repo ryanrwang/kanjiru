@@ -68,7 +68,7 @@ export const MODES = [
   // 24 kanji keys (々 one of them), each cell green, yellow or grey with
   // the part mark; Hard only (Wordle's hard mode), since Guided would show
   // nothing. 6 rows, ×1 points (the user agreed, 2026-12-19).
-  { id: 'idiom', length: 4, answers: 'idiom', numeral: '四', seal: 'matcha', sealMove: 'count', guesses: 6, daily: false, points: 1, palette: 24, guess: 'kanji', freeMeaning: null, playable: false, listed: true, switches: ['hard'] },
+  { id: 'idiom', length: 4, answers: 'idiom', numeral: '四', seal: 'matcha', sealMove: 'count', guesses: 6, daily: false, points: 1, palette: 24, guess: 'kanji', freeMeaning: null, playable: true, listed: true, switches: ['hard'] },
   { id: 'k1', length: 1, answers: '1', numeral: '一', seal: 'sumi', sealMove: 'press', guesses: 6, daily: true, points: 1,   palette: 40, freeMeaning: 3, playable: false, listed: false, switches: [] },
   { id: 'k2', length: 2, answers: '2', numeral: '二', seal: 'sumi', sealMove: 'press', guesses: 6, daily: true, points: 1.5, palette: 50, freeMeaning: 3, playable: false, listed: false, switches: [] },
   { id: 'k3', length: 3, answers: '3', numeral: '三', seal: 'sumi', sealMove: 'press', guesses: 7, daily: true, points: 2,   palette: 56, freeMeaning: 3, playable: false, listed: false, switches: [] },
