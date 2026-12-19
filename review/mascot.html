@@ -1196,10 +1196,8 @@
     var DEFAULTS = (function () {
       var d = {
         face: { x: 0, y: 0, s: 1, r: 0, z: Z.face },
-        'kanji.none': { x: 0, y: 82, s: 46, r: 0, z: Z.kanji },
-        'kanji.crest': { x: 0, y: 97, s: 34, r: 0, z: Z.kanji },
-        'kanji.scarf': { x: -28, y: 97, s: 30, r: 0, z: Z.kanji },
-        'kanji.obi': { x: 0, y: 64, s: 38, r: 0, z: Z.kanji },
+        // the belly's kanji: one place, whatever the outfit
+        kanji: { x: 0, y: 74, s: 38, r: 0, z: Z.kanji },
         'outfit.crest.brows': { x: 0, y: -39, s: 0.62, r: 0, z: Z.outfit },
         'outfit.crest.beard': { x: 0, y: 72, s: 0.74, r: 0, z: Z.outfit },
         'outfit.scarf': { x: 1, y: 82, s: 0.92, r: 0, z: Z.outfit },
@@ -1217,7 +1215,6 @@
     var TUNE = {};
     function tuneKey(kind, o, extra) {
       if (kind === 'item') return 'item.' + o.item + '.' + o.pose;
-      if (kind === 'kanji') return 'kanji.' + (DEFAULTS['kanji.' + o.outfit] ? o.outfit : 'none');
       if (kind === 'hat') return 'hat.' + o.hat;
       if (kind === 'outfit') return 'outfit.' + o.outfit + (extra ? '.' + extra : '');
       return kind;
@@ -1339,7 +1336,7 @@
       });
       if (o.item !== 'none') list.push({ key: tuneKey('item', o), name: byId(ART.items, o.item).name + ' (' + byId(ART.poses, o.pose).name.toLowerCase() + ')' });
       list.push({ key: 'face', name: 'Face (every face)' });
-      list.push({ key: tuneKey('kanji', o), name: 'Kanji' + (o.outfit !== 'none' && DEFAULTS['kanji.' + o.outfit] ? ' with ' + outfit.name.toLowerCase() : '') });
+      list.push({ key: 'kanji', name: 'Kanji (every outfit)' });
       return list;
     }
     function setTune(key, change) {
@@ -1358,7 +1355,7 @@
       if (!list.some(function (p) { return p.key === sel; })) sel = list[0].key;
       var o = Object.assign({}, artPicks, { size: 460, edit: true, debug: false });
       $('tn-stage').innerHTML = '<div class="ma-pane pane-light">' + drawn(o) + '</div>';
-      var t = tuneOf(sel), isKanji = sel.indexOf('kanji.') === 0, isItem = sel.indexOf('item.') === 0;
+      var t = tuneOf(sel), isKanji = sel === 'kanji', isItem = sel.indexOf('item.') === 0;
       // the layers, front first, so Forward and Back read top to bottom
       var order = layerList(o);
       $('tn-controls').innerHTML = '<div class="ma-opt"><p class="ma-label">Part (or tap it on the stage)</p><div class="ma-seg">'
