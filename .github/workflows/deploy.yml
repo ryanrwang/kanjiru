@@ -56,9 +56,12 @@ jobs:
             tests/**
             package.json
             data/candidates.json
+            data/idioms.json
+            data/idioms-hand.json
             data/review.json
             data/meanings-ja.json
             data/meanings-en.json
             data/one-kanji.json
             data/part-outlines.json
+            data/jlpt-kanji-added.json
             **/*.md

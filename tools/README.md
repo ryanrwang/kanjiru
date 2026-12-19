@@ -5,6 +5,7 @@
 Builds `data/candidates.json` (the Kanjiru answers, with each kanji's info and parts) and `data/parts.json` (the parts palette).
 
 1. Downloads the sources into `tools/sources/`: KANJIDIC2, KanjiVG, JMdict (common words), Jonathan Waller's JLPT vocab and kanji lists, and the Google Fonts CSS for Noto Sans JP and Noto Serif JP (to see which glyphs those fonts have). A file that is already there is reused. Credits and versions are in `data/ATTRIBUTION.md`.
+   Waller's kanji lists leave out a few common kanji (分, 無, 的), so `data/jlpt-kanji-added.json` adds their levels by hand, each with a `why`; the build stops if Waller lists one of them. See `data/ATTRIBUTION.md`, "Gaps".
 2. Splits every jōyō kanji into palette tiles (see "Parts" below), using `data/parts-overrides.json` where a hand fix exists.
 3. Writes `data/candidates.json`:
    - `kanji`: every jōyō kanji with strokes, grade, JLPT level, frequency, meanings, readings, `parts`, `atomic` (it is a tile itself) and `override` (its parts come from the overrides file).
@@ -102,6 +103,7 @@ python -I -X utf8 tools/compile_game.py
 - **Loose strokes:** a `LISTS` rule with `without` leaves out words with any of those tiles as a part. `main` leaves out the loose single strokes 丨 丶 丿 乙 亅 (`LOOSE_STROKES`; 一 is a real part and stays), since a cell holding one is close to guesswork. The words stay Keep, and come back on the next compile once `data/parts-overrides.json` fixes their kanji. The summary counts them, and lists any already-played day whose answer is now left out (in a list with a daily, it keeps its slot).
 - **Stable order:** answers for days already played, up to tomorrow, never move. Every later day is shuffled again from a fixed seed, so newly kept words mix in evenly. A word cut after its day is listed but stays in its slot.
 - **The summary** shows each list's answer count against the 365 a year of dailies needs.
+- **The idiom list** (`idiom`, step 10.4a): a `LISTS` rule with `source: "idioms"` takes the idioms marked Keep on `review/idioms.html` (`data/review.json` `idioms`) from `data/idioms.json`, not the words. A word's Keep never makes an idiom, and an idiom's decision never touches `main`. A rule with no `parts` takes any number of parts (idioms have 4 to 19). The meanings come from `data/idioms-hand.json` (`--idioms-hand`): its English replaces JMdict's in `words`, its Japanese goes in `meanings.ja`. Pass `--today` the date of the last compile, so adding idioms never reshuffles `main`. Until the idiom mode plays it (step 10.4) the list has `ship: False`: it's built and counted in the summary, but left out of `answers.json`.
 - **Hand data** (`HAND_FILES`, native audit 2026-11-12): `data/meanings-en.json` replaces the dictionary's English for an answer (a kanji's in `kanji.json`, a word's in `answers.json` `words`); `data/one-kanji.json` replaces a one-kanji answer's readings with the jōyō table's and gives a stem its word (選 → 選ぶ, `answers.json` `forms`). Keys starting with `_` are notes. The summary names any one-kanji answer with no readings written, and a test fails on one.
 
 Settings at the top:
@@ -120,15 +122,32 @@ Tests, on small made-up data: `python -I -X utf8 -m unittest discover -s tools`.
 `review/` is for checking the data locally, under PHP's built-in server. It never deploys.
 
 - `index.html`: Keep, Maybe or Cut each word, and flag kanji whose parts look wrong.
+- `idioms.html`: Keep, Maybe or Cut each 四字熟語 candidate (`data/idioms.json`), beside the native reader's suggestion and meanings from `data/idioms-hand.json` (`docs/IDIOM-AUDIT.md`). It opens on the suggested keeps still pending; a button takes the suggestion for every pending idiom on the page. Saved to `data/review.json` `idioms`.
 - `parts.html`: the palette, every kanji's breakdown, and filters for flagged, hand-fixed, single-stroke and look-alike kanji. It also tests which palette glyphs this device's own fonts lack, so open it on a phone to check iOS or Android.
 
-Both save to `data/review.json` through `review.php`.
+All three save to `data/review.json` through `review.php`, which keeps the other pages' keys as they were.
 
 ### Updating a source
 
 Source versions are pinned in the script (`KANJIVG_RELEASE`, `JMDICT_RELEASE`, `JLPT_VOCAB_RELEASE`, `WALLER_KANJI_SNAPSHOTS`). To move to a newer release, change the constant, delete the old file from `tools/sources/`, rerun, and update `data/ATTRIBUTION.md`. KANJIDIC2 has no versioned address: delete `tools/sources/kanjidic2.xml.gz` to fetch the current one.
 
 `tools/sources/` is not committed.
+
+## build_idioms.py
+
+Writes `data/idioms.json`, the 四字熟語 candidates for the idiom mode (step 10.4), from the full JMdict: the common-words file has only 50 of them.
+
+```
+python -I -X utf8 tools/build_idioms.py
+```
+
+- **Source:** `jmdict-eng-<JMDICT_RELEASE>.json.zip`, the full English JMdict of the same jmdict-simplified release as `build_data.py`'s (about 12 MB, downloaded once into `tools/sources/`). Jōyō is KANJIDIC grades 1 to 8, read from `data/candidates.json`, so run `build_data.py` first.
+- **An idiom** is an entry with a sense tagged `yoji` and a spelling of four jōyō kanji (々 counts as the kanji before it). Spellings tagged rare, irregular, outdated or search-only (`sK rK iK io oK`) are skipped; the first spelling left is the idiom. Ateji (`ateji`) are kept but flagged, for the review.
+- **Each idiom:** `word`, `kanji` (when it has 々, written out), `reading`, up to 3 glosses (`yoji` senses first), `jmdict`, `common` (any spelling), `jlpt` (the hardest kanji's level, null when one is on no list), `parts` (from `candidates.json`), `ateji`.
+- **The summary** counts entries tagged `yoji`, those with no jōyō spelling, and the idioms by hardest kanji. On the 2026-11-02 JMdict: 1,840 tagged, 426 with no jōyō spelling, 1,414 idioms.
+- **The native reader's pass** is `data/idioms-hand.json`, written by hand (`docs/IDIOM-AUDIT.md`): `keep`, each suggested keep's meanings, and `cut`, each suggested cut's reason. Rebuilding `idioms.json` never touches it; the test in `test_compile_game.py` names any idiom in it that's no longer a candidate.
+
+Tests: `test_build_idioms.py`, on a made-up JMdict, plus a check of the real file when it's there.
 
 ## make_outlines.py
 
