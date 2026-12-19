@@ -4279,12 +4279,21 @@ button.clue-chip {
   transform: translate(var(--spacing-xs), calc(var(--spacing-xs) * -1));
 }
 
-/* The card the Points page opened on (the shrine's See it in Points): a
-   ring swells from it twice. */
-.swatch.is-target { animation: swatch-target var(--transition-shake) var(--transition-ease) 2; }
-@keyframes swatch-target {
-  0%   { box-shadow: 0 0 0 0 var(--color-border-focus); }
-  100% { box-shadow: 0 0 0 var(--spacing-sm) transparent; }
+/* The look the Points page opened on (the shrine's View in Points): the
+   rest of the page, header too, dims round it quickly, stays dimmed for
+   transition.spotlight, then comes back over as long. A shadow as big as
+   the screen does the dimming, so nothing else needs touching; the card
+   rises over the header (z-index 10) while it plays. */
+.swatch.is-spotlight {
+  z-index: 11;
+  outline: var(--stroke-thick) solid var(--color-border-focus);
+  animation: swatch-spotlight calc(var(--transition-look) + var(--transition-spotlight) * 2) var(--transition-glide) both;
+}
+@keyframes swatch-spotlight {
+  0%   { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
+  5%   { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
+  52%  { box-shadow: 0 0 0 100vmax var(--color-bg-overlay); outline-color: var(--color-border-focus); }
+  100% { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
 }
 
 /* The header's points with a New look waiting: a dot on their corner. */
@@ -5090,19 +5099,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   gap: var(--spacing-lg);
 }
 
-.shrine-intro {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-xs);
-}
 .shrine-note { color: var(--color-text-secondary); }
-.shrine-have {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  font-weight: var(--font-weight-bold);
-  font-variant-numeric: tabular-nums;
-}
 
 .shrine-card {
   display: flex;
@@ -5503,11 +5500,11 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   .result-gift.is-new,
   .result-gift.is-new * { animation: none; }
   /* The omikuji draw (js/shrine.js): the slip is simply there. */
-  .swatch.is-target,
+  .swatch.is-spotlight,
   .omikuji.is-shaking,
   .omikuji.is-new .omikuji-stick,
   .slip.is-new { animation: none; }
-  .swatch.is-target { outline: var(--stroke-thick) solid var(--color-border-focus); }
+  .swatch.is-spotlight { outline: var(--stroke-thick) solid var(--color-border-focus); }
   html[data-keys] .picker.is-keyboard :is(.palette-tile, .palette .btn):active:not(:disabled) { transform: none; }
 }
 

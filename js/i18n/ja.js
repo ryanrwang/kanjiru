@@ -660,7 +660,7 @@ export default {
     heading: 'おみくじ',
     intro: 'ポイント・ヒント・きせかえが当たる。',
     slip: '御神籤',
-    have: '所持 {icon} {n}pt',
+    stat: { price: '1回', priceValue: '{price}pt', draws: '引いた数', best: '一番の運勢', none: 'まだなし' },
     label: 'おみくじ',
     draw: '引く・{price}pt',
     again: 'もう一度引く・{price}pt',

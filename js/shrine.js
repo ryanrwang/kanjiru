@@ -24,13 +24,13 @@
  */
 import { OMIKUJI, POWER, SLOTS } from './registry.js';
 import { t } from './i18n.js';
-import { el, motion } from './dom.js';
+import { el, motion, scrollToCentre } from './dom.js';
 import * as store from './store.js';
 import { omikujiOffer, drawOmikuji } from './shop.js';
 import { drawsOf, oddsOf, guaranteed, untilGuarantee, kanjiNumber } from './omikuji.js';
 import { amounts } from './play/rewards.js';
 import { ask } from './confirm.js';
-import { coin, withCoin } from './coin.js';
+import { coin } from './coin.js';
 import { hintIcon } from './play/hint-art.js';
 import { bump } from './toast.js';
 
@@ -137,16 +137,32 @@ export function openShrine(root, ctx) {
 
   function render() {
     const save = store.get();
-    page.replaceChildren(...[intro(save), stage(save), slip(), odds(), recent(save), live].filter(Boolean));
+    page.replaceChildren(...[hero(save), stage(save), slip(), odds(), recent(save), live].filter(Boolean));
   }
 
   // ── The box, and Draw ──────────────────────────────────────────────
 
-  function intro(save) {
-    return el('div', { class: 'shrine-intro' },
-      el('h2', { class: 'section-title', id: 'shrine-title' }, t('omikuji.heading')),
+  // The hero, like the Points page's wallet: the points, big, what a draw
+  // wins, and three counts (the user asked, 2026-12-18).
+  function hero(save) {
+    const draws = drawsOf(save.ledger);
+    const order = OMIKUJI.tiers.map((x) => x.id);
+    const best = draws.map((d) => order.indexOf(d.what)).filter((i) => i >= 0).sort((a, b) => a - b)[0];
+    return el('div', { class: 'card wallet-hero shrine-hero' },
+      el('h2', { class: 'wallet-label', id: 'shrine-title' }, t('omikuji.heading')),
+      el('p', { class: 'wallet-total' },
+        el('span', { class: 'wallet-coin', 'aria-hidden': 'true' }, coin()),
+        el('span', { class: 'wallet-number' }, String(store.points(save))),
+        el('span', { class: 'wallet-unit' }, t('currency.unit'))),
       el('p', { class: 'shrine-note' }, t('omikuji.intro')),
-      el('p', { class: 'shrine-have' }, withCoin((icon) => t('omikuji.have', { icon, n: store.points(save) }))));
+      el('dl', { class: 'wallet-stats' },
+        stat(t('omikuji.stat.price'), t('omikuji.stat.priceValue', { price: OMIKUJI.price })),
+        stat(t('omikuji.stat.draws'), String(draws.length)),
+        stat(t('omikuji.stat.best'), best === undefined ? t('omikuji.stat.none') : tierName(order[best]))));
+  }
+
+  function stat(label, value) {
+    return el('div', { class: 'wallet-stat' }, el('dt', {}, label), el('dd', {}, value));
   }
 
   // The box (BOX), the label over its front, and the stick in its slot
@@ -220,7 +236,7 @@ export function openShrine(root, ctx) {
     ui.busy = true;
     ui.shown = null;
     render();
-    const wallet = page.querySelector('.shrine-have');
+    const wallet = page.querySelector('.wallet-number');
     if (wallet) bump(wallet, result.pts);
     const node = page.querySelector('.omikuji');
     // Draw again, scrolled down to the last slip: the box comes back into
@@ -259,40 +275,17 @@ export function openShrine(root, ctx) {
   }
 
   function toSlip(smooth) {
-    const shown = page.querySelector('.slip');
-    if (!shown) return;
-    const head = document.querySelector('.app-header');
-    const top = head ? head.getBoundingClientRect().bottom : 0;
-    const room = window.innerHeight - top;
-    const box = shown.getBoundingClientRect();
-    const gap = box.height < room ? (room - box.height) / 2 : 0;
-    const y = window.scrollY + box.top - top - gap;
-    const most = document.documentElement.scrollHeight - window.innerHeight;
-    window.scrollTo({ top: Math.max(0, Math.min(y, most)), behavior: smooth ? 'smooth' : 'auto' });
+    scrollToCentre(page.querySelector('.slip'), { smooth: !!smooth });
   }
 
-  // Scrolls a block into view, under the sticky header, when it isn't
-  // all on screen; resolves once it's there (the scroll's end, or a page
-  // move's time at most twice over; at once under reduced motion).
+  // Brings a block into view, centred under the sticky header, when it
+  // isn't all on screen; resolves once it's there.
   function inView(block) {
     const head = document.querySelector('.app-header');
     const top = head ? head.getBoundingClientRect().bottom : 0;
     const box = block ? block.getBoundingClientRect() : null;
     if (!box || (box.top >= top && box.bottom <= window.innerHeight)) return Promise.resolve();
-    const smooth = motion('page') > 0;
-    block.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
-    if (!smooth) return Promise.resolve();
-    return new Promise((done) => {
-      let finished = false;
-      const end = () => {
-        if (finished) return;
-        finished = true;
-        window.removeEventListener('scrollend', end);
-        done();
-      };
-      window.addEventListener('scrollend', end);
-      later(end, motion('page') * 2);
-    });
+    return scrollToCentre(block);
   }
 
   // ── The slip ───────────────────────────────────────────────────────

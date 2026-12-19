@@ -183,7 +183,7 @@
       lgDark: '0 12px 32px rgba(0, 0, 0, 0.56)'
     },
 
-    duration: { 0: '0ms', 100: '100ms', 200: '200ms', 300: '300ms', 500: '500ms', 800: '800ms', 3000: '3000ms', 5000: '5000ms' },
+    duration: { 0: '0ms', 100: '100ms', 200: '200ms', 300: '300ms', 500: '500ms', 800: '800ms', 2000: '2000ms', 3000: '3000ms', 5000: '5000ms' },
     easing: {
       standard:   'cubic-bezier(0.2, 0, 0, 1)',
       emphasized: 'cubic-bezier(0.3, 0, 0, 1.3)',
@@ -497,6 +497,7 @@
       reveal: primitives.duration[500],
       long:   primitives.duration[800],
       message: primitives.duration[3000],   // how long a game message stays up
+      spotlight: primitives.duration[2000], // View in Points: the page stays dimmed round a look, then comes back over as long (the user asked, 2026-12-18)
       toast:  primitives.duration[5000],    // how long a toast stays up
       ease:   primitives.easing.standard,
       bounce: primitives.easing.emphasized,

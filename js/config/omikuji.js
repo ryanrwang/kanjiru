@@ -9,6 +9,8 @@
  *
  * Fields
  *   on         false: the shrine closes (its card leaves the Points page)
+ *   card       true: the Points page shows the shrine's card; off for now
+ *              (the user asked, 2026-12-18), the header's ⛩️ is the way in
  *   price      points a draw costs
  *   dailyCap   draws a day at most (the player's own day), or null: no cap
  *   sticks     how many numbered sticks the box holds: a draw's stick is one
@@ -41,6 +43,7 @@
  */
 export const OMIKUJI = {
   on: true,
+  card: false,
   price: 500,
   dailyCap: null,
   sticks: 100,

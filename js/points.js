@@ -31,7 +31,7 @@
  */
 import { OFFERED_POWERS, SLOTS, SKINS, ECONOMY, ACHIEVEMENTS, ACHIEVEMENT, MODES, OMIKUJI } from './registry.js';
 import { t, lang } from './i18n.js';
-import { el, openSheet, closeSheet, dismissable, growIn, shrinkOut, crossfade } from './dom.js';
+import { el, openSheet, closeSheet, dismissable, growIn, shrinkOut, crossfade, motion, scrollToCentre } from './dom.js';
 import * as store from './store.js';
 import { isUnlocked, powerOffer, skinOffer, buyPower, buySkin, onShelf, wear, isNew } from './shop.js';
 import { stats, progress } from './engine/stats.js';
@@ -225,7 +225,7 @@ export function openPoints(root, ctx) {
 
   // The shrine's card: what omikuji is, and the way there (#shrine).
   function shrineCard() {
-    if (!OMIKUJI.on) return null;
+    if (!OMIKUJI.on || !OMIKUJI.card) return null;
     return el('section', { class: 'card shrine-link', 'aria-labelledby': 'shrine-link-title' },
       el('span', { class: 'shrine-link-icon', 'aria-hidden': 'true' }, '⛩️'),
       el('div', { class: 'shrine-link-body' },
@@ -375,7 +375,7 @@ export function openPoints(root, ctx) {
     // what's said (and what a voice command can ask for). The lock is a
     // picture, so a locked look says so in words read but not shown.
     const card = el('button', {
-      class: `swatch${usable ? '' : ' is-locked'}${ui.offer === key ? ' is-open' : ''}${ctx.focus === key ? ' is-target' : ''}`,
+      class: `swatch${usable ? '' : ' is-locked'}${ui.offer === key ? ' is-open' : ''}`,
       type: 'button', 'data-key': key,
       'aria-pressed': String(on),
       'aria-expanded': usable ? null : String(ui.offer === key),
@@ -541,20 +541,36 @@ export function openPoints(root, ctx) {
 
   root.replaceChildren(page);
   render();
-  // Opened for one look (the shrine's View in Points): its card is ringed
-  // for a moment (.is-target), and reveal() brings it into view. app.js
-  // calls it after a page move puts the page at its top, so the page
-  // slides in already there.
+  // Opened for one look (the shrine's View in Points). app.js calls
+  // reveal() once a page move has put the page at its top: after the
+  // slide, a smooth scroll brings the look's card to the middle, then the
+  // rest of the page dims round it for a while and comes back as slowly
+  // (.is-spotlight, tokens.js transition.spotlight; the user asked,
+  // 2026-12-18). Under reduced motion it's there at once, ringed.
   let target = ctx.focus;
-  ctx.focus = null;   // the ring plays on the first drawing only
+  ctx.focus = null;
+  let spotTimer = 0;
   return {
     reveal() {
-      const card = target && page.querySelector(`.swatch[data-key="${target}"]`);
+      const key = target;
       target = null;
-      if (card) card.scrollIntoView({ block: 'center' });
+      if (!key) return;
+      // The page may draw again meanwhile, so the card is found by its key
+      // each time.
+      const find = () => page.querySelector(`.swatch[data-key="${key}"]`);
+      spotTimer = setTimeout(() => {
+        if (!find()) return;
+        scrollToCentre(find()).then(() => {
+          const card = find();
+          if (!card) return;
+          card.classList.add('is-spotlight');
+          card.addEventListener('animationend', () => card.classList.remove('is-spotlight'), { once: true });
+        });
+      }, motion('page'));
     },
     refresh: () => render(),
     destroy() {
+      clearTimeout(spotTimer);
       if (watcher) watcher.disconnect();
       if (confirmSheet && confirmSheet.open) closeSheet(confirmSheet);
       cancelAnimationFrame(dockFrame);

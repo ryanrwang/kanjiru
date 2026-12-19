@@ -683,7 +683,7 @@ export default {
     intro: 'Win points, hints or a new look.',
     // The slip's heading, in kanji in every language (a paper omikuji's).
     slip: '御神籤',
-    have: 'You have {icon} {n} pts',
+    stat: { price: 'Each draw', priceValue: '{price} pts', draws: 'Drawn', best: 'Best fortune', none: 'None yet' },
     label: 'おみくじ',
     draw: 'Draw · {price} pts',
     again: 'Draw again · {price} pts',
