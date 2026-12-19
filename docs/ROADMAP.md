@@ -335,9 +335,9 @@ Read CLAUDE.md, docs/DESIGN.md and docs/ROADMAP.md first; step 9 holds the agree
 
 ### 10.2 Modes: the mode picker and Reverse
 
-1. **The mode picker** on the play page: a card per listed mode, each with Continue for its game on the go (`save.playing` is already by mode) and only its own switches (a new mode field naming the switches it supports). Modes are free.
-2. **Streaks per mode and overall** (`js/engine/stats.js`), from history. Streak rewards pay on the overall streak only. The Points page and result card show both.
-3. **Reverse:** a new mode on the main answers, with the meaning shown from the start (the mode's own setting, not the level's). Proposed: 4 rows, 0.75 points, no Meaning hint; confirm with the user. Its name and numeral are the user's call.
+1. **The mode picker** on the play page: a card per listed mode, stacked, one open at a time, each with Continue for its game on the go (`save.playing` is already by mode) and only its own switches (a new mode field naming the switches it supports: Classic and Reverse Hard and Guided, 四字熟語 Hard only). The main button names the mode ("Play Classic", "Continue Classic" with "Row 3 of 6" under it). The modes are named Kanjiru Classic, Kanjiru Reverse and Kanjiru Idioms (漢じる クラシック, 漢じる リバース, 漢じる 四字熟語), badges 漢, 逆 and 四; 四字熟語's card says Soon. Modes are free. Agreed from mockups on 2026-12-18: docs/DESIGN.md, "Shop, modes and album".
+2. **Streaks per mode and overall** (`js/engine/stats.js`), from history. Streak rewards pay on the overall streak only. The overall streak sits beside the points in the header, each mode's on its card; the Points page and result card show both.
+3. **Reverse:** a new mode on the main answers, with the meaning shown from the start (the mode's own setting, not the level's). The meaning sits above the board from the first guess, with "2 kanji · 5 parts" under it; 4 rows, 0.75 points, no Meaning hint (agreed 2026-12-18).
 
 ### 10.3a Mascot art (any time, in parallel)
 
