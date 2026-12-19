@@ -767,7 +767,7 @@ function slide(way, draw, native = false) {
 // points, the gear). With a mouse or a finger nothing takes the focus, so
 // no ring shows; and in a game it stays where the game's keys expect it.
 const routeStatus = byId('route-status');
-// The look the Points page opens on, from the shrine's See it in Points.
+// The look the Points page opens on, from the shrine's View in Points.
 let pointsFocus = null;
 const OPENERS = { points: walletBtn, shrine: shrineBtn, settings: settingsBtn };
 let keyed = false;   // the last move came from the keyboard
@@ -850,7 +850,7 @@ function renderAll() {
   } else if (p.name === 'shrine') {
     view = openShrine(app, {
       onWallet: renderHeader,
-      // See it in Points: the link goes there; this says which card.
+      // View in Points: the link goes there; this says which card.
       onView: (key) => { pointsFocus = key; }
     });
   } else if (p.name === 'settings') view = openSettings(app, { onChange: settingsChanged });

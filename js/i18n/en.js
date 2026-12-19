@@ -734,7 +734,7 @@ export default {
       nothing: 'Nothing this time.',
       list: 'You won {prizes}.',
       look: 'New look: {name} ({slot})',
-      view: 'See it in Points',
+      view: 'View in Points',
       turnedLook: 'Every look is yours: +{n} pts instead',
       turnedHint: '{name} is full: +{n} pts instead'
     },

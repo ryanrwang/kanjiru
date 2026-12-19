@@ -19,8 +19,8 @@
  *   page.destroy();
  *
  *   onWallet()    the points changed: redraw the header
- *   onView(key)   a look won's See it in Points: the Points page opens
- *                 with that look's card in view ('skin:<slot>:<id>')
+ *   onView(key)   View in Points: the Points page opens, with a look
+ *                 won's card in view ('skin:<slot>:<id>'), or null
  */
 import { OMIKUJI, POWER, SLOTS } from './registry.js';
 import { t } from './i18n.js';
@@ -280,9 +280,21 @@ export function openShrine(root, ctx) {
         ? el('section', { class: 'slip-prizes', 'aria-labelledby': 'slip-won' },
           el('h4', { class: 'slip-label', id: 'slip-won' }, t('omikuji.won.title')),
           el('ul', { class: 'slip-cells' }, cells),
-          notes.length ? el('p', { class: 'slip-note' }, notes.join(sep())) : null)
+          notes.length ? el('p', { class: 'slip-note' }, notes.join(sep())) : null,
+          viewButton(draw))
         // 大凶: nothing won, so no boxes.
         : el('p', { class: 'slip-note' }, t('omikuji.won.nothing')));
+  }
+
+  // One button under every prize: to the Points page, where what was won
+  // is (a look shows New there, to try on; its card comes into view).
+  function viewButton(draw) {
+    const look = draw.look ? String(draw.look).split('/') : null;
+    return el('div', { class: 'btn-row' },
+      el('a', {
+        class: 'btn btn-secondary btn-small', href: '#points',
+        onclick: () => ctx.onView(look ? `skin:${look[0]}:${look[1]}` : null)
+      }, t('omikuji.won.view')));
   }
 
   // One box: its heading (a kanji, as on a paper slip), icon, what it is,
@@ -300,15 +312,10 @@ export function openShrine(root, ctx) {
     const cells = [];
     if (draw.look) {
       const [slot, id] = String(draw.look).split('/');
-      // To the Points page, where it shows New, to try it on.
-      const view = el('a', {
-        class: 'btn btn-secondary btn-small', href: '#points',
-        onclick: () => ctx.onView(`skin:${slot}:${id}`)
-      }, t('omikuji.won.view'));
       // A coin shows itself; any other look, its slot's icon.
       const icon = slot === 'coin' ? coin(id) : (SLOTS.find((x) => x.id === slot) || {}).icon || '';
       cells.push(cell('look', icon, lookName(slot, id),
-        el('span', { class: 'slip-cell-detail' }, t(`slot.${slot}`), view)));
+        el('span', { class: 'slip-cell-detail' }, t(`slot.${slot}`))));
     }
     Object.entries(entry.hints || {}).forEach(([id, n]) => {
       if (!(n > 0) || !POWER[id]) return;

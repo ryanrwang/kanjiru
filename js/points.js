@@ -541,7 +541,7 @@ export function openPoints(root, ctx) {
 
   root.replaceChildren(page);
   render();
-  // Opened for one look (the shrine's See it in Points): bring its card
+  // Opened for one look (the shrine's View in Points): bring its card
   // into view, ringed for a moment (.is-target).
   if (ctx.focus) {
     const card = page.querySelector(`.swatch[data-key="${ctx.focus}"]`);
