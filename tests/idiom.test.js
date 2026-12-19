@@ -185,3 +185,15 @@ test('kanji collected don’t count 々', async () => {
   assert.equal(stats(history).collected, 3);
   assert.equal(stats(history).modes.idiom.wins, 1);
 });
+
+test('Idioms has no guide until a hint fills it; a kanji solved alone shows none', async () => {
+  const { guideShown } = await import('../js/play/frame.js');
+  const k = (o = {}) => ({ kanji: '日', solved: false, parts: [{ part: '日', pos: 'whole' }], found: () => false, shape: false, strokes: null, ...o });
+  // Solved: Classic shows it in the guide, Idioms has it green in its column.
+  assert.equal(guideShown([k({ solved: true }), k()], false), true);
+  assert.equal(guideShown([k({ solved: true }), k()], false, { whole: true }), false);
+  // A hint's news shows the guide in Idioms too.
+  assert.equal(guideShown([k({ strokes: 4 }), k()], false, { whole: true }), true);
+  assert.equal(guideShown([k({ shape: true }), k()], false, { whole: true }), true);
+  assert.equal(guideShown([k({ found: () => true }), k()], false, { whole: true }), true);
+});

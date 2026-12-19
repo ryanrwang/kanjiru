@@ -738,7 +738,7 @@ export function openGame(root, ctx) {
   }
 
   function guideShown(s) {
-    return cellMode() && framesShow(knownOf(s), splitShown());
+    return cellMode() && framesShow(knownOf(s), splitShown(), { whole: kanjiMode() });
   }
 
   function renderFrame() {

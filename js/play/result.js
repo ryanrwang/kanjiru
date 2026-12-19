@@ -153,7 +153,7 @@ export function renderResult({ engine, data, mode, game, points, streak, modeStr
 
     ...gifts.map((power) => giftPanel(power, quick, fresh)),
 
-    el('div', { class: 'answer' },
+    el('div', { class: `answer${whole ? ' is-kanji' : ''}` },
       el('span', { class: 'answer-kanji kanji', lang: 'ja' }, state.answer),
       el('div', { class: 'answer-info' },
         // A one-kanji answer that isn't a word alone: the word it's known by.

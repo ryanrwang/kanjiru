@@ -120,15 +120,15 @@ function finalBoard(g, data, glyph, scored) {
   const grouped = split || (g.powers || []).some((id) => (POWER[id] || {}).effect === 'revealLayout');
   const known = knownAtEnd(g, data, scored);
   const many = known.length > 1;
-  const guide = guideShown(known, split)
+  // Idioms: a cell per kanji, its glyph as text, with the part mark.
+  const whole = wholeKanji(g);
+  const guide = guideShown(known, split, { whole })
     ? el('div', { class: 'history-frames' }, known.map((k, slot) => el('div', { class: 'history-frame' },
       kanjiFrame(k, { glyph, label: frameLabel(k, { slot, many }) }),
       k.strokes !== null ? strokesLine(k.strokes) : null)))
     : null;
   // The Arrows hint's arrows, on every guess, when the game used it.
   const pointed = (g.powers || []).some((id) => (POWER[id] || {}).effect === 'pointNear');
-  // Idioms: a cell per kanji, its glyph as text, with the part mark.
-  const whole = wholeKanji(g);
   const answer = [...g.answer].map((ch) => ({ kanji: ch, parts: (kanjiInfo(data, ch, RULES) || { parts: [] }).parts }));
   const tile = (tileOf, way) => el('span', { class: `tile is-cell is-${tileOf.mark}${way ? ' has-way' : ''}${tileOf.part ? ' has-part' : ''}`, lang: 'ja' },
     whole ? tileOf.form : glyph(tileOf.form), way ? el('span', { class: `tile-way is-${way}`, 'aria-hidden': 'true' }) : null,

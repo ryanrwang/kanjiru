@@ -3757,6 +3757,14 @@ button.clue-chip {
   min-width: 0;
 }
 
+/* Idioms: four kanji are too wide to have the meanings beside them on a
+   phone, so the meanings go under (2026-12-19, the user asked). */
+.answer.is-kanji {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+}
+
 /* A one-kanji answer's word (選 → 選ぶ), over its meaning. */
 .answer-form {
   font-size: var(--font-size-lg);
