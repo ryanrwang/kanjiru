@@ -327,6 +327,10 @@
     .m .art-kan { fill: var(--m-gold-l); stroke: var(--m-art-line); stroke-width: 7; paint-order: stroke; stroke-linejoin: round; }
     .m .art-shadow { fill: var(--m-black); opacity: var(--opacity-tint); }
     .tn-head { margin-top: var(--spacing-lg); }
+    /* Below Tune: each kind of part in one row, every cell the same size. */
+    .art-row { display: grid; grid-template-columns: repeat(var(--n), minmax(128px, 1fr)); gap: var(--spacing-sm); overflow-x: auto; padding-bottom: var(--spacing-xs); }
+    .art-cell { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-xs); background: var(--color-bg-sunken); border-radius: var(--radius-md); padding: var(--spacing-sm); }
+    .art-cell .m { width: 100%; height: auto; max-width: 200px; }
     .tn { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--spacing-lg); padding: var(--spacing-lg); margin-bottom: var(--spacing-lg); }
     @media (max-width: 760px) { .tn { grid-template-columns: minmax(0, 1fr); } }
     .tn-stage { touch-action: none; border-radius: var(--radius-md); }
@@ -1297,19 +1301,20 @@
         + '<label class="ma-check"><input type="checkbox" id="art-debug"' + (artPicks.debug ? ' checked' : '') + '> Show the anchors (face patch, hand, head top)</label>';
       renderArtStage();
       renderTuner();
+      // Every part in one row of its kind, each on the same bare Daruma, large.
       var row = function (title, list, key, extra) {
-        return '<div><div class="ma-row-head"><h3>' + title + '</h3></div><div class="ma-items">'
-          + list.filter(function (x) { return x.id !== 'none'; }).map(function (x) {
-            return '<div class="ma-item"><div class="ma-item-row">'
-              + MAIN.map(function (k) {
-                var o = Object.assign({ kanji: k, pose: 'rest', face: 'happy', hat: 'none', outfit: 'none', item: 'none', size: 88 }, extra);
-                o[key] = x.id;
-                return drawn(o);
-              }).join('') + '</div><span class="ma-name">' + esc(x.name) + '</span></div>';
+        var shown = list.filter(function (x) { return x.id !== 'none'; });
+        return '<div><div class="ma-row-head"><h3>' + title + '</h3></div>'
+          + '<div class="art-row" style="--n: ' + shown.length + '">'
+          + shown.map(function (x) {
+            var o = Object.assign({ kanji: artPicks.kanji, pose: 'rest', face: 'happy', hat: 'none', outfit: 'none', item: 'none', size: 200 }, extra);
+            o[key] = x.id;
+            return '<figure class="art-cell">' + drawn(o) + '<figcaption class="ma-name">' + esc(x.name) + '</figcaption></figure>';
           }).join('') + '</div></div>';
       };
       $('art-gallery').innerHTML = row('Poses', ART.poses, 'pose') + row('Faces', ART.faces, 'face') + row('Hats', ART.hats, 'hat')
-        + row('Outfits', ART.outfits, 'outfit') + row('Held items', ART.items, 'item', { pose: 'wave' });
+        + row('Outfits', ART.outfits, 'outfit')
+        + ART.poses.map(function (p) { return row('Held items · ' + p.name.toLowerCase(), ART.items, 'item', { pose: p.id }); }).join('');
     }
     function renderArtStage() {
       var pick = function (extra) { return Object.assign({}, artPicks, extra); };
