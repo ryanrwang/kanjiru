@@ -541,14 +541,18 @@ export function openPoints(root, ctx) {
 
   root.replaceChildren(page);
   render();
-  // Opened for one look (the shrine's View in Points): bring its card
-  // into view, ringed for a moment (.is-target).
-  if (ctx.focus) {
-    const card = page.querySelector(`.swatch[data-key="${ctx.focus}"]`);
-    if (card) requestAnimationFrame(() => card.scrollIntoView({ block: 'center' }));
-    ctx.focus = null;
-  }
+  // Opened for one look (the shrine's View in Points): its card is ringed
+  // for a moment (.is-target), and reveal() brings it into view. app.js
+  // calls it after a page move puts the page at its top, so the page
+  // slides in already there.
+  let target = ctx.focus;
+  ctx.focus = null;   // the ring plays on the first drawing only
   return {
+    reveal() {
+      const card = target && page.querySelector(`.swatch[data-key="${target}"]`);
+      target = null;
+      if (card) card.scrollIntoView({ block: 'center' });
+    },
     refresh: () => render(),
     destroy() {
       if (watcher) watcher.disconnect();

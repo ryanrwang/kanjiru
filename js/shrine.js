@@ -19,8 +19,8 @@
  *   page.destroy();
  *
  *   onWallet()    the points changed: redraw the header
- *   onView(key)   View in Points: the Points page opens, with a look
- *                 won's card in view ('skin:<slot>:<id>'), or null
+ *   onView(key)   View in Points, under a look won: the Points page
+ *                 opens with its card in view ('skin:<slot>:<id>')
  */
 import { OMIKUJI, POWER, SLOTS } from './registry.js';
 import { t } from './i18n.js';
@@ -314,14 +314,16 @@ export function openShrine(root, ctx) {
         : el('p', { class: 'slip-note' }, t('omikuji.won.nothing')));
   }
 
-  // One button under every prize: to the Points page, where what was won
-  // is (a look shows New there, to try on; its card comes into view).
+  // Under the prizes, when a look was won (the one prize to pick): to the
+  // Points page, where its card comes into view, New, to try on (the user
+  // asked, 2026-12-18). Points and hints need nothing picked, so no button.
   function viewButton(draw) {
-    const look = draw.look ? String(draw.look).split('/') : null;
+    if (!draw.look) return null;
+    const [slot, id] = String(draw.look).split('/');
     return el('div', { class: 'btn-row' },
       el('a', {
         class: 'btn btn-secondary btn-small', href: '#points',
-        onclick: () => ctx.onView(look ? `skin:${look[0]}:${look[1]}` : null)
+        onclick: () => ctx.onView(`skin:${slot}:${id}`)
       }, t('omikuji.won.view')));
   }
 

@@ -736,6 +736,8 @@ function route(event) {
   slide(way, () => {
     const drawn = renderAll();
     window.scrollTo(0, 0);
+    // A page opened at one spot (Points at a look won, js/points.js).
+    if (view && view.reveal) view.reveal();
     glass();   // at the top now, before the scroll event's frame
     arrive(from);
     return drawn;
