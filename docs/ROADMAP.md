@@ -47,7 +47,7 @@ You: review words  (any time; the game only uses words marked Keep)
   2. ~~The Apps page card (item 4 of step 8b).~~ Done 2026-11-11 (Clearful PR #11).
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
-- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done, so 10.3, the album, is next (10.4b, Idioms Hard with parts, waits for the user). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
+- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done; 10.4c (Idioms' harder keys and timer, from the first playtest) is being built, then 10.3, the album (10.4b, Idioms Hard with parts, waits for the user). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
 - **Waiting: step 9, the audit follow-ups (agreed 2026-11-11).** Four PRs, planned in full below. 9.1 (tests before every deploy) is small and worth doing before step 10; 9.4 comes before kanji fonts.
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
 - **Words:** 448 answers from 598 Keep words (2026-12-18, after 10 came in with the added JLPT levels: 自分's 分, 無理's 無 …) are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
@@ -363,6 +363,17 @@ Data only (`tools/`, `data/`). The full JMdict (pinned, like the others) for 四
 ### 10.4b Idioms Hard with parts (later)
 
 **The user asked to keep this for later (2026-12-19).** A version of Idioms where each kanji is built from parts on a parts keyboard, like Classic, instead of tapped whole: scoring stays per kanji, with the part mark. Classic Hard already assembles typed parts into real kanji (`realKanji`), so the engine has the main piece. The cost: idioms have 4 to 19 parts (about 9), so a guess is about 10 taps, and the keyboard needs more parts. Propose to the user whether it becomes a third switch (Parts) or replaces Idioms' Hard, once they've played the whole-kanji mode.
+
+### 10.4c Idioms: harder keys and the timer (agreed 2026-12-19, building)
+
+**From the first playtest (2026-12-19):** Idioms is too easy for a player who knows the idiom, as its four kanji are easy to spot among the 24 keys. The user wants it both harder and more exciting. The decisions are in docs/DESIGN.md, "Idioms: harder keys and the timer". Built on `claude/idiom-timer`, in this order:
+
+1. **Timer playground** (`review/timer.html`): ways to show the clock over the row it times and colour ramps, light and dark, phone and desktop, for the user to pick.
+2. **Harder decoys, still 24 keys:** kanji of idioms sharing a kanji with the answer, lookalikes, more numerals when the answer has one; the mix in `rules.js` `kanjiKeys`. A dev page of sample keyboards to judge them.
+3. **The timer's logic:** catalogue settings, the game's start (`start.timed`), each guess's time in the record, the pool kept as an option, tests.
+4. **The clock on the board** (the user's pick), the Timed switch on the card, pauses, timing out, ×0.75 with Timed off.
+5. **Timed achievements.**
+6. **Later:** a ⏱ on timed games in History and the share text, after the History thread merges (it may change `js/history.js`).
 
 ### 10.3a Mascot art (any time, in parallel)
 

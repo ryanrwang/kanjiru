@@ -398,6 +398,21 @@ A friend had saved over 2,000 points with nothing left to buy: every look togeth
   - **Decided (user, 2026-12-19):** no guide row in Idioms until a hint fills it, like Wordle: a kanji solved is already green in its column, so it no longer shows the guide on its own (`frame.js` `guideShown(…, { whole })`). Stroke count, Layout and Reveal a part still bring it, as their news has nowhere else to stay. The result card puts the idiom over its meanings (`.answer.is-kanji`): four kanji left the meanings a sliver beside them on a phone.
     - **Left as they are (outside review, 2026-12-19):** the decoys come from the idioms list, so a recompile that changes it changes the keys of an Idioms game on the go (it still replays, as guesses aren't checked against the keys; seed the decoys from something steadier if that matters). And when Idioms' list arrives while the play page is open, the history list redraws, so a keyboard player's focus inside it goes back to the page.
 
+## Idioms: harder keys and the timer (agreed 2026-12-19, step 10.4c)
+
+The first playtest found Idioms too easy for a player who knows the idiom: its four kanji are easy to spot among the 24 keys, and a guess takes as long as it likes. The user wants it both harder and more exciting.
+
+- **Decided — Harder decoys, still 24 keys** (32 felt like too many). More of the decoys look like they belong: kanji of idioms that share a kanji with the answer (一石二鳥: 一挙両得's, 二束三文's), lookalikes (鳥 島, 未 末), and more numerals when the answer has one. The mix lives in `rules.js` `kanjiKeys`, to tune after playtests.
+- **Decided — A timer per guess, like speed chess.** Each row has its own clock: 20 seconds, 2 fewer each row, 10 at least (20, 18, 16, 14, 12, 10). One shared pool for the game, with unused seconds carrying over, is built as an option but off.
+- **Decided — Any mode can have it; Idioms first.** A Timed switch on the mode's card (its `switches`), on by default for Idioms. The numbers are a catalogue's.
+- **Decided — Timed off pays ×0.75,** to start (like Reverse).
+- **Decided — Running out of time:** the kanji filled in are revealed and scored, and an empty cell counts as missed. An option (on for now) instead throws out an incomplete row and marks it timed out, used up.
+- **Decided — The clock starts** once the last row's reveal ends, and stops while a hint card or the hints are open and while the page is hidden. Leaving a game keeps the row's time left; a reload doesn't restart it.
+- **Proposed — How it shows:** over the row it times. Options and colour ramps on `review/timer.html` for the user to pick.
+- **Decided — Timed achievements,** built with it. Proposed: Against the clock (win a timed game), Photo finish (win with under 3 seconds left), Quick study (every guess under 5 seconds), Unhurried (5 timed wins in a row, none timed out).
+- **Later:** a speed bonus for time left; a ⏱ on timed games in History and the share text.
+- **Accessibility:** the Timed switch turns the limit off (WCAG 2.2.1); screen readers hear 10 and 5 seconds left; under reduced motion the clock steps instead of gliding.
+
 ## Saving and devices
 
 - **Decided — Storage:** saves live in the browser (`localStorage` key `kanjiru`, versioned, migrations in `js/store.js`).
