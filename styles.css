@@ -456,6 +456,14 @@ body [lang="ja"], .kanji { font-family: var(--font-family-kanji); }
   pointer-events: none;
 }
 
+/* Not a button, so no button's pill round it (2026-12-19, the user asked). */
+.head-btn.head-points,
+.head-btn.head-points:hover,
+.head-btn.head-points:active {
+  border-color: transparent;
+  background: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .head-points { transform: none; }
 }
@@ -4347,10 +4355,41 @@ button.clue-chip {
 .look-preview {
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: var(--spacing-xs);
   padding: var(--spacing-md);
   border-radius: var(--radius-lg);
   background: var(--color-bg-page);
+}
+
+/* The preview sticks under the header through the colours, reveals and
+   effects (.look-sticky, js/points.js), then scrolls away with them. It
+   plays a guess, then a solved row with the win effect, in a loop (the
+   user asked, 2026-12-19), so it holds the effects' pieces (.fx) and
+   keeps one height whatever it shows. */
+.look-sticky {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.look-sticky .look-preview {
+  --fx-h: var(--spacing-3xl);
+  --fx-piece: var(--spacing-sm);
+  --fx-burst: var(--spacing-2xl);
+  position: sticky;
+  top: calc(var(--head-h, 0px) + var(--spacing-xs));
+  z-index: 2;
+  overflow: hidden;
+  min-height: calc(var(--layout-cell) + var(--spacing-md) * 2 + var(--stroke-thin) * 2);
+  border: var(--stroke-thin) solid var(--color-border-subtle);
+  box-shadow: var(--shadow-md);
+}
+
+.look-preview .fx-kanji {
+  height: var(--layout-cell);
+  font-size: var(--font-size-2xl);
+  line-height: var(--layout-cell);
 }
 
 .look-slot {
@@ -4965,6 +5004,38 @@ button.clue-chip {
 }
 
 .achievement-icon { color: var(--color-text-muted); }
+
+/* Earned: the card glows gold, and a band of light sweeps it now and then,
+   so it's plain at a glance which you have (2026-12-19, the user asked).
+   The cards take turns (nth-child), so they don't all flash at once. */
+.achievement.is-earned {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--color-effect-spark) 75%, var(--color-border-subtle));
+  box-shadow:
+    0 0 var(--spacing-lg) color-mix(in srgb, var(--color-effect-spark) 45%, transparent),
+    inset 0 0 var(--spacing-md) color-mix(in srgb, var(--color-effect-spark) 12%, transparent);
+}
+
+.achievement.is-earned::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* Gold-tinted, so the sweep shows on a light card too. */
+  background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--color-effect-spark) 35%, var(--color-effect-shine)) 50%, transparent 65%);
+  transform: translateX(-100%);
+  pointer-events: none;
+  animation: achievement-shine calc(var(--transition-long) * 6) var(--transition-ease) infinite;
+}
+
+.achievement.is-earned:nth-child(3n + 2)::after { animation-delay: calc(var(--transition-long) * 2); }
+.achievement.is-earned:nth-child(3n + 3)::after { animation-delay: calc(var(--transition-long) * 4); }
+
+/* The sweep takes the first sixth; the rest is a rest. */
+@keyframes achievement-shine {
+  0%        { transform: translateX(-100%); }
+  17%, 100% { transform: translateX(100%); }
+}
 /* Not earned yet: the medal as a flat silhouette in the muted text colour
    (the emoji drawn transparent, its unblurred shadow showing its shape),
    faded like a disabled control,
@@ -5768,6 +5839,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
     transition-duration: 0.01ms !important;
   }
   .rw-back-logo:hover { animation: none; }
+  .achievement.is-earned::after { animation: none; }
   .row-made { transition-delay: 0s; }
   .board-row.is-new .tile,
   .board-row.is-new .tile-part,

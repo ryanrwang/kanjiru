@@ -49,11 +49,16 @@ const sep = () => t('reward.sep');
 // How a guess reads in a look: the preview at the top of Looks, and three
 // tiles in each look's example.
 const PREVIEW = [['口', 'miss'], ['日', 'near'], ['寸', 'hit'], ['門', 'near'], ['日', 'hit']];
+// The preview's solved row, which its win effect plays over (時間).
+const PREVIEW_WON = [['日', 'hit'], ['土', 'hit'], ['寸', 'hit'], ['門', 'hit'], ['日', 'hit']];
+const PREVIEW_DRAWN = '時間';
 const SWATCH = [['日', 'hit'], ['土', 'near'], ['寸', 'miss']];
 const SOLVED = [['日', 'hit'], ['土', 'hit'], ['寸', 'hit']];
 const DRAWN = '時';   // the answer Brush draw writes out
 // The seal stamped by the Seal effect: the game's own (modes.js numeral).
 const SEAL = (MODES.find((m) => m.listed) || MODES[0]).numeral;
+// The last slot the Looks preview sticks through: the win effects'.
+const stickyEnd = SLOTS.findIndex((slot) => slot.id === 'effect');
 // How many hints an icons look's example draws: two fit a card at 32px.
 const ICON_EXAMPLES = 2;
 // A key style's example: a key, a found one and one crossed off.
@@ -141,7 +146,11 @@ export function openPoints(root, ctx) {
   // next draw.
   const ui = { offer: null, done: null, playing: null, picked: null };
   const page = el('section', { class: 'page points-page', 'aria-labelledby': 'points-title' });
-  let replay = false;   // the preview plays its tile reveal on the next draw
+  // The preview over the colours, reveals and effects: one node for the
+  // page's life, so a redraw doesn't restart its loop (previewLoop()).
+  const previewRow = el('div', { class: 'look-preview', 'aria-hidden': 'true' });
+  let previewTimer = 0;
+  let previewLook = '';
 
   // Each example plays once by itself, the first time it's on screen.
   const seen = new Set();
@@ -167,6 +176,8 @@ export function openPoints(root, ctx) {
     if (!header || !total) return;
     const lead = parseFloat(window.TOKENS.active().spacing.lg) || 1;
     const edge = header.getBoundingClientRect().bottom;
+    // The sticky preview sits under the header (styles.css .look-preview).
+    page.style.setProperty('--head-h', `${header.offsetHeight}px`);
     const box = total.getBoundingClientRect();
     // From when the total's foot is `lead` below the header to when it's
     // a total's height further up.
@@ -280,7 +291,6 @@ export function openPoints(root, ctx) {
       ui.done = null;
       ui.picked = key;
       ctx.onLook();
-      if (slot === 'tiles') replay = true;
       render(key);
     };
     if (slot === 'theme') crossfade(change);
@@ -304,16 +314,67 @@ export function openPoints(root, ctx) {
     if (panel) growIn(panel);
   }
 
-  // The current look on a few tiles; picking a tile reveal plays it here.
+  // The current look on a row of tiles, sticky under the header through
+  // the colours, reveals and effects (2026-12-19, the user asked): a guess
+  // in the tile reveal in use, then a solved row and the win effect in
+  // use, over and over, slowly. Picking a reveal or an effect starts it
+  // again from the top. Under reduced motion, the guess, still.
   function preview(save) {
-    const row = el('div', { class: `look-preview${replay ? ' is-new' : ''}`, 'aria-hidden': 'true', 'data-tiles': save.settings.tiles },
-      PREVIEW.map(([part, mark], i) => {
-        const tile = el('span', { class: `tile is-cell is-${mark}`, lang: 'ja' }, part);
-        tile.style.setProperty('--i', i);
-        return tile;
-      }));
-    replay = false;
-    return row;
+    const { tiles, effect } = save.settings;
+    previewRow.dataset.tiles = tiles;
+    previewRow.dataset.effect = effect;
+    if (previewLook !== `${tiles}/${effect}`) {
+      previewLook = `${tiles}/${effect}`;
+      previewLoop();
+    }
+    return previewRow;
+  }
+
+  const previewTiles = (list) => list.map(([part, mark], i) => {
+    const tile = el('span', { class: `tile is-cell is-${mark}`, lang: 'ja' }, part);
+    tile.style.setProperty('--i', i);
+    return tile;
+  });
+
+  function previewLoop() {
+    clearTimeout(previewTimer);
+    const row = previewRow;
+    row.classList.remove('is-new', 'is-playing');
+    row.replaceChildren(...previewTiles(PREVIEW));
+    if (!motion('reveal')) return;
+    const tr = window.TOKENS.active().transition;
+    const ms = (key) => parseFloat(tr[key]) || 0;
+    // A row's reveal: each tile's wait, then the last tile's own time
+    // (styles.css [data-tiles] --reveal-stagger, --reveal-time).
+    const css = (name) => {
+      const v = getComputedStyle(row).getPropertyValue(name).trim();
+      return v.endsWith('ms') ? parseFloat(v) : (parseFloat(v) || 0) * 1000;
+    };
+    const revealed = () => (PREVIEW.length - 1) * css('--reveal-stagger') + css('--reveal-time');
+    // How long each still holds: long enough to look at.
+    const hold = ms('spotlight');
+    const next = (fn, wait) => { previewTimer = setTimeout(fn, wait); };
+    const reveal = (list) => {
+      row.classList.remove('is-new', 'is-playing');
+      row.replaceChildren(...previewTiles(list));
+      void row.offsetWidth;
+      row.classList.add('is-new');
+    };
+    const guess = () => { reveal(PREVIEW); next(won, revealed() + hold); };
+    const won = () => { reveal(PREVIEW_WON); next(celebrate, revealed() + ms('base')); };
+    const celebrate = () => {
+      const id = row.dataset.effect;
+      if (!id || id === 'none') { next(guess, hold); return; }
+      const tilesNow = [...row.children];
+      row.classList.remove('is-new');
+      row.replaceChildren(...effectExample(id, { tiles: tilesNow, drawn: PREVIEW_DRAWN, numeral: SEAL }));
+      void row.offsetWidth;
+      row.classList.add('is-playing');
+      // Its pieces play over three long beats (effects.js effectTime()).
+      next(guess, ms('long') * 3 + hold);
+    };
+    // The first guess once the row is on the page.
+    next(guess, 0);
   }
 
   // A look's example. Colours: three tiles in the skin's own colours, on
@@ -420,7 +481,6 @@ export function openPoints(root, ctx) {
         ui.picked = key;
         ui.done = { key: `slot:${slot.id}`, text: t('shop.boughtSkin', { name, left: store.points() }) };
         ctx.onLook();
-        if (slot.id === 'tiles') replay = true;
         render(key);
         paid(unlock.cost);
       };
@@ -457,12 +517,19 @@ export function openPoints(root, ctx) {
       el('h2', { class: 'section-title', id: 'looks-title' },
         t('looks.title'), el('span', { class: 'section-note' }, t('looks.note'))),
       el('div', { class: 'card looks-card' },
-        preview(save),
-        SLOTS.map((slot) => el('div', { class: 'look-slot', role: 'group', 'aria-labelledby': `slot-${slot.id}` },
-          el('h3', { class: 'look-slot-name', id: `slot-${slot.id}` }, t(`slot.${slot.id}`)),
-          el('div', { class: 'swatch-grid' }, SKINS[slot.id].filter((item) => onShelf(slot.id, item, save)).map((item) => lookCard(slot.id, item, save))),
-          offerPanel(slot, save, values),
-          doneLine(`slot:${slot.id}`)))));
+        // The preview sticks through the slots up to the win effects', its
+        // last subject, then scrolls away with them.
+        el('div', { class: 'look-sticky' }, preview(save), SLOTS.slice(0, stickyEnd + 1).map(slot => lookSlot(slot, save, values))),
+        SLOTS.slice(stickyEnd + 1).map((slot) => lookSlot(slot, save, values))));
+  }
+
+  // One slot of looks: its name, a card per look, a locked look's details.
+  function lookSlot(slot, save, values) {
+    return el('div', { class: 'look-slot', role: 'group', 'aria-labelledby': `slot-${slot.id}` },
+      el('h3', { class: 'look-slot-name', id: `slot-${slot.id}` }, t(`slot.${slot.id}`)),
+      el('div', { class: 'swatch-grid' }, SKINS[slot.id].filter((item) => onShelf(slot.id, item, save)).map((item) => lookCard(slot.id, item, save))),
+      offerPanel(slot, save, values),
+      doneLine(`slot:${slot.id}`));
   }
 
   // ── Hints and powers ───────────────────────────────────────────────
@@ -617,6 +684,7 @@ export function openPoints(root, ctx) {
     refresh: () => render(),
     destroy() {
       clearTimeout(spotTimer);
+      clearTimeout(previewTimer);
       if (watcher) watcher.disconnect();
       if (confirmSheet && confirmSheet.open) closeSheet(confirmSheet);
       cancelAnimationFrame(dockFrame);

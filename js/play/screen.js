@@ -1411,8 +1411,8 @@ export function openGame(root, ctx) {
   // board lets go of the height it had with the keyboard up (ui.held), so
   // its rows and the card move up into the room the keyboard left; and if
   // the card still isn't all in sight, the page scrolls down to it at the
-  // same pace, but no further than leaves half the grid in sight
-  // (scrollGoal). Scrolling, a tap or a key calls it off where it is.
+  // same pace (scrollGoal). Scrolling, a tap or a key calls it off where
+  // it is.
   function glideToResult(wait) {
     stopGlide();
     const tr = window.TOKENS.active().transition;
@@ -1455,21 +1455,18 @@ export function openGame(root, ctx) {
   }
 
   // How far down the page goes to show the result card under the site
-  // header (which sticks): all of the card if it fits, else its top; but
-  // never so far that less than half the grid is in sight, or the last row
-  // played (a win's solved row) goes under the header. null when the card
-  // is in sight already.
+  // header (which sticks): all of the card if it fits, else its top just
+  // under the header, as far as the page goes. The board may go up out of
+  // sight: the card is what's left to read (2026-12-19, the user asked; it
+  // used to stop with half the grid in sight, rows of room the card
+  // needed). null when the card is in sight already.
   function scrollGoal() {
     const head = document.querySelector('.app-header');
     const under = head ? head.getBoundingClientRect().bottom : 0;
     const gap = parseFloat(window.TOKENS.active().spacing.md) || 0;
     const card = result.getBoundingClientRect();
-    const rows = grid.getBoundingClientRect();
-    const last = boardDone.lastElementChild;
     const need = Math.min(card.top - under - gap, card.bottom + gap - window.innerHeight);
-    const most = Math.min(rows.top + rows.height / 2 - under,
-      last ? last.getBoundingClientRect().top - under - gap : Infinity,
-      document.documentElement.scrollHeight - window.innerHeight - window.scrollY);
+    const most = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
     const by = Math.min(need, most);
     return by > 0 ? window.scrollY + by : null;
   }
