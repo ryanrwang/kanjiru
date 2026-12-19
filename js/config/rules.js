@@ -57,8 +57,10 @@ export const RULES = {
   // The part mark on a whole-kanji guess (Idioms): a grey or yellow kanji
   // that shares a part with the answer's kanji in its cell shows a dot.
   // These parts don't count: single strokes are in too many kanji to say
-  // anything.
-  partMark: { ignore: ['一', '丨', '丶', '丿', '乙', '亅'] },
+  // anything. Off for now (show: false, the user asked, 2026-12-19: the
+  // dot meant nothing to them unexplained); the decoy keys still use
+  // ignore to find kanji that share a part (kanjiKeys.shared).
+  partMark: { show: false, ignore: ['一', '丨', '丶', '丿', '乙', '亅'] },
 
   // A guess must be built only from the palette's parts.
   guessFromPalette: true,

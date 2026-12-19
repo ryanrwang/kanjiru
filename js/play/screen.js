@@ -259,7 +259,9 @@ export function openGame(root, ctx) {
   // Mark words: per kanji without places, the old way; else right or wrong spot.
   const markText = (mark) => t(`${partsMode() && !level().order && !level().places ? 'game.markParts' : 'game.mark'}.${mark}`);
   // A tile's marks, read out: its colour, and the part mark (Idioms).
-  const tileText = (tile) => `${markText(tile.mark)}${tile.part ? t('game.listSep') + t('game.partMark') : ''}`;
+  // Whether a tile shows the part mark (rules.js partMark.show).
+  const marked = (tile) => !!tile.part && !!RULES.partMark.show;
+  const tileText = (tile) => `${markText(tile.mark)}${marked(tile) ? t('game.listSep') + t('game.partMark') : ''}`;
 
   // Each kanji of the answer has as many cells as parts.
   // (Declarations, so freshUi() can use them before this line runs.)
@@ -368,9 +370,9 @@ export function openGame(root, ctx) {
   // at that edge, pointing to where its part lies. Idioms: the part mark,
   // a dot, when its kanji shares a part with the answer's in its cell.
   function tileNode(tile, i, way = null) {
-    const node = el('span', { class: `tile is-cell is-${tile.mark}${way ? ' has-way' : ''}${tile.part ? ' has-part' : ''}`, lang: 'ja' },
+    const node = el('span', { class: `tile is-cell is-${tile.mark}${way ? ' has-way' : ''}${marked(tile) ? ' has-part' : ''}`, lang: 'ja' },
       cellGlyph(tile.form), way ? el('span', { class: `tile-way is-${way}`, 'aria-hidden': 'true' }) : null,
-      tile.part ? el('span', { class: 'tile-part', 'aria-hidden': 'true' }) : null);
+      marked(tile) ? el('span', { class: 'tile-part', 'aria-hidden': 'true' }) : null);
     node.style.setProperty('--i', i);
     return node;
   }

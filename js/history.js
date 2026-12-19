@@ -130,15 +130,17 @@ function finalBoard(g, data, glyph, scored) {
   // The Arrows hint's arrows, on every guess, when the game used it.
   const pointed = (g.powers || []).some((id) => (POWER[id] || {}).effect === 'pointNear');
   const answer = [...g.answer].map((ch) => ({ kanji: ch, parts: (kanjiInfo(data, ch, RULES) || { parts: [] }).parts }));
-  const tile = (tileOf, way) => el('span', { class: `tile is-cell is-${tileOf.mark}${way ? ' has-way' : ''}${tileOf.part ? ' has-part' : ''}`, lang: 'ja' },
+  // The part mark, while it's on (rules.js partMark.show).
+  const marked = (x) => !!x.part && !!RULES.partMark.show;
+  const tile = (tileOf, way) => el('span', { class: `tile is-cell is-${tileOf.mark}${way ? ' has-way' : ''}${marked(tileOf) ? ' has-part' : ''}`, lang: 'ja' },
     whole ? tileOf.form : glyph(tileOf.form), way ? el('span', { class: `tile-way is-${way}`, 'aria-hidden': 'true' }) : null,
-    tileOf.part ? el('span', { class: 'tile-part', 'aria-hidden': 'true' }) : null);
+    marked(tileOf) ? el('span', { class: 'tile-part', 'aria-hidden': 'true' }) : null);
   const rows = scored.map((guess, i) => {
     const ways = !pointed ? null : whole ? nearKanjiWays(guess) : nearWays(guess, answer);
     const tiles = guess.map((slot, s) => slot.tiles.map((x, k) => tile(x, ways && ways[s][k])));
     const marks = guess.flatMap((slot, s) => slot.tiles.map((x, k) => {
       const way = ways && ways[s][k];
-      return `${x.form} ${t(`game.mark.${x.mark}`)}${x.part ? t('game.listSep') + t('game.partMark') : ''}${way ? t('game.listSep') + t(`${whole ? 'game.wayKanji' : 'game.way'}.${way}`) : ''}`;
+      return `${x.form} ${t(`game.mark.${x.mark}`)}${marked(x) ? t('game.listSep') + t('game.partMark') : ''}${way ? t('game.listSep') + t(`${whole ? 'game.wayKanji' : 'game.way'}.${way}`) : ''}`;
     }));
     return el('li', { class: 'history-row', 'aria-label': t('game.rowLabelParts', { n: i + 1, parts: marks.join(t('game.listSep')) }) },
       grouped ? tiles.map((nodes) => el('span', { class: 'history-slot', 'aria-hidden': 'true' }, nodes))
