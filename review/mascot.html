@@ -136,6 +136,39 @@
     .ms-puni .pu-of { fill: var(--m-p700); }
     .ms-puni .pu-ff { fill: var(--m-p300); }
 
+    /* Hanko and friends: a thing with a face, its kanji the part that swaps.
+       Each body has the same slots (kanji, face, arms, legs, hat), so every
+       kanji and every part fits every body. */
+    .ms-obj {
+      --m-limb: var(--color-text-primary);
+      --m-limb-w: 2.6;
+      --m-line: var(--m-ink);
+      --m-lw: 1.6;
+      --fe-ink: var(--m-ink);
+      --fe-white: var(--m-paper);
+      --fe-halo: var(--m-paper);
+      --fe-hw: 1.8;
+      --fe-lw: 2.1;
+      --fe-cheek: var(--m-pink);
+    }
+    .m .ob-out { stroke: var(--m-ink); stroke-width: 1.6; stroke-linejoin: round; }
+    .m .f-seal { fill: var(--color-action-primary-bg); }
+    .m .f-head { fill: var(--m-head); }
+    .m .ob-ring { stroke: var(--m-paper); stroke-width: 1.6; }
+    .m .ob-frame { stroke: var(--color-action-primary-bg); stroke-width: 3.2; stroke-linejoin: round; }
+    .m .ob-frame2 { stroke: var(--color-action-primary-bg); stroke-width: 1.1; }
+    .m .ob-carved { fill: var(--m-paper); }
+    .m .ob-print { fill: var(--color-action-primary-bg); }
+    .m .ob-inked { fill: var(--m-nori); }
+    .m .ob-gilt { fill: var(--m-gilt); }
+    .m .ob-rib { stroke: var(--m-red-d); stroke-width: 0.9; }
+    .m .ob-gold-line { stroke: var(--m-gold-l); stroke-width: 1.4; }
+    .m .ob-tack { fill: var(--m-ink); }
+    .ms-maru .fe-cheek, .ms-chochin .fe-cheek, .ms-daruma .fe-cheek { fill: var(--m-pink-l); }
+
+    .ma-group + .ma-group { margin-top: var(--spacing-lg); }
+    .ma-group h3 { margin: 0 0 var(--spacing-xs); font-size: var(--font-size-lg); }
+
     .m .anchor { fill: var(--color-status-info); }
     .m .anchor-box { stroke: var(--color-status-info); stroke-width: 0.5; stroke-dasharray: 2 2; }
 
@@ -319,12 +352,12 @@
   </header>
 
   <main class="ma-main">
-    <p class="ma-lede">The mascot is a kanji come to life: a face, little arms and legs, and things to wear from the album’s shop. Pick a style, then try it on with every hat, outfit and held item. Every sample shows in light and dark side by side; the skin at the top changes the accent colours. Picks stay in this browser, and the last section lists them, ready to send.</p>
+    <p class="ma-lede">The mascot is a kanji come to life: a face, little arms and legs, and things to wear from the album’s shop. Two kinds: a thing with a face that carries the kanji, like a hanko, or the kanji itself as the body. Pick a style, then try it on with every hat, outfit and held item. Every sample shows in light and dark side by side; the skin at the top changes the accent colours. Picks stay in this browser, and the last section lists them, ready to send.</p>
 
     <section>
       <h2>1 · Style</h2>
-      <p class="ma-sub">Four styles, each on 山, 木 and 字, bare and then dressed, in light and dark. Tap one to pick it.</p>
-      <div class="ma-styles" id="styles"></div>
+      <p class="ma-sub">Each style on 山, 木 and 字, bare and then dressed, in light and dark. Tap one to pick it.</p>
+      <div id="styles"></div>
     </section>
 
     <section>
@@ -465,7 +498,82 @@
     }
     var TILE = { x: 31, y: 24, w: 58, h: 68, r: 11 };
 
-    var STYLES = [
+    // Hanko and friends: fixed bodies on the 120 grid, the kanji in its slot.
+    function slots(o) {
+      return {
+        top: o.top, eyes: [[60 - o.ew, o.ey], [60 + o.ew, o.ey]], mouth: [60, o.ey + 7.5],
+        shoulders: [[o.sx[0], o.sy], [o.sx[1], o.sy]], hips: [[51, o.hy], [69, o.hy]],
+        neck: { y: o.ny, span: o.nspan }, waist: { y: o.wy, span: o.wspan }, box: o.box
+      };
+    }
+    var OBJECTS = [
+      {
+        id: 'maru', name: 'Hanko (round)',
+        desc: 'A round seal in the skin’s colour, its kanji carved out in white like a name seal, with a face under it. Chunky and simple; reads at any size.',
+        fixed: slots({ top: [60, 27], ew: 10, ey: 67, sx: [30, 90], sy: 63, hy: 87, ny: 80, nspan: [40, 80], wy: 80, wspan: [40, 80], box: [29, 27, 91, 89] }),
+        body: function (k) {
+          return '<circle class="ob-out f-seal" cx="60" cy="58" r="31"/><circle class="ob-ring" cx="60" cy="58" r="26.5"/>'
+            + kanjiText(k, 'ob-carved', 24, 60, 43.5);
+        }
+      },
+      {
+        id: 'kaku', name: 'Hanko (print)',
+        desc: 'The seal’s red print on paper: a square frame, the kanji in seal red, and the face inked below. Like a stamp in a notebook come to life.',
+        fixed: slots({ top: [60, 26], ew: 10, ey: 69, sx: [30, 90], sy: 66, hy: 89, ny: 82, nspan: [28, 92], wy: 82, wspan: [28, 92], box: [30, 27, 90, 89] }),
+        body: function (k) {
+          return '<rect class="ob-frame f-paper" x="30" y="27" width="60" height="62" rx="6"/>'
+            + '<rect class="ob-frame2" x="34.5" y="31.5" width="51" height="53" rx="3"/>'
+            + kanjiText(k, 'ob-print', 26, 60, 47);
+        }
+      },
+      {
+        id: 'taiko', name: 'Taiko drum',
+        desc: 'A barrel drum seen from the side, its kanji painted on the wood between two rows of tacks. Holds its sticks (Held item › Bachi). Our own drum, not any game’s character.',
+        fixed: slots({ top: [60, 26], ew: 10, ey: 68, sx: [30, 90], sy: 58, hy: 91, ny: 83, nspan: [30, 90], wy: 83, wspan: [30, 90], box: [28, 26, 92, 93] }),
+        body: function (k) {
+          var tacks = '';
+          for (var x = 39; x <= 81; x += 7) {
+            var dx = (x - 60) / 25;
+            tacks += '<circle class="ob-tack" cx="' + x + '" cy="' + f(36.5 + 2.6 * (1 - dx * dx)) + '" r="1.3"/>'
+              + '<circle class="ob-tack" cx="' + x + '" cy="' + f(83 + 3.5 * (1 - dx * dx)) + '" r="1.3"/>';
+          }
+          return '<path class="ob-out f-gold" d="M35 32C27 48 27 72 35 88Q60 97 85 88C93 72 93 48 85 32Z"/>'
+            + '<path class="ln thin s-wood" d="M47 38Q43 60 47 91M73 38Q77 60 73 91"/>'
+            + tacks
+            + '<ellipse class="ob-out f-head" cx="60" cy="32" rx="25" ry="6"/>'
+            + kanjiText(k, 'ob-inked', 22, 60, 52);
+        }
+      },
+      {
+        id: 'daruma', name: 'Daruma',
+        desc: 'A round red daruma, the lucky doll, with its face in the white and its kanji gilded on its belly, as real ones carry 福 or 必勝.',
+        fixed: slots({ top: [60, 24], ew: 7.5, ey: 48, sx: [31, 89], sy: 66, hy: 90, ny: 66, nspan: [30, 90], wy: 86, wspan: [38, 82], box: [30, 24, 90, 92] }),
+        body: function (k) {
+          return '<path class="ob-out f-red" d="M60 24C80 24 90 42 90 62C90 80 78 92 60 92C42 92 30 80 30 62C30 42 40 24 60 24Z"/>'
+            + '<ellipse class="ob-gold-line" cx="60" cy="50" rx="20.5" ry="17"/>'
+            + '<ellipse class="ob-out f-paper" cx="60" cy="50" rx="18" ry="14.5"/>'
+            + kanjiText(k, 'ob-gilt', 21, 60, 79);
+        }
+      },
+      {
+        id: 'chochin', name: 'Chōchin',
+        desc: 'A red paper lantern, the kind that hangs outside a shop with its name in black. Face on top, the kanji big below.',
+        fixed: slots({ top: [60, 24], ew: 9, ey: 42, sx: [30, 90], sy: 58, hy: 92, ny: 56, nspan: [29, 91], wy: 84, wspan: [34, 86], box: [29, 24, 91, 92] }),
+        body: function (k) {
+          var ribs = '';
+          [38, 47, 56, 65, 74, 80].forEach(function (y) {
+            var t = (y - 58) / 30, half = 30 - 22 * t * t;
+            ribs += '<path class="ob-rib" d="M' + f(60 - half + 1) + ' ' + y + 'Q60 ' + f(y + 2) + ' ' + f(60 + half - 1) + ' ' + y + '"/>';
+          });
+          return '<path class="ob-out f-red" d="M44 30C26 34 26 82 44 86L76 86C94 82 94 34 76 30Z"/>' + ribs
+            + '<rect class="ob-out f-nori" x="40" y="24" width="40" height="7" rx="2"/>'
+            + '<rect class="ob-out f-nori" x="40" y="85" width="40" height="7" rx="2"/>'
+            + kanjiText(k, 'ob-inked', 24, 60, 71);
+        }
+      }
+    ].map(function (o) { return Object.assign({ group: 'object', cls: 'ms-obj', faceKind: 'puni', limbKind: 'tile', hatScale: 1.1 }, o); });
+
+    var STYLES = OBJECTS.concat([
       {
         id: 'sticker', name: 'Sticker',
         desc: 'The kanji itself in the skin’s accent, die-cut with a white border like a vinyl sticker. Big glossy eyes and pink cheeks. Bold and friendly at any size.',
@@ -505,6 +613,10 @@
             + kvg(k, 'pu-h', 2.4, ' translate(-1.4 -1.6)', ' stroke-dasharray="10 400"');
         }
       }
+    ].map(function (o) { return Object.assign({ group: 'kanji' }, o); }));
+    var GROUPS = [
+      { id: 'object', title: 'Hanko and friends', sub: 'A thing with a face; the kanji is the part that swaps, always in the same slot, so any kanji fits.' },
+      { id: 'kanji', title: 'The kanji as the body', sub: 'The first round, kept to compare.' }
     ];
 
     // ── Faces ─────────────────────────────────────────────────────
@@ -667,6 +779,8 @@
         svg: '<rect class="ln f-gold" x="-1.8" y="-19" width="3.6" height="20" rx="1.8"/>'
           + '<rect class="ln f-red" x="-2.3" y="1" width="4.6" height="3" rx="0.7"/>'
           + '<path class="ln f-ink" d="M-2.1 4C-2.1 7.6 -0.6 9.8 0 12C0.6 9.8 2.1 7.6 2.1 4Z"/>' },
+      { id: 'bachi', name: 'Bachi', desc: 'A taiko drumstick.',
+        svg: '<path class="ln f-wood" d="M-1.2 6L-2.2 -26Q0 -29 2.2 -26L1.2 6Z"/>' },
       { id: 'onigiri', name: 'Onigiri', desc: 'A rice ball wrapped in nori.',
         svg: '<path class="ln f-paper" d="M0 -20C2.5 -20 11 -6.5 10.4 -3.4C9.8 -0.6 -9.8 -0.6 -10.4 -3.4C-11 -6.5 -2.5 -20 0 -20Z"/>'
           + '<path class="ln f-nori" d="M-5 -0.8L-5 -8.2L5 -8.2L5 -0.8Z"/>' }
@@ -720,23 +834,24 @@
       var A = anchors(o.kanji, style);
       var pose = byId(POSES, o.pose);
       var hat = byId(HATS, o.hat), item = byId(ITEMS, o.item);
-      var ar = arms(st, A, pose);
+      var fk = style.faceKind || st, lk = style.limbKind || st;
+      var ar = arms(lk, A, pose);
       var hand = ar.at[1];
       var held = item.svg ? at(hand.x, hand.y, item.svg, hand.up ? 8 : 14) : '';
-      var hatSvg = hat.svg ? at(A.top[0], A.top[1] + hat.sink, hat.svg, 0, st === 'tile' ? 1.15 : 0) : '';
+      var hatSvg = hat.svg ? at(A.top[0], A.top[1] + hat.sink, hat.svg, 0, st === 'tile' ? 1.15 : (style.hatScale || 0)) : '';
       var wrap = function (svg) { return style.filter ? '<g filter="url(#' + style.filter + ')">' + svg + '</g>' : svg; };
       var ground = A.hips[0][1] + 13;
       var shadow = '<ellipse class="shadow" cx="60" cy="' + f(ground) + '" rx="22" ry="3"/>';
 
       var back = wrap(outfitBack(o.outfit, A));
-      var legsSvg = wrap(legs(st, A));
+      var legsSvg = wrap(legs(lk, A));
       var body = style.body(o.kanji);
       var front = wrap(outfitFront(o.outfit, A));
       var armsSvg = wrap(ar.arms);
       var heldSvg = wrap(held);
       var hands = wrap(ar.hands);
       var hatW = wrap(hatSvg);
-      var faceSvg = face(st, o.face, A);
+      var faceSvg = face(fk, o.face, A);
 
       var silhouette = back + legsSvg + body + front + armsSvg + heldSvg + hands + hatW;
       var s = shadow;
@@ -744,7 +859,7 @@
       s += back + legsSvg + body + front + faceSvg + armsSvg + heldSvg + hands + hatW;
       if (o.debug) s += debugMarks(A);
       var size = o.size || 96;
-      return '<svg class="m ms-' + st + '" viewBox="-4 -8 128 128" width="' + size + '" height="' + size + '" role="img" aria-label="'
+      return '<svg class="m ms-' + st + (style.cls ? ' ' + style.cls : '') + '" viewBox="-4 -8 128 128" width="' + size + '" height="' + size + '" role="img" aria-label="'
         + esc(o.kanji + ' · ' + style.name) + '">' + s + '</svg>';
     }
     function debugMarks(A) {
@@ -767,7 +882,7 @@
       set('straw', C.kin[300]); set('straw-d', C.kin[500]); set('wood', C.kin[700]); set('gold', C.kin[500]);
       set('red', C.vermilion[500]); set('indigo', C.ai[500]); set('indigo-d', C.ai[700]);
       set('green', C.matcha[500]); set('green-l', C.matcha[300]); set('green-d', C.matcha[700]);
-      set('pink', C.sakura[300]); set('pink-l', C.sakura[100]); set('wist', C.fuji[300]); set('wist-d', C.fuji[500]);
+      set('pink', C.sakura[300]); set('head', C.kin[50]); set('gold-l', C.kin[300]); set('gilt', C.kin[100]); set('red-d', C.vermilion[700]); set('pink-l', C.sakura[100]); set('wist', C.fuji[300]); set('wist-d', C.fuji[500]);
       set('nori', C.sumi[900]); set('tear', C.ai[300]);
       set('hit-d', 'color-mix(in srgb, ' + C.feedback.hit + ' 70%, ' + C.black + ')');
       var p = C[PALETTE_OF[window.TOKENS.look().theme] || 'vermilion'];
@@ -803,7 +918,7 @@
 
     // ── Picks, kept in this browser ────────────────────────────────
     var KEY = 'kanjiru-mascot-art';
-    var picks = { style: 'sticker', kanji: '字', hat: 'kasa', outfit: 'scarf', item: 'dango', face: 'happy', pose: 'wave', debug: false };
+    var picks = { style: 'maru', kanji: '字', hat: 'kasa', outfit: 'scarf', item: 'dango', face: 'happy', pose: 'wave', debug: false };
     try { Object.assign(picks, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* a fresh start */ }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (e) { /* private mode */ } }
     function dressed(extra) { return Object.assign({ style: picks.style, kanji: picks.kanji, hat: picks.hat, outfit: picks.outfit, item: picks.item, face: picks.face, pose: picks.pose }, extra); }
@@ -822,15 +937,19 @@
     }
 
     function renderStyles() {
-      $('styles').innerHTML = STYLES.map(function (s) {
-        return '<button type="button" class="ma-pick" data-style="' + s.id + '" aria-pressed="' + (picks.style === s.id) + '">'
+      $('styles').innerHTML = GROUPS.map(function (g) {
+        return '<div class="ma-group"><h3>' + esc(g.title) + '</h3><p class="ma-sub">' + esc(g.sub) + '</p><div class="ma-styles">'
+          + STYLES.filter(function (s) { return s.group === g.id; }).map(styleCard).join('') + '</div></div>';
+      }).join('');
+    }
+    function styleCard(s) {
+      return '<button type="button" class="ma-pick" data-style="' + s.id + '" aria-pressed="' + (picks.style === s.id) + '">'
           + '<span class="ma-name">' + esc(s.name) + '</span>'
           + '<span class="ma-panes is-stacked">' + panes(function () {
             return MAIN.map(function (k) { return mascot(Object.assign({ style: s.id, kanji: k, size: 76 }, BARE)); }).join('')
               + DRESSED_SAMPLES.map(function (d) { return mascot(Object.assign({ style: s.id, size: 76 }, d)); }).join('');
           }) + '</span>'
           + '<span class="ma-desc">' + esc(s.desc) + '</span></button>';
-      }).join('');
     }
 
     function seg(key, list, label, kanji) {
