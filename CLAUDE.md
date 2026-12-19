@@ -4,7 +4,7 @@ A kanji word puzzle in the spirit of Wordle: guess the word (1–4 kanji, 4–6 
 
 ## Start here
 - **`docs/DESIGN.md`**: every game decision so far, marked Decided, Proposed or Open, with the reasons. Confirm anything Proposed with the user before building on it.
-- **`docs/ROADMAP.md`**: the steps to launch, their order, and the prompt that starts each one. Tick a step off when it merges, and update both docs when a decision changes. Next up: step 10, shop, modes and album (agreed 2026-12-18), four bundles planned there, 10.1 (shop), 10.2 (modes) and 10.4 (四字熟語, built 2026-12-19 on `claude/idioms-10-4-83ed75`, waiting for review) done, 10.3 (album) next; step 9, the audit follow-ups, still waits.
+- **`docs/ROADMAP.md`**: the steps to launch, their order, and the prompt that starts each one. Tick a step off when it merges, and update both docs when a decision changes. Next up: step 10, shop, modes and album (agreed 2026-12-18), four bundles planned there, 10.1 (shop), 10.2 (modes) and 10.4 (四字熟語, merged 2026-12-19) done, 10.3 (album) next; step 9, the audit follow-ups, still waits.
 - **`docs/NATIVE-AUDIT.md`**: the native-reader audit of the answers and parts (2026-11-12), what it fixed and what it left.
 - **`docs/IDIOM-AUDIT.md`**: the native reader's pass over the 四字熟語 candidates (2026-12-18, step 10.4a): 1,414 candidates, 405 suggested keeps.
 - **Threads share this folder.** Two sessions here at once will switch each other's Git branches, so run one at a time or give each its own worktree.
