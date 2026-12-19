@@ -548,8 +548,8 @@ function openModeId() {
 function cardHead(mode, info, open) {
   const inner = [
     // The badge in the mode's own colour (modes.js seal), and its name,
-    // the mode's word in a style of its own and its colour (modes.js
-    // wordmark; the user asked, 2026-12-19).
+    // the mode's word in the serif and that colour (the user's pick from
+    // review/mode-titles.html, 2026-12-19).
     el('span', {
       class: 'play-seal kanji', lang: 'ja', 'aria-hidden': 'true',
       style: { '--seal-bg': `var(--color-seal-${mode.seal}-bg)`, '--seal-text': `var(--color-seal-${mode.seal}-text)` }
@@ -559,7 +559,7 @@ function cardHead(mode, info, open) {
         : el('span', { class: 'play-title' },
           t('play.brand'), ' ',
           el('span', {
-            class: `play-mode is-${mode.wordmark}`,
+            class: 'play-mode',
             style: { '--seal-ink': `var(--color-seal-${mode.seal}-ink)` }
           }, t(`mode.${mode.id}.short`))),
       el('span', { class: `play-line${info.done && info.status.entry.won ? ' is-won' : ''}` },

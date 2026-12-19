@@ -164,7 +164,7 @@
     },
     fontWeight: { regular: '400', medium: '500', bold: '700', black: '900' },
     lineHeight: { tight: '1.1', snug: '1.3', normal: '1.5', relaxed: '1.7' },
-    letterSpacing: { 0: '0', 2: '0.02em', 8: '0.08em' },
+    letterSpacing: { '-2': '-0.02em', 0: '0', 2: '0.02em', 8: '0.08em' },
 
     // Larger fixed sizes (layout widths), still on the 4px grid.
     size: { 120: '120px', 240: '240px', 280: '280px', 560: '560px' },
@@ -415,6 +415,7 @@
         relaxed: primitives.lineHeight.relaxed
       },
       tracking: {
+        tight: primitives.letterSpacing['-2'],
         none: primitives.letterSpacing[0],
         wide: primitives.letterSpacing[2],
         caps: primitives.letterSpacing[8]

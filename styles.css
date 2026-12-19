@@ -655,22 +655,14 @@ body:not([data-page="play"]) .app-footer { display: none; }
   line-height: var(--font-lineHeight-snug);
 }
 
-/* The mode's word in its title (app.js; modes.js wordmark), in its
-   colour (--seal-ink, tokens.js color.seal) and a style of its own, so
-   each mode looks like its own (the user asked, 2026-12-19). */
-.play-mode { color: var(--seal-ink, inherit); }
-.play-mode.is-serif {
+/* The mode's word in its title (app.js), in its colour (--seal-ink,
+   tokens.js color.seal) and the serif, a touch tight: every mode alike,
+   picked on review/mode-titles.html (the user, 2026-12-19). */
+.play-mode {
   font-family: var(--font-family-kanji);
-  font-weight: var(--font-weight-black);
-}
-.play-mode.is-caps {
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--font-tracking-caps);
-  text-transform: uppercase;
-}
-.play-mode.is-light {
-  font-weight: var(--font-weight-regular);
-  letter-spacing: var(--font-tracking-caps);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-tight);
+  color: var(--seal-ink, inherit);
 }
 
 .play-line {
