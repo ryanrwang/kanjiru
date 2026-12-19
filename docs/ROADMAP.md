@@ -339,6 +339,8 @@ Read CLAUDE.md, docs/DESIGN.md and docs/ROADMAP.md first; step 9 holds the agree
 
 A dev page, `review/mascot.html`, like `review/hint-art.html`: a few styles for a kanji come to life (face, arms, legs) on two or three kanji, with sample hats, outfits and held items, in light and dark. Original designs only. The user picks a style; nothing in the game changes.
 
+**Page built (2026-12-18), waiting for the user's pick:** four styles (Sticker, Tile pal, Brush, Puni) on 山, 木 and 字 (人 and 語 test the placing), four hats, three outfits, four held items, four faces and three poses. Every part is placed from the kanji's KanjiVG strokes (its ink box, topmost point and ink width at a height), so 10.3 needs no hand-placed points per kanji, only an optional nudge for the face and arms (`TUNE`). Record the pick in docs/DESIGN.md, "Shop, modes and album".
+
 ### 10.3 Album: the kanji album, its shop and the mascot
 
 1. **The album page** (`#album`), in place of the history list on the play page: a card per kanji solved, from history, and the count collected. A card opens to its readings, meanings, stroke order (KanjiVG strokes for answer kanji, loaded only when a card opens) and every game it was in, each opening to its final board with Delete, as history does now.
