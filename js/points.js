@@ -314,20 +314,42 @@ export function openPoints(root, ctx) {
     if (panel) growIn(panel);
   }
 
-  // The current look on a row of tiles, sticky under the header through
+  // The selected look on a row of tiles, sticky under the header through
   // the colours, reveals and effects (2026-12-19, the user asked): a guess
-  // in the tile reveal in use, then a solved row and the win effect in
-  // use, over and over, slowly. Picking a reveal or an effect starts it
-  // again from the top. Under reduced motion, the guess, still.
+  // in the tile reveal, then a solved row and the win effect, over and
+  // over, slowly. Selected: a locked look whose details are open (so it
+  // can be seen before it's bought), else the one in use. A new reveal or
+  // effect starts it again from the top. Under reduced motion, the guess,
+  // still.
   function preview(save) {
-    const { tiles, effect } = save.settings;
+    const chosen = (slot) => {
+      const pre = `skin:${slot}:`;
+      return ui.offer && ui.offer.startsWith(pre) ? ui.offer.slice(pre.length) : save.settings[slot];
+    };
+    const tiles = chosen('tiles');
+    const effect = chosen('effect');
     previewRow.dataset.tiles = tiles;
     previewRow.dataset.effect = effect;
+    previewColours(chosen('theme'), save.settings.theme);
     if (previewLook !== `${tiles}/${effect}`) {
       previewLook = `${tiles}/${effect}`;
       previewLoop();
     }
     return previewRow;
+  }
+
+  // A colour not in use: the preview wears its colours (every --color-*
+  // token, set on the row itself); the one in use: the page's own.
+  let previewVars = [];
+  function previewColours(theme, worn) {
+    previewVars.forEach((name) => previewRow.style.removeProperty(name));
+    previewVars = [];
+    if (theme === worn) return;
+    const flat = (obj, name) => Object.entries(obj).forEach(([k, v]) => {
+      if (v && typeof v === 'object') flat(v, `${name}-${k}`);
+      else { previewRow.style.setProperty(`${name}-${k}`, v); previewVars.push(`${name}-${k}`); }
+    });
+    flat(window.TOKENS.resolve(theme, window.TOKENS.look().scheme).color, '--color');
   }
 
   const previewTiles = (list) => list.map(([part, mark], i) => {

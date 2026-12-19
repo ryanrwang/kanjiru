@@ -1455,17 +1455,20 @@ export function openGame(root, ctx) {
   }
 
   // How far down the page goes to show the result card under the site
-  // header (which sticks): all of the card if it fits, else its top just
-  // under the header, as far as the page goes. The board may go up out of
-  // sight: the card is what's left to read (2026-12-19, the user asked; it
-  // used to stop with half the grid in sight, rows of room the card
-  // needed). null when the card is in sight already.
+  // header (which sticks): all of the card if it fits, else its top under
+  // the header with a strip of the board above it (spacing.xl, 32 px:
+  // the last row's tiles peek out), as far as the page goes. The board
+  // may go up out of sight: the card is what's left to read (2026-12-19,
+  // the user asked; it used to stop with half the grid in sight, rows of
+  // room the card needed). null when the card is in sight already.
   function scrollGoal() {
     const head = document.querySelector('.app-header');
     const under = head ? head.getBoundingClientRect().bottom : 0;
-    const gap = parseFloat(window.TOKENS.active().spacing.md) || 0;
+    const sp = window.TOKENS.active().spacing;
+    const gap = parseFloat(sp.md) || 0;
+    const peek = parseFloat(sp.xl) || 0;
     const card = result.getBoundingClientRect();
-    const need = Math.min(card.top - under - gap, card.bottom + gap - window.innerHeight);
+    const need = Math.min(card.top - under - gap - peek, card.bottom + gap - window.innerHeight);
     const most = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
     const by = Math.min(need, most);
     return by > 0 ? window.scrollY + by : null;
