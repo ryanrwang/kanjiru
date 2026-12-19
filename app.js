@@ -184,7 +184,7 @@ function renderHeader() {
     el('span', { class: 'wallet-icon', 'aria-hidden': 'true' }, coin()), String(now));
   // A look owned but never put on: a dot on the points (js/shop.js isNew).
   const fresh = anyNew(save);
-  walletBtn.replaceChildren(amount, fresh ? el('span', { class: 'head-dot', 'aria-hidden': 'true' }) : null);
+  walletBtn.replaceChildren(...[amount, fresh ? el('span', { class: 'head-dot', 'aria-hidden': 'true' }) : null].filter(Boolean));
   walletBtn.title = t('header.points');
   walletBtn.setAttribute('aria-label', t(fresh ? 'header.walletNew' : 'header.wallet', { amount: pts(now) }));
   // The shrine to the right of them, where the points show (the user
