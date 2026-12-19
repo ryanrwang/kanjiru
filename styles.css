@@ -1110,6 +1110,16 @@ summary.history-summary::-webkit-details-marker { display: none; }
   font-size: var(--font-size-md);
 }
 
+/* Idioms: each frame a cell, over its column, as on the board. */
+.history-board.is-kanji {
+  --board-frame: var(--layout-cellSm);
+  --frame-solved: var(--font-size-md);
+}
+
+.history-board.is-kanji .history-frames { gap: var(--spacing-xs); }
+
+.history-board.is-kanji .kanji-frame { border-radius: var(--radius-sm); }
+
 .history-word {
   min-width: var(--layout-cellMd);
   font-size: var(--font-size-xl);
@@ -3260,6 +3270,17 @@ button.clue-chip {
 }
 
 .board[data-frame="lg"] .frame-row { gap: var(--spacing-lg); }
+
+/* Idioms: a cell is a kanji, so each frame is a cell, as far apart as the
+   cells, and sits straight over its column; the guide never outweighs the
+   rows (2026-12-19, the user asked). The solved kanji is the tiles' size. */
+.board.is-kanji,
+.board.is-kanji[data-frame] {
+  --board-frame: var(--board-cell);
+  --frame-solved: var(--board-font);
+}
+
+.board.is-kanji .frame-row { gap: var(--spacing-xs); }
 
 .board[data-frame="lg"] .frame-strokes {
   height: var(--spacing-lg);

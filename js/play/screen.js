@@ -623,7 +623,9 @@ export function openGame(root, ctx) {
     const guide = guideShown(state());
     const strokesHeight = guide && engine.clues(state()).strokes ? md + xs : 0;
     const guideGap = guide ? parseFloat(getComputedStyle(frames).marginBottom) || 0 : 0;
-    const framesHeight = (c, f) => (guide ? f + xs + strokesHeight + guideGap : 0);
+    // Idioms' frames are a cell each (styles.css .board.is-kanji).
+    const frameOf = (c, f) => (kanjiMode() ? c : f);
+    const framesHeight = (c, f) => (guide ? frameOf(c, f) + xs + strokesHeight + guideGap : 0);
     const rowsHeight = (c, lines) => rows * lines * c + (rows * lines - 1) * xs;
     const fits = (c, f, k, lines) => (keyboard
       ? others(k) + framesHeight(c, f) + rowsHeight(c, lines) <= window.innerHeight
@@ -667,7 +669,7 @@ export function openGame(root, ctx) {
       const lg = px(tk.spacing.lg);
       const margin = parseFloat(getComputedStyle(frames).marginBottom) || 0;
       // The guide's room as framesHeight() counts it, with a strokes line.
-      const all = (c, f, k, line) => others(k) + f + xs + line + xs + margin + rowsHeight(c, 1) <= window.innerHeight;
+      const all = (c, f, k, line) => others(k) + frameOf(c, f) + xs + line + xs + margin + rowsHeight(c, 1) <= window.innerHeight;
       const c = px(tk.layout[sizeKey('cell', pick.cell)]);
       let f = px(tk.layout[sizeKey('frame', pick.frame)]);
       let k = px(tk.layout[sizeKey('keys', pick.keys)]);

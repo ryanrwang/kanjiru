@@ -144,7 +144,7 @@ function finalBoard(g, data, glyph, scored) {
       grouped ? tiles.map((nodes) => el('span', { class: 'history-slot', 'aria-hidden': 'true' }, nodes))
         : el('span', { class: 'history-slot', 'aria-hidden': 'true' }, tiles.flat()));
   });
-  return el('div', { class: 'history-board' }, guide,
+  return el('div', { class: `history-board${whole ? ' is-kanji' : ''}` }, guide,
     el('ol', { class: 'history-rows', 'aria-label': t('game.board') }, rows));
 }
 
