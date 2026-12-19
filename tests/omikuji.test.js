@@ -269,3 +269,21 @@ test('a save from before tried counts what it owns and wears as tried; a merge j
   assert.ok(merged.tried[look.slot].includes(look.id));
   assert.ok(merged.tried[other.slot].includes(other.id));
 });
+
+test('debug: Clear looks and hints empties both, keeps points and free looks', async () => {
+  const store = await import('../js/store.js');
+  store.update((s) => {
+    store.enter(s, 'debug', { pts: 900, hints: { sweep: 3, strokes: 2 } });
+    s.unlocked = { coin: ['jade'] };
+    s.tried = { coin: ['jade'] };
+    s.settings.coin = 'jade';
+  });
+  const before = store.points();
+  store.clearLooksAndHints((s) => (s.unlocked.coin || []).includes(s.settings.coin) ? [] : ['coin']);
+  const s = store.get();
+  assert.deepEqual(Object.values(store.held(s)).filter((n) => n > 0), []);
+  assert.deepEqual(s.unlocked, {});
+  assert.deepEqual(s.tried, {});
+  assert.notEqual(s.settings.coin, 'jade');
+  assert.equal(store.points(), before);
+});

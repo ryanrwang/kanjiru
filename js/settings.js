@@ -356,7 +356,24 @@ function renderDebug() {
       }),
       el('button', { class: 'btn btn-secondary', type: 'button', 'data-id': 'debug-add', onclick: addPoints },
         t('settings.debug.add'))) : null,
+    on ? el('div', { class: 'btn-row' },
+      el('button', { class: 'btn btn-danger', type: 'button', 'data-id': 'debug-clear', onclick: clearLooks },
+        t('settings.debug.clear'))) : null,
     on ? renderStatus('debug') : null);
+}
+
+// Clear looks and hints, asked first (store.clearLooksAndHints()).
+async function clearLooks() {
+  const pick = await confirm({
+    icon: '🧹',
+    title: t('settings.debug.clearTitle'),
+    body: [t('settings.debug.clearBody'), t('settings.debug.clearKeep')],
+    options: [{ id: 'clear', name: t('settings.debug.clearConfirm'), desc: t('settings.debug.clearDesc'), danger: true }]
+  });
+  if (pick !== 'clear') return;
+  store.clearLooksAndHints(lockedLooks);
+  ui.status.debug = { kind: 'ok', text: t('settings.debug.cleared') };
+  changed();
 }
 
 function addPoints() {

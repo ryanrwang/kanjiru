@@ -363,6 +363,23 @@ export function resetAchievements(lockedNow = () => [], now = Date.now()) {
   });
 }
 
+// Debug mode's Clear looks and hints (the user asked, 2026-12-18, to test
+// buying and the omikuji again): every look bought or won is gone, so is
+// every hint held (one 'debug' ledger entry takes them all back), and New
+// starts again. Games, points and achievements stay, and so do looks an
+// achievement unlocks. lockedNow(save) → the slots whose look is now
+// locked, which go back to the default.
+export function clearLooksAndHints(lockedNow = () => []) {
+  return update((s) => {
+    const back = {};
+    Object.entries(held(s)).forEach(([id, n]) => { if (n > 0) back[id] = -n; });
+    if (Object.keys(back).length) enter(s, 'debug', { hints: back });
+    s.unlocked = {};
+    s.tried = {};
+    lockedNow(s).forEach((slot) => { s.settings[slot] = DEFAULT_LOOK[slot]; });
+  });
+}
+
 // Everything goes: games, points, hints, looks, achievements. The language
 // (its first-visit answer, and its tip at the gear) and light or dark stay,
 // since they belong to the device. The welcome bonus comes again, and its
