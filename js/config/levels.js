@@ -18,9 +18,14 @@
  *   offered      a choice now. Retired levels stay so old games still read
  *   hard         its Settings switches (offered levels): Hard and Guided
  *   guided
- *   guess        what a guess is:
+ *   guess        what a guess is (an offered level's must be its mode's,
+ *                modes.js guess):
  *                  'parts'  one part per cell
- *                  'kanji'  a kanji or word (the retired Easy)
+ *                  'kanji'  a kanji or word: the retired Easy, and with
+ *                           kanjiKeys, Idioms' whole kanji
+ *   kanjiKeys    'kanji' guesses: one cell per kanji, from a keyboard of
+ *                kanji keys (palette.js buildKeys()), scored like Wordle's
+ *                letters with the part mark (score.js scoreKanji())
  *   order        'parts' guesses: cells are the answer's parts in writing
  *                order (above). false: each kanji is scored on its own
  *   places       'parts' guesses not in order: each cell is a place in its
@@ -47,6 +52,11 @@
 const PARTS = {
   guess: 'parts', order: true, places: false, paletteScale: 0.7, meanings: false, freeMeaning: false
 };
+// Whole-kanji levels: kanji keys (palette.js buildKeys()), one cell each.
+const KANJI = {
+  guess: 'kanji', kanjiKeys: true, order: true, places: false, paletteScale: 1, meanings: false, freeMeaning: false,
+  strokeKeys: false, realKanji: false, showSplit: false, countLeft: false
+};
 
 export const LEVELS = [
   { id: 'normal', offered: true, hard: false, guided: false, ...PARTS, strokeKeys: false,
@@ -57,6 +67,12 @@ export const LEVELS = [
     realKanji: false, useHints: false, showSplit: true, countLeft: false, points: 0.75 },
   { id: 'guided-hard', offered: true, hard: true, guided: true, ...PARTS, strokeKeys: true,
     realKanji: true, useHints: true, showSplit: true, countLeft: false, points: 1.125 },
+  // Whole kanji from a keyboard of kanji (Kanjiru Idioms, step 10.4): one
+  // cell per kanji. Hard is Wordle's hard mode: greens stay, yellows are
+  // used again (a kanji key is always a real kanji, so Classic Hard's rule
+  // means nothing here).
+  { id: 'kanji', offered: true, hard: false, guided: false, ...KANJI, useHints: false, points: 1 },
+  { id: 'kanji-hard', offered: true, hard: true, guided: false, ...KANJI, useHints: true, points: 1.5 },
   // Retired: Easy guessed whole kanji from a strip.
   { id: 'easy', offered: false, hard: false, guided: false, guess: 'kanji', order: false, places: false,
     strokeKeys: true, realKanji: true, useHints: false, showSplit: false, countLeft: false, paletteScale: 1,
@@ -66,8 +82,11 @@ export const LEVELS = [
 // New players start here.
 export const DEFAULT_LEVEL = 'normal';
 
-// The offered level for the Settings switches.
-export function settingsLevel(hard, guided) {
-  const level = LEVELS.find((l) => l.offered && l.hard === !!hard && l.guided === !!guided);
+// The offered level for a card's switches, among the levels whose guess is
+// the mode's (modes.js guess: 'parts', the default, or 'kanji' for Idioms).
+export function settingsLevel(hard, guided, guess = 'parts') {
+  const level = LEVELS.find((l) => l.offered && (l.guess || 'parts') === guess && l.hard === !!hard && l.guided === !!guided)
+    || LEVELS.find((l) => l.offered && (l.guess || 'parts') === guess && l.hard === !!hard)
+    || LEVELS.find((l) => l.offered && (l.guess || 'parts') === guess);
   return level ? level.id : DEFAULT_LEVEL;
 }

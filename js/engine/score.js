@@ -157,6 +157,60 @@ export function scoreOrder(picks, answer) {
   return result;
 }
 
+// Scores one whole-kanji guess (a level with kanjiKeys: Idioms, step 10.4),
+// like Wordle's letters: each cell is one kanji. A cell is `hit` when it
+// holds the answer's kanji there, then `near` when an unused cell elsewhere
+// in the answer holds it (cells left to right), else `miss`. 々 is a kanji
+// like any other here: it fills its own cell and matches only 々.
+//   guess, answer: arrays of { kanji, parts } (the same length); a kanji
+//   with no parts (々) never shares one.
+//   ignore: tile ids that don't count for the part mark (rules.js partMark).
+// Returns one slot per cell, the shape of scoreGuess, with one tile each:
+//   { kanji, solved, tiles: [{ el, pos, form, mark, of, part }] }
+// `part` (the part mark): the cell isn't green and its kanji shares a part
+// (a tile, ignoring `ignore`) with the answer's kanji in that cell, so parts
+// still matter (docs/DESIGN.md, "Shop, modes and album").
+export function scoreKanji(guess, answer, ignore = []) {
+  if (guess.length !== answer.length) throw new Error('guess and answer differ in length');
+  const skip = new Set(ignore);
+  const used = answer.map(() => false);
+  const result = guess.map((slot) => ({
+    kanji: slot.kanji,
+    solved: false,
+    tiles: [{ el: slot.kanji, pos: 'whole', form: slot.kanji, mark: 'miss', of: null, part: false }]
+  }));
+  result.forEach((slot, s) => {
+    if (slot.kanji !== answer[s].kanji) return;
+    used[s] = true;
+    slot.solved = true;
+    Object.assign(slot.tiles[0], { mark: 'hit', of: { slot: s, part: 0 } });
+  });
+  result.forEach((slot) => {
+    const tile = slot.tiles[0];
+    if (tile.mark !== 'miss') return;
+    const j = answer.findIndex((cell, k) => !used[k] && cell.kanji === slot.kanji);
+    if (j < 0) return;
+    used[j] = true;
+    Object.assign(tile, { mark: 'near', of: { slot: j, part: 0 } });
+  });
+  result.forEach((slot, s) => {
+    const tile = slot.tiles[0];
+    if (tile.mark === 'hit') return;
+    const theirs = new Set((answer[s].parts || []).map((p) => p.el).filter((el) => !skip.has(el)));
+    tile.part = (guess[s].parts || []).some((p) => theirs.has(p.el));
+  });
+  return result;
+}
+
+// Which way each yellow kanji lies in a whole-kanji guess (the Arrows hint
+// at a kanjiKeys level): per slot, one entry ('left', 'right' or null).
+export function nearKanjiWays(scored) {
+  return scored.map((slot, s) => slot.tiles.map((tile) => {
+    if (tile.mark !== 'near' || !tile.of) return null;
+    return tile.of.slot < s ? 'left' : tile.of.slot > s ? 'right' : null;
+  }));
+}
+
 // True when every part of every slot is green, i.e. the guess and the answer
 // have the same parts in the same places (a look-alike, or the answer).
 export function allHit(scored) {

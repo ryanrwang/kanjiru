@@ -14,7 +14,10 @@
  *   id           stable key used in saves and puzzle numbers (never rename)
  *   length       kanji per answer, or null when its answers vary (each game
  *                takes its answer's length)
- *   answers      the list in data/game/answers.json it plays
+ *   answers      the list in data/game/answers.json it plays, or in a file
+ *                of its own that answers.json `files` names, loaded only
+ *                when the mode is opened (Idioms: tools/compile_game.py
+ *                LISTS file; js/engine/data.js loadList())
  *   numeral      kanji shown on the mode card
  *   guesses      rows before the game is lost
  *   daily        has a daily puzzle, then more after it; without one, every
@@ -22,6 +25,13 @@
  *   points       multiplier on every point earned in this mode
  *   palette      parts shown per puzzle: the answer's parts, the tiles in
  *                rules.js palette.always, and random decoys up to this many
+ *                (times the level's paletteScale). In a mode that guesses
+ *                whole kanji, the keys in all, 々 included (palette.js
+ *                buildKeys())
+ *   guess        what a guess is: 'parts' (the default, one part per cell)
+ *                or 'kanji' (whole kanji from kanji keys, one cell each:
+ *                Idioms). Its levels are the ones that guess the same
+ *                (levels.js guess)
  *   freeMeaning  the meaning shows for free once this many guesses are used
  *                (0 = from the start, null = never), but only at a level
  *                with freeMeaning: true. No level offered now has it, so
@@ -54,10 +64,11 @@ export const MODES = [
   // meaning, shown from the start with the kanji and part counts. Fewer
   // rows and fewer points, and no Meaning hint, which would show nothing.
   { id: 'reverse', length: null, answers: 'main', numeral: '逆', seal: 'ai', sealMove: 'flip', guesses: 4, daily: false, points: 0.75, palette: 40, freeMeaning: null, meaning: true, noPowers: ['meaning'], playable: true, listed: true, switches: ['hard', 'guided'] },
-  // Kanjiru Idioms (四字熟語): four whole kanji a guess, Hard only, since
-  // Guided would show nothing. Step 10.4 builds it and sets its rows and
-  // points; until then its card says Soon (its list isn't shipped).
-  { id: 'idiom', length: 4, answers: 'idiom', numeral: '四', seal: 'matcha', sealMove: 'count', guesses: 6, daily: false, points: 1, palette: 40, freeMeaning: null, playable: false, listed: true, switches: ['hard'] },
+  // Kanjiru Idioms (四字熟語, step 10.4): four whole kanji a guess, from
+  // 24 kanji keys (々 one of them), each cell green, yellow or grey with
+  // the part mark; Hard only (Wordle's hard mode), since Guided would show
+  // nothing. 6 rows, ×1 points (the user agreed, 2026-12-19).
+  { id: 'idiom', length: 4, answers: 'idiom', numeral: '四', seal: 'matcha', sealMove: 'count', guesses: 6, daily: false, points: 1, palette: 24, guess: 'kanji', freeMeaning: null, playable: false, listed: true, switches: ['hard'] },
   { id: 'k1', length: 1, answers: '1', numeral: '一', seal: 'sumi', sealMove: 'press', guesses: 6, daily: true, points: 1,   palette: 40, freeMeaning: 3, playable: false, listed: false, switches: [] },
   { id: 'k2', length: 2, answers: '2', numeral: '二', seal: 'sumi', sealMove: 'press', guesses: 6, daily: true, points: 1.5, palette: 50, freeMeaning: 3, playable: false, listed: false, switches: [] },
   { id: 'k3', length: 3, answers: '3', numeral: '三', seal: 'sumi', sealMove: 'press', guesses: 7, daily: true, points: 2,   palette: 56, freeMeaning: 3, playable: false, listed: false, switches: [] },

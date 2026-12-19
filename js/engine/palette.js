@@ -104,6 +104,56 @@ export function buildPalette({ data, answerKanji, size, rules, rng, always = rul
   return data.tiles.filter((t) => chosen.has(t.id)).map((t) => t.id);
 }
 
+// The keyboard of a whole-kanji game (a level with kanjiKeys: Idioms, step
+// 10.4): `size` keys in all. The answer's kanji, the repeat mark (々,
+// always there, so its key gives nothing away), and decoys: a share of them
+// (rules.js kanjiKeys.shared) kanji that share a part with an answer kanji,
+// taken in turn round the answer's kanji, the rest kanji of other answers in
+// `pool` (other idioms), then any familiar kanji if those run out. Decoys
+// are familiar kanji (a JLPT level, or as common as kanjiKeys.maxFreq);
+// parts in `ignore` (rules.js partMark.ignore) don't make a neighbour.
+// Returns kanji in stroke order (then code point), the repeat mark last.
+export function buildKeys({ data, answerKanji, size, rules, rng, pool = [] }) {
+  const opts = rules.kanjiKeys || {};
+  const repeat = opts.repeat ? opts.repeat.char : null;
+  const ignore = new Set((rules.partMark && rules.partMark.ignore) || []);
+  const answer = [...new Set(answerKanji.filter((ch) => ch !== repeat && data.kanji[ch]))];
+  const chosen = new Set(answer);
+  const room = Math.max(0, size - answer.length - (repeat ? 1 : 0));
+  const familiar = (ch) => {
+    const k = data.kanji[ch];
+    return !!k && (!!k.jlpt || (opts.maxFreq ? (k.freq || Infinity) <= opts.maxFreq : true));
+  };
+  const take = (list) => {
+    while (list.length) {
+      const i = Math.floor(rng() * list.length);
+      const [ch] = list.splice(i, 1);
+      if (!chosen.has(ch)) { chosen.add(ch); return true; }
+    }
+    return false;
+  };
+  const sets = tilesOfKanji(data);
+  const all = Object.keys(data.kanji).sort();
+  // Neighbours of each answer kanji, sorted so a seed always gives the same keys.
+  const near = answer.map((ch) => {
+    const mine = [...(sets.get(ch) || [])].filter((el) => !ignore.has(el));
+    return all.filter((other) => other !== ch && familiar(other) && mine.some((el) => sets.get(other).has(el)));
+  });
+  const shared = Math.round(room * (opts.shared || 0));
+  let added = 0;
+  for (let turn = 0; added < shared && near.some((list) => list.length); turn += 1) {
+    const list = near[turn % near.length];
+    if (list.length && take(list)) added += 1;
+  }
+  const others = [...new Set(pool.flatMap((w) => [...w]))].filter((ch) => ch !== repeat && data.kanji[ch]).sort();
+  while (chosen.size - answer.length < room && others.length) take(others);
+  const rest = all.filter(familiar);
+  while (chosen.size - answer.length < room && rest.length) take(rest);
+  const strokes = (ch) => data.kanji[ch].strokes || 0;
+  const keys = [...chosen].sort((a, b) => strokes(a) - strokes(b) || (a < b ? -1 : a > b ? 1 : 0));
+  return repeat ? [...keys, repeat] : keys;
+}
+
 // True when every part of the kanji is in the palette (a Set or an array).
 export function buildable(data, ch, palette) {
   const set = palette instanceof Set ? palette : new Set(palette);

@@ -121,10 +121,16 @@ export function validate() {
     if (!(l.paletteScale > 0)) say(`level "${l.id}" needs a paletteScale above 0`);
   });
   if (!LEVEL[DEFAULT_LEVEL] || !LEVEL[DEFAULT_LEVEL].offered) say(`the default level "${DEFAULT_LEVEL}" isn't offered in levels.js`);
-  // Every mix of the Settings switches needs exactly one offered level.
-  [[false, false], [true, false], [false, true], [true, true]].forEach(([hard, guided]) => {
-    const n = LEVELS.filter((l) => l.offered && l.hard === hard && l.guided === guided).length;
-    if (n !== 1) say(`levels.js needs one offered level with hard: ${hard}, guided: ${guided} (has ${n})`);
+  // Every mix of a mode's switches needs exactly one offered level that
+  // guesses what the mode guesses (modes.js guess, levels.js guess).
+  MODES.filter((m) => m.listed).forEach((m) => {
+    const guess = m.guess || 'parts';
+    if (!GUESS_KINDS.includes(guess)) say(`mode "${m.id}" has guess "${guess}": it must be ${GUESS_KINDS.join(' or ')}`);
+    const has = (k) => (m.switches || []).includes(k);
+    [[false, false], [true, false], [false, true], [true, true]].filter(([hard, guided]) => (has('hard') || !hard) && (has('guided') || !guided)).forEach(([hard, guided]) => {
+      const n = LEVELS.filter((l) => l.offered && l.guess === guess && l.hard === hard && l.guided === guided).length;
+      if (n !== 1) say(`levels.js needs one offered ${guess} level with hard: ${hard}, guided: ${guided} for mode "${m.id}" (has ${n})`);
+    });
   });
 
   // Points for marks the engine gives (js/engine/score.js MARKS).

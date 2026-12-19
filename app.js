@@ -450,14 +450,14 @@ function levelSwitches(mode) {
   const set = (key, on) => {
     const hard = key === 'hard' ? on : level.hard;
     const guided = key === 'guided' ? on : level.guided;
-    setLevel(mode, settingsLevel(hard, guided));
+    setLevel(mode, settingsLevel(hard, guided, mode.guess));
     renderCards(`level-${mode.id}-${key}`);
   };
   return el('div', { class: 'play-level', role: 'group', 'aria-label': t('play.level') },
     mode.switches.map((key) => switchRow({
       id: `level-${mode.id}-${key}`,
       name: t(`play.${key}.name`),
-      tag: t('play.mult', { mult: LEVEL[settingsLevel(key === 'hard', key === 'guided')].points }),
+      tag: t('play.mult', { mult: LEVEL[settingsLevel(key === 'hard', key === 'guided', mode.guess)].points }),
       note: t(`play.${key}.body`),
       on: level[key],
       onChange: (on) => set(key, on)

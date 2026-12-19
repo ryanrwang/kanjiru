@@ -58,11 +58,12 @@ function fromHistory(engine, start, entry) {
 }
 
 // A level kept to the switches a mode's card has (modes.js switches): a
-// switch the mode doesn't have is off (Guided, in Idioms).
+// switch the mode doesn't have is off (Guided, in Idioms), and the level
+// guesses what the mode guesses (modes.js guess: Idioms' whole kanji).
 export function levelFor(mode, id) {
   const level = LEVEL[id] && LEVEL[id].offered ? LEVEL[id] : LEVEL[DEFAULT_LEVEL];
   const on = (key) => !!level[key] && (mode.switches || []).includes(key);
-  return settingsLevel(on('hard'), on('guided'));
+  return settingsLevel(on('hard'), on('guided'), mode.guess || 'parts');
 }
 
 // The level a mode's new games start at: the one its card's switches

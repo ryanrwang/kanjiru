@@ -638,7 +638,9 @@ export default {
     normal: { name: 'Normal', desc: 'The word’s parts in writing order, one per cell. You work out where each kanji starts.' },
     hard: { name: 'Hard', desc: 'Every guess must make real kanji, and use what you’ve found: greens stay put, and parts found are used again.' },
     guided: { name: 'Guided', desc: 'Shows each kanji’s cells and places, a frame per kanji with the parts found, and dims the parts that can’t go in the cell.' },
-    'guided-hard': { name: 'Guided · Hard', desc: 'Guided and Hard together.' }
+    'guided-hard': { name: 'Guided · Hard', desc: 'Guided and Hard together.' },
+    kanji: { name: 'Normal', desc: 'Four whole kanji a guess, from the kanji keys.' },
+    'kanji-hard': { name: 'Hard', desc: 'Use what you’ve found: greens stay put, and kanji found are used again.' }
   },
 
   slot: {
