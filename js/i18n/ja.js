@@ -358,8 +358,7 @@ export default {
     note: '{total}個中{n}個獲得',
     earned: '{date}に獲得',
     progress: '{n}／{goal}',
-    best: 'これまでの最高：{n}',
-    overall: 'すべてのモード'
+    best: 'これまでの最高：{n}'
   },
 
   // 取り消せない操作の前の確認

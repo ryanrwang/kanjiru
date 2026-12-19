@@ -380,8 +380,7 @@ export default {
     note: '{n} of {total} earned',
     earned: 'Earned {date}',
     progress: '{n} of {goal}',
-    best: 'Best so far: {n}',
-    overall: 'Every mode'
+    best: 'Best so far: {n}'
   },
 
   toast: {

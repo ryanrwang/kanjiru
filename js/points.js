@@ -535,8 +535,8 @@ export function openPoints(root, ctx) {
         state ? el('p', { class: 'achievement-state' }, state) : null));
   }
 
-  // Grouped: every mode's first, then each listed mode's own, under its
-  // badge and name in its colour (achievements.js mode; the user agreed,
+  // Grouped: every mode's first, untitled (the user asked, 2026-12-19),
+  // then each listed mode's own, under its badge and name in its colour (achievements.js mode; the user agreed,
   // 2026-12-19). One that can't be earned yet (its mode doesn't play) isn't
   // listed; a retired one only once earned.
   function achievements(save, values) {
@@ -546,7 +546,7 @@ export function openPoints(root, ctx) {
       .concat(MODES.filter((m) => m.listed).map((m) => ({ mode: m, list: shown.filter((a) => a.mode === m.id) })))
       .filter((g) => g.list.length);
     const heading = (g) => {
-      if (!g.mode) return el('h3', { class: 'achievement-group' }, t('achievements.overall'));
+      if (!g.mode) return null;
       const m = g.mode;
       return el('h3', { class: 'achievement-group', style: { '--seal-bg': `var(--color-seal-${m.seal}-bg)`, '--seal-text': `var(--color-seal-${m.seal}-text)`, '--seal-ink': `var(--color-seal-${m.seal}-ink)` } },
         el('span', { class: 'achievement-seal kanji', lang: 'ja', 'aria-hidden': 'true' }, m.numeral),
