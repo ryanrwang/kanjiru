@@ -94,6 +94,7 @@ export default {
     startMode: '{mode}をプレイ',
     continueMode: '{mode}を続ける',
     newGame: '新しいゲーム',
+    brand: '漢じる',
     streak: '連勝：{n}回連続',
     result: '結果を見る',
     more: 'もう一度遊ぶ',

@@ -106,6 +106,8 @@ export default {
     startMode: 'Play {mode}',
     continueMode: 'Continue {mode}',
     newGame: 'New game',
+    // Small over each mode's name on its card.
+    brand: 'Kanjiru',
     // A card's streak, read out (it shows as 🔥 and the number).
     streak: 'Win streak: {n} in a row',
     result: 'See result',

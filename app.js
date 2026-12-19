@@ -547,10 +547,18 @@ function openModeId() {
 
 function cardHead(mode, info, open) {
   const inner = [
-    el('span', { class: 'play-seal kanji', lang: 'ja', 'aria-hidden': 'true' }, mode.numeral),
+    // The badge in the mode's own colour (modes.js seal), and its name:
+    // the game's name small over the mode's, big (the user asked, 2026-12-19).
+    el('span', {
+      class: 'play-seal kanji', lang: 'ja', 'aria-hidden': 'true',
+      style: { '--seal-bg': `var(--color-seal-${mode.seal}-bg)`, '--seal-text': `var(--color-seal-${mode.seal}-text)` }
+    }, mode.numeral),
     el('span', { class: 'play-heading' },
-      el('span', { class: 'play-title' },
-        info.status ? t('play.daily', { n: info.status.puzzle }) : t(`mode.${mode.id}.name`)),
+      info.status ? el('span', { class: 'play-title' }, t('play.daily', { n: info.status.puzzle }))
+        : el('span', { class: 'play-title' },
+          el('span', { class: 'play-brand' }, t('play.brand')),
+          ' ',
+          el('span', { class: 'play-mode' }, t(`mode.${mode.id}.short`))),
       el('span', { class: `play-line${info.done && info.status.entry.won ? ' is-won' : ''}` },
         info.soon ? [el('span', { class: 'pill play-soon' }, t('play.soonTag')), ' '] : null,
         open ? info.line : info.closedLine)),

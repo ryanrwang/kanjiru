@@ -623,7 +623,9 @@ body:not([data-page="play"]) .app-footer { display: none; }
   padding: 0 var(--spacing-lg);
 }
 
-/* The mode's badge as a hanko seal, in the skin's action colour. */
+/* The mode's badge as a hanko seal, in the mode's own colour (app.js sets
+   --seal-bg and --seal-text from modes.js seal); the skin's action colour
+   elsewhere (the About page). */
 .play-seal {
   flex: 0 0 auto;
   display: inline-flex;
@@ -632,8 +634,8 @@ body:not([data-page="play"]) .app-footer { display: none; }
   width: var(--layout-seal);
   height: var(--layout-seal);
   border-radius: var(--radius-lg);
-  background: var(--color-action-primary-bg);
-  color: var(--color-action-primary-text);
+  background: var(--seal-bg, var(--color-action-primary-bg));
+  color: var(--seal-text, var(--color-action-primary-text));
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-black);
   line-height: var(--font-lineHeight-tight);
@@ -654,6 +656,24 @@ body:not([data-page="play"]) .app-footer { display: none; }
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   line-height: var(--font-lineHeight-snug);
+}
+
+/* A mode's name: the game's small and tracked over the mode's, big, in
+   the serif at its heaviest, so each card reads as a mode of its own. */
+.play-title:has(.play-mode) { display: flex; flex-direction: column; }
+.play-brand {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--font-tracking-caps);
+  text-transform: uppercase;
+  line-height: var(--font-lineHeight-snug);
+  color: var(--color-text-secondary);
+}
+.play-mode {
+  font-family: var(--font-family-kanji);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  line-height: var(--font-lineHeight-tight);
 }
 
 .play-line {

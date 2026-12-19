@@ -355,6 +355,14 @@
       // (the user asked, 2026-12-18). At least 3:1 on every surface, its
       // text 4.5:1.
       notice: { bg: c.vermilion[600], text: c.white },
+      // Each mode's seal on its card (modes.js seal), the same in every
+      // skin so the modes always look apart; white text at least 5.9:1.
+      seal: {
+        shu:    { bg: c.vermilion[600], text: c.white },
+        ai:     { bg: c.ai[500],        text: c.white },
+        matcha: { bg: c.matcha[700],    text: c.white },
+        sumi:   { bg: c.sumi[700],      text: c.white }
+      },
       hint: {
         bulb:  c.kin[300],
         glint: c.white,
