@@ -5231,14 +5231,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 .shrine-hero .wallet-label { color: var(--color-shrine-heroGold); }
 .shrine-hero .wallet-unit,
 .shrine-hero .shrine-note { color: var(--color-shrine-heroMuted); }
-.shrine-hero .wallet-modes {
-  margin: var(--spacing-sm) 0 0;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
-  text-align: center;
-}
-
-.wallet-stat { background: var(--color-shrine-heroStat); }
+.shrine-hero .wallet-stat { background: var(--color-shrine-heroStat); }
 .shrine-hero .wallet-stat dt { color: var(--color-shrine-heroMuted); }
 
 .shrine-card {

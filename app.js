@@ -565,10 +565,23 @@ function cardHead(mode, info, open) {
   return el('h2', { class: 'play-head-wrap' },
     el('button', {
       class: 'play-head', type: 'button', id: `play-${mode.id}`, 'data-id': `mode-${mode.id}`,
-      'aria-expanded': String(open), 'aria-controls': `play-${mode.id}-body`,
+      ...headState(mode, open),
       onclick: () => openCard(mode.id)
     }, inner));
 }
+
+// A head's state: open, it says so and names its body, and can't be
+// pressed (the card stays open until another opens); closed, it opens.
+function headState(mode, open) {
+  return {
+    'aria-expanded': String(open),
+    'aria-controls': open ? `play-${mode.id}-body` : null,
+    'aria-disabled': open ? 'true' : null
+  };
+}
+const setHead = (head, mode, open) => Object.entries(headState(mode, open)).forEach(([k, v]) => {
+  if (v === null) head.removeAttribute(k); else head.setAttribute(k, v);
+});
 
 // The open card's body: its switches (while the next game can still take
 // them), then the main button and New game.
@@ -623,7 +636,7 @@ function openCard(id) {
     const head = was.querySelector('.play-head');
     const body = was.querySelector('.play-body');
     was.classList.remove('is-open');
-    if (head) head.setAttribute('aria-expanded', 'false');
+    if (head) setHead(head, MODE[was.dataset.mode], false);
     const line = was.querySelector('.play-line');
     const wasInfo = cardInfo(MODE[was.dataset.mode]);
     if (line) line.textContent = wasInfo.closedLine;
@@ -635,7 +648,7 @@ function openCard(id) {
   }
   const info = cardInfo(mode);
   next.classList.add('is-open');
-  next.querySelector('.play-head').setAttribute('aria-expanded', 'true');
+  setHead(next.querySelector('.play-head'), mode, true);
   next.querySelector('.play-line').textContent = info.line;
   const body = cardBody(mode, info);
   next.append(body);
@@ -666,6 +679,9 @@ async function deleteFromHistory(g) {
   toast({ icon: '🗑️', title: t('history.deleted', { answer: g.answer }) });
   if (page().name !== 'play') return;
   renderHistory();
+  // The streaks on the cards and in the header follow history.
+  renderCards();
+  renderHeader();
   const left = played ? [...played.querySelectorAll('.history-summary')] : [];
   const next = left[Math.min(Math.max(at, 0), left.length - 1)] || (cards && cards.querySelector('.play-actions .btn-primary'));
   if (next) next.focus();
