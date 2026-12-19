@@ -5,6 +5,9 @@ error_log
 # Device-transfer codes, written by api/transfer.php (never commit or deploy)
 api/codes/
 
+# Local archive: drafts and rejected assets, kept in Dropbox only (never committed or deployed)
+archive/
+
 # Source dictionaries downloaded by tools/build_data.py (large, re-downloadable)
 tools/sources/
 
