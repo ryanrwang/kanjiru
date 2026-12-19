@@ -39,7 +39,7 @@ Each cut's reason, with a note where it helps, is in `data/idioms-hand.json` `cu
 
 ### The kept idioms
 
-- **Kanji:** 129 use only N3-or-easier kanji, 47 reach N2, 180 N1, and 49 have a kanji on no JLPT list (傲 and 稽 are jōyō but on none of Waller's lists, and his lists miss a few common ones such as 無 and 分). Adults know these; learners will find many hard, which suits a mode of its own.
+- **Kanji:** 141 use only N3-or-easier kanji, 55 reach N2, 200 N1, and 9 have a kanji on no JLPT list (傲 and 稽 are jōyō but on none of Waller's lists). Counted after `data/jlpt-kanji-added.json` gave 8 kanji his lists miss a level (無 分 的 身 …); before it, 49 were off-list. Adults know these; learners will find many hard, which suits a mode of its own.
 - **Parts:** 4 to 19 parts, 9 in the middle, far over the board's 6. Hence a guess of four whole kanji (docs/DESIGN.md, "Shop, modes and album").
 - **々:** 21 keeps have it (正々堂々 興味津々 津々浦々 悠々自適 …). How a 々 plays, as its own key or as the kanji it repeats, is a step 10.4 question.
 - **Near twins:** a few pairs are both in, as people use both: 沈着冷静 and 冷静沈着, 一所懸命 and 一生懸命, 一字一句 and 一言一句, 佳人薄命 and 美人薄命, 簡単明瞭 and 簡潔明瞭, 好機到来 and 時機到来. Cut one of each if a game with all four kanji yellow feels unfair.
