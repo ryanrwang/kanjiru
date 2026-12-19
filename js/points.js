@@ -397,23 +397,23 @@ export function openPoints(root, ctx) {
       row.replaceChildren(...previewTiles(PREVIEW_WON));
       next(celebrate, ms('base'));
     };
-    const start = focus === 'effect' ? solved : null;
     const guess = () => { reveal(PREVIEW); next(focus === 'tiles' ? guess : won, revealed() + hold); };
     const won = () => { reveal(PREVIEW_WON); next(celebrate, revealed() + ms('base')); };
-    const again = () => (start || guess);
+    // Each round starts here: a win effect's own loop skips the guess.
+    const first = focus === 'effect' ? solved : guess;
     const celebrate = () => {
       const id = row.dataset.effect;
-      if (!id || id === 'none') { next(again(), hold); return; }
+      if (!id || id === 'none') { next(first, hold); return; }
       const tilesNow = [...row.children];
       row.classList.remove('is-new');
       row.replaceChildren(...effectExample(id, { tiles: tilesNow, drawn: PREVIEW_DRAWN, numeral: SEAL }));
       void row.offsetWidth;
       row.classList.add('is-playing');
       // Its pieces play over three long beats (effects.js effectTime()).
-      next(again(), ms('long') * 3 + hold);
+      next(first, ms('long') * 3 + hold);
     };
     // The first round once the row is on the page.
-    next(again(), 0);
+    next(first, 0);
   }
 
   // A look's example. Colours: three tiles in the skin's own colours, on

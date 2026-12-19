@@ -4395,15 +4395,18 @@ button.clue-chip {
 /* The seal in the preview: stamped on the solved row's end, over the
    last tile's lower corner, as on a signed page, not in the far corner of
    the wide bar (2026-12-19, the user asked). In the flow after the
-   tiles, pulled back over the last one. */
+   tiles but taking no room (its margin gives back its width and the gap,
+   so the tiles don't shift when it lands), then nudged right (left) to
+   hang off the last tile's corner. */
 .look-preview .fx-seal {
   position: relative;
+  left: var(--spacing-md);
   right: auto;
   bottom: auto;
   align-self: flex-end;
   width: var(--layout-cellSm);
   height: var(--layout-cellSm);
-  margin-left: calc(var(--spacing-md) * -1);
+  margin-left: calc((var(--layout-cellSm) + var(--spacing-xs)) * -1);
   margin-bottom: calc(var(--spacing-sm) * -1);
   font-size: var(--font-size-md);
   box-shadow: var(--shadow-md);
