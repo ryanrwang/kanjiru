@@ -99,6 +99,23 @@ function tiersFor(config, forced) {
   return config.tiers.filter((tier, i) => i <= bar);
 }
 
+// A prize amount as [least, most]: a number is both; none is [0, 0].
+export function spanOf(amount) {
+  if (Array.isArray(amount)) return [Number(amount[0]) || 0, Number(amount[1]) || 0];
+  const n = Number(amount) || 0;
+  return [n, n];
+}
+
+// An amount rolled from its span, evenly, in steps (whole hints: 1).
+function roll(amount, step, rng) {
+  const [least, most] = spanOf(amount);
+  if (most <= least) return least;
+  return least + step * Math.floor(rng() * (Math.floor((most - least) / step) + 1));
+}
+
+// The middle of a span: what it pays on average (its steps are even).
+const middle = (amount) => { const [a, b] = spanOf(amount); return (a + b) / 2; };
+
 // A draw: { tier, stick, pts, won, hints, look, turned, forced }
 //   pts    the ledger entry's points: won less the price
 //   won    points won (the prize's, and what turned into points)
@@ -110,7 +127,8 @@ export function draw(config, { ledger, looks = [], hints = [], rng = Math.random
   const tier = pickWeighted(tiersFor(config, forced), (x) => x.odds, rng);
   const stick = 1 + Math.floor(rng() * config.sticks);
   const prize = tier.prize || {};
-  let won = Number(prize.pts) || 0;
+  let won = roll(prize.pts, config.ptsStep || 1, rng);
+  const many = roll(prize.hints, 1, rng);
   const gained = {};
   const turned = [];
   let look = null;
@@ -129,7 +147,7 @@ export function draw(config, { ledger, looks = [], hints = [], rng = Math.random
   }
 
   const room = Object.fromEntries(hints.map((h) => [h.id, h.room]));
-  for (let i = 0; i < (Number(prize.hints) || 0) && hints.length; i += 1) {
+  for (let i = 0; i < many && hints.length; i += 1) {
     const h = pickWeighted(hints, (x) => x.drop, rng);
     if (room[h.id] > 0) {
       gained[h.id] = (gained[h.id] || 0) + 1;
@@ -154,7 +172,7 @@ export function draw(config, { ledger, looks = [], hints = [], rng = Math.random
 // price, a hint at its price (or what it turns into, held at its limit).
 function tierValue(config, tier, { looks, hints }) {
   const prize = tier.prize || {};
-  let value = Number(prize.pts) || 0;
+  let value = middle(prize.pts);
   if (prize.look) {
     if (!looks.length) value += tier.noLook;
     else if (prize.look === 'dearest') value += Math.max(...looks.map((x) => x.cost));
@@ -164,7 +182,7 @@ function tierValue(config, tier, { looks, hints }) {
     const total = hints.reduce((a, h) => a + h.drop, 0);
     const weight = (h) => (total > 0 ? h.drop / total : 1 / hints.length);
     const each = hints.reduce((a, h) => a + weight(h) * (h.room > 0 ? h.cost : Math.round(h.cost * config.fullHint)), 0);
-    value += each * prize.hints;
+    value += each * middle(prize.hints);
   }
   return value;
 }

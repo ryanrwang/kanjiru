@@ -703,6 +703,9 @@ export default {
       hint: 'ヒント1個',
       hints: 'ヒント{n}個',
       pts: '+{n}',
+      ptsRange: '+{min}〜{max}',
+      hintsRange: 'ヒント{min}〜{max}個',
+      span: '{min}〜{max}',
       noLook: 'きせかえを全部持っていれば、{list}。',
       noLookEach: '{tier}は{n}pt',
       listSep: '、'

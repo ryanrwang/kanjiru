@@ -727,6 +727,9 @@ export default {
       hint: '1 hint',
       hints: '{n} hints',
       pts: '+{n}',
+      ptsRange: '+{min}–{max}',
+      hintsRange: '{min}–{max} hints',
+      span: '{min}–{max}',
       noLook: 'Own every look? Then {list}.',
       noLookEach: '{tier} pays {n} pts',
       listSep: ' and '

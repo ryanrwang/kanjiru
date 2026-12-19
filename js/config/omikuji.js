@@ -20,9 +20,11 @@
  *              its text is omikuji.tier.<id> in js/i18n/*.js
  *     odds     its weight; the table on the shrine shows each as a share
  *     prize    what it gives, any of:
- *                pts    points
- *                hints  how many hints, each one at random from the hints
- *                       on sale, weighted by their drop (powers.js)
+ *                pts    points: a number, or [least, most], rolled in
+ *                       steps of ptsStep when drawn
+ *                hints  how many hints: a number, or [least, most]; each
+ *                       one at random from the hints on sale, weighted by
+ *                       their drop (powers.js)
  *                look   'dearest' (the dearest look not owned) or 'any'
  *                       (one at random): only looks on sale now, from the
  *                       shop (points to buy, in season, built)
@@ -31,6 +33,7 @@
  *   guarantee  { every, tier }: at least one draw of `tier` or better in
  *              every `every` draws. Counted from the ledger's draws, so a
  *              merge of two devices keeps it right
+ *   ptsStep    a range of points rolls in steps of this many
  *   fullHint   a hint won while held at its limit turns into this share of
  *              its price in points (1: its whole price)
  *   shakes     the ways the box shakes before a stick comes out, one at
@@ -38,8 +41,11 @@
  *              (omikuji-<id>), played by .omikuji.is-<id>
  *
  * The numbers (2026-12-18, a first try to tune after play): the average
- * draw gives back about 73% of its price, owning nothing (72%) or every
- * look and hint (74%), the guarantee included; never the price.
+ * draw gives back about 72% of its price, owning nothing (71%) or every
+ * look and hint (73%), the guarantee included; never the price. Prizes are
+ * ranges, so a draw is a surprise (the user asked, 2026-12-18), with hints
+ * and points spread over 小吉 and 吉 too, each about what the tier paid
+ * before on average.
  */
 export const OMIKUJI = {
   on: true,
@@ -48,16 +54,17 @@ export const OMIKUJI = {
   dailyCap: null,
   sticks: 100,
   tiers: [
-    { id: 'daikichi', odds: 5,  prize: { look: 'dearest', pts: 400 }, noLook: 800 },
-    { id: 'chukichi', odds: 10, prize: { look: 'any', pts: 200 }, noLook: 500 },
-    { id: 'shokichi', odds: 15, prize: { hints: 3 } },
-    { id: 'kichi',    odds: 25, prize: { pts: 400 } },
-    { id: 'suekichi', odds: 25, prize: { hints: 1, pts: 150 } },
-    { id: 'kyo',      odds: 15, prize: { pts: 150 } },
+    { id: 'daikichi', odds: 5,  prize: { look: 'dearest', pts: [300, 500] }, noLook: 800 },
+    { id: 'chukichi', odds: 10, prize: { look: 'any', pts: [100, 300] }, noLook: 500 },
+    { id: 'shokichi', odds: 15, prize: { hints: [1, 3], pts: [50, 100] } },
+    { id: 'kichi',    odds: 25, prize: { hints: 1, pts: [200, 400] } },
+    { id: 'suekichi', odds: 25, prize: { hints: 1, pts: [100, 200] } },
+    { id: 'kyo',      odds: 15, prize: { pts: [100, 200] } },
     // 大凶, the worst: nothing back (the user asked, 2026-12-18).
     { id: 'daikyo',   odds: 5,  prize: {} }
   ],
   guarantee: { every: 10, tier: 'chukichi' },
+  ptsStep: 50,
   fullHint: 1,
   // Rocks on its foot, rattles side to side, hops, swirls, or is turned
   // upside down and shaken (the user asked for five, 2026-12-18).

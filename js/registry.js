@@ -231,8 +231,12 @@ export function validate() {
     if (!(tier.odds > 0)) say(`omikuji tier "${tier.id}" needs odds above 0`);
     if (prize.look && !['dearest', 'any'].includes(prize.look)) say(`omikuji tier "${tier.id}" needs look: 'dearest' or 'any'`);
     if (prize.look && !(tier.noLook >= 0)) say(`omikuji tier "${tier.id}" gives a look, so it needs noLook: points when every look is owned`);
-    if ('hints' in prize && !(Number.isInteger(prize.hints) && prize.hints >= 1)) say(`omikuji tier "${tier.id}" needs hints: a whole number from 1`);
-    if ('pts' in prize && !(prize.pts > 0)) say(`omikuji tier "${tier.id}" needs pts above 0`);
+    // An amount is a number or [least, most], least first.
+    const span = (v) => (Array.isArray(v) ? v : [v, v]);
+    const ordered = (v, ok) => { const [a, b] = span(v); return ok(a) && ok(b) && a <= b && (!Array.isArray(v) || v.length === 2); };
+    if ('hints' in prize && !ordered(prize.hints, (n) => Number.isInteger(n) && n >= 1)) say(`omikuji tier "${tier.id}" needs hints: a whole number from 1, or [least, most]`);
+    if ('pts' in prize && !ordered(prize.pts, (n) => n > 0)) say(`omikuji tier "${tier.id}" needs pts above 0, or [least, most]`);
+    if (Array.isArray(prize.pts) && (prize.pts[1] - prize.pts[0]) % (OMIKUJI.ptsStep || 1)) say(`omikuji tier "${tier.id}": pts range needs to step evenly by ptsStep`);
   });
   const guarantee = OMIKUJI.guarantee || {};
   if (!OMIKUJI.tiers.some((tier) => tier.id === guarantee.tier)) say(`omikuji.guarantee.tier "${guarantee.tier}" isn't a tier`);

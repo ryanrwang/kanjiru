@@ -109,10 +109,11 @@ test('a look tier gives a look not owned; with every look owned, points instead'
   const only = { ...OMIKUJI, tiers: [dearest] };
   const r = omikuji.draw(only, { ledger: {}, looks: ALL_LOOKS, hints: HINTS, rng: pick });
   assert.equal(ALL_LOOKS.find((x) => x.slot === r.look.slot && x.id === r.look.id).cost, top);
-  assert.equal(r.won, dearest.prize.pts || 0);
+  const least = omikuji.spanOf(dearest.prize.pts)[0];   // rng 0 rolls the least
+  assert.equal(r.won, least);
   const none = omikuji.draw(only, { ledger: {}, looks: [], hints: HINTS, rng: pick });
   assert.equal(none.look, null);
-  assert.equal(none.won, (dearest.prize.pts || 0) + dearest.noLook);
+  assert.equal(none.won, least + dearest.noLook);
   assert.deepEqual(none.turned, [{ kind: 'look', pts: dearest.noLook }]);
   assert.equal(none.pts, none.won - OMIKUJI.price);
 });
@@ -121,12 +122,27 @@ test('a hint held at its limit turns into points', () => {
   const hintTier = OMIKUJI.tiers.find((tier) => tier.prize.hints);
   const only = { ...OMIKUJI, tiers: [hintTier] };
   const one = [HINTS[0]];
-  const r = omikuji.draw(only, { ledger: {}, looks: [], hints: [{ ...one[0], room: 1 }], rng: () => 0 });
+  // rng near 1 rolls the most of every range.
+  const r = omikuji.draw(only, { ledger: {}, looks: [], hints: [{ ...one[0], room: 1 }], rng: () => 0.999 });
   // One fits, the rest turn into points.
   assert.equal(r.hints[one[0].id], 1);
-  const extra = hintTier.prize.hints - 1;
+  const extra = omikuji.spanOf(hintTier.prize.hints)[1] - 1;
   assert.equal(r.turned.length, extra);
-  assert.equal(r.won, (hintTier.prize.pts || 0) + extra * Math.round(one[0].cost * OMIKUJI.fullHint));
+  assert.equal(r.won, omikuji.spanOf(hintTier.prize.pts)[1] + extra * Math.round(one[0].cost * OMIKUJI.fullHint));
+});
+
+test('a range rolls evenly in its steps, from its least to its most', () => {
+  const tier = { id: 'test', odds: 1, prize: { pts: [100, 300], hints: [1, 3] } };
+  const only = { ...OMIKUJI, tiers: [tier], ptsStep: 50 };
+  const seen = new Set();
+  const counts = new Set();
+  for (let i = 0; i < 200; i += 1) {
+    const r = omikuji.draw(only, { ledger: {}, looks: [], hints: HINTS.map((h) => ({ ...h, room: 99 })), rng: Math.random });
+    seen.add(r.won);
+    counts.add(Object.values(r.hints).reduce((a, n) => a + n, 0));
+  }
+  assert.deepEqual([...seen].sort((a, b) => a - b), [100, 150, 200, 250, 300]);
+  assert.deepEqual([...counts].sort(), [1, 2, 3]);
 });
 
 test('drawOffer: off, a daily cap, and short of points', () => {

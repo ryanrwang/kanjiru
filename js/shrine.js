@@ -27,7 +27,7 @@ import { t } from './i18n.js';
 import { el, motion, scrollToCentre } from './dom.js';
 import * as store from './store.js';
 import { omikujiOffer, drawOmikuji } from './shop.js';
-import { drawsOf, oddsOf, guaranteed, untilGuarantee, kanjiNumber } from './omikuji.js';
+import { drawsOf, oddsOf, guaranteed, untilGuarantee, kanjiNumber, spanOf } from './omikuji.js';
 import { amounts } from './play/rewards.js';
 import { ask } from './confirm.js';
 import { coin } from './coin.js';
@@ -92,8 +92,11 @@ function prizeChips(tier) {
     el('span', { class: 'odds-chip-icon', 'aria-hidden': 'true' }, icon), text);
   const chips = [];
   if (prize.look) chips.push(chip('look', t('omikuji.odds.lookIcon'), t(`omikuji.odds.look.${prize.look}`)));
-  if (prize.hints) chips.push(chip('hint', t('omikuji.odds.hintIcon'), t(prize.hints > 1 ? 'omikuji.odds.hints' : 'omikuji.odds.hint', { n: prize.hints })));
-  if (prize.pts) chips.push(chip('pts', coin(), t('omikuji.odds.pts', { n: prize.pts })));
+  const [h1, h2] = spanOf(prize.hints);
+  const [p1, p2] = spanOf(prize.pts);
+  if (h2) chips.push(chip('hint', t('omikuji.odds.hintIcon'), h2 > h1 ? t('omikuji.odds.hintsRange', { min: h1, max: h2 })
+    : t(h1 > 1 ? 'omikuji.odds.hints' : 'omikuji.odds.hint', { n: h1 })));
+  if (p2) chips.push(chip('pts', coin(), p2 > p1 ? t('omikuji.odds.ptsRange', { min: p1, max: p2 }) : t('omikuji.odds.pts', { n: p1 })));
   return chips.length ? chips : [el('span', { class: 'odds-chip is-none' }, t('omikuji.prize.none'))];
 }
 
@@ -407,7 +410,11 @@ export function openShrine(root, ctx) {
               el('span', { class: 'odds-bar', 'aria-hidden': 'true' },
                 el('span', { style: { width: `${Math.round((shares[i].share / most) * 100)}%` } }))))))),
         looks.length ? el('p', { class: 'odds-note' }, t('omikuji.odds.noLook', {
-          list: looks.map((x) => t('omikuji.odds.noLookEach', { tier: tierName(x.id), n: x.noLook + ((x.prize || {}).pts || 0) })).join(t('omikuji.odds.listSep'))
+          list: looks.map((x) => {
+            const [a, b] = spanOf((x.prize || {}).pts);
+            const n = b > a ? t('omikuji.odds.span', { min: x.noLook + a, max: x.noLook + b }) : String(x.noLook + a);
+            return t('omikuji.odds.noLookEach', { tier: tierName(x.id), n });
+          }).join(t('omikuji.odds.listSep'))
         })) : null));
   }
 
