@@ -223,37 +223,65 @@ export function openShrine(root, ctx) {
     const wallet = page.querySelector('.shrine-have');
     if (wallet) bump(wallet, result.pts);
     const node = page.querySelector('.omikuji');
-    // One of the shakes, at random (js/config/omikuji.js shakes).
-    const way = OMIKUJI.shakes[Math.floor(Math.random() * OMIKUJI.shakes.length)];
-    if (shake) node.classList.add('is-shaking', `is-${way}`);
-    later(() => {
-      ui.shown = entry;
-      ui.fresh = !!(rise || unfold);
-      render();
-      // The slip may open below the fold on a phone: once the stick is out
-      // of the box, bring it into view as it unfolds.
+    // Draw again, scrolled down to the last slip: the box comes back into
+    // view first, so the shake is seen (the user asked, 2026-12-18).
+    inView(page.querySelector('.shrine-card')).then(() => {
+      // One of the shakes, at random (js/config/omikuji.js shakes).
+      const way = OMIKUJI.shakes[Math.floor(Math.random() * OMIKUJI.shakes.length)];
+      if (shake) node.classList.add('is-shaking', `is-${way}`);
       later(() => {
-        const shown = page.querySelector('.slip');
-        if (shown) shown.scrollIntoView({ block: 'nearest', behavior: unfold ? 'smooth' : 'auto' });
-      }, rise);
-      // Done: Draw again wakes; nothing is drawn again, so a scroll on its
-      // way to the slip isn't cut short.
-      later(() => {
-        ui.busy = false;
-        ui.fresh = false;
-        page.querySelectorAll('.is-new').forEach((n) => n.classList.remove('is-new'));
-        const again = page.querySelector('.shrine-draw');
-        if (again) again.disabled = !!omikujiOffer().why;
-        live.textContent = t('omikuji.announce', {
-          stick: stickText(entry.draw.stick),
-          tier: `${tierName(entry.what)} ${tierReading(entry.what)}`,
-          fortune: t(`omikuji.tier.${entry.what}.fortune`),
-          won: wonPts(entry) > 0 || entry.draw.look || Object.keys(entry.hints || {}).length
-            ? t('omikuji.won.list', { prizes: wonLines(entry).join(sep()) })
-            : t('omikuji.won.nothing')
-        });
-      }, rise + unfold);
-    }, shake);
+        ui.shown = entry;
+        ui.fresh = !!(rise || unfold);
+        render();
+        // The slip may open below the fold on a phone: once the stick is out
+        // of the box, bring it into view as it unfolds.
+        later(() => {
+          const shown = page.querySelector('.slip');
+          if (shown) shown.scrollIntoView({ block: 'nearest', behavior: unfold ? 'smooth' : 'auto' });
+        }, rise);
+        // Done: Draw again wakes; nothing is drawn again, so a scroll on its
+        // way to the slip isn't cut short.
+        later(() => {
+          ui.busy = false;
+          ui.fresh = false;
+          page.querySelectorAll('.is-new').forEach((n) => n.classList.remove('is-new'));
+          const again = page.querySelector('.shrine-draw');
+          if (again) again.disabled = !!omikujiOffer().why;
+          live.textContent = t('omikuji.announce', {
+            stick: stickText(entry.draw.stick),
+            tier: `${tierName(entry.what)} ${tierReading(entry.what)}`,
+            fortune: t(`omikuji.tier.${entry.what}.fortune`),
+            won: wonPts(entry) > 0 || entry.draw.look || Object.keys(entry.hints || {}).length
+              ? t('omikuji.won.list', { prizes: wonLines(entry).join(sep()) })
+              : t('omikuji.won.nothing')
+          });
+        }, rise + unfold);
+      }, shake);
+    });
+  }
+
+  // Scrolls a block into view, under the sticky header, when it isn't
+  // all on screen; resolves once it's there (the scroll's end, or a page
+  // move's time at most twice over; at once under reduced motion).
+  function inView(block) {
+    const head = document.querySelector('.app-header');
+    const top = head ? head.getBoundingClientRect().bottom : 0;
+    const box = block ? block.getBoundingClientRect() : null;
+    if (!box || (box.top >= top && box.bottom <= window.innerHeight)) return Promise.resolve();
+    const smooth = motion('page') > 0;
+    block.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+    if (!smooth) return Promise.resolve();
+    return new Promise((done) => {
+      let finished = false;
+      const end = () => {
+        if (finished) return;
+        finished = true;
+        window.removeEventListener('scrollend', end);
+        done();
+      };
+      window.addEventListener('scrollend', end);
+      later(end, motion('page') * 2);
+    });
   }
 
   // ── The slip ───────────────────────────────────────────────────────
