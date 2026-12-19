@@ -351,7 +351,7 @@ A friend had saved over 2,000 points with nothing left to buy: every look togeth
 - **Decided — Reverse is "the meaning is the clue":** the meaning shows from the start (English, or the hand-written Japanese), on the main mode's answers. **Proposed:** 4 rows, 0.75 points, no Meaning hint. The other ideas, word → parts and reading → word, were set aside: some splits are debatable, and a reading only one word has gives the answer away.
 - **Decided — The kanji album replaces the history list:** a card per kanji solved, worked out from history, with its readings, meanings, stroke order and every game it was in (each still opens to its final board, with Delete). It has its own shop: covers, page paper, card frames and stickers in fixed spots.
 - **Decided — A kanji mascot:** a kanji come to life, with a face, little arms and legs. The player picks the kanji (one they've solved) and dresses it from the album's shop. It sits on the album's cover and reacts on the result card. Its style is picked first on a review page, as the hint icons were.
-- **Decided — 四字熟語, a mode of its own:** idioms have 10 to 20 parts, too many for the board, so a guess is four whole kanji, each coloured green, yellow or grey (the retired Easy level's `guess: 'kanji'`). **Proposed:** a small mark on a guessed kanji that shares a part with the answer's kanji in that cell, so parts still matter. The answers may use any jōyō kanji (the common words have only 11 idioms in N3 kanji), so the list needs the full JMdict and a native reader's review.
+- **Decided — 四字熟語, a mode of its own:** idioms have 10 to 20 parts, too many for the board, so a guess is four whole kanji, each coloured green, yellow or grey (the retired Easy level's `guess: 'kanji'`). **Proposed:** a small mark on a guessed kanji that shares a part with the answer's kanji in that cell, so parts still matter. The answers may use any jōyō kanji (the common words have only 11 idioms in N3 kanji), so the list needs the full JMdict and a native reader's review. **Done (10.4a, 2026-12-18):** 1,414 candidates, 405 suggested keeps (129 of them all N3 kanji or easier; 4 to 19 parts, median 9), waiting on the user's Keep or Cut (`docs/IDIOM-AUDIT.md`). **Open:** whether an idiom with 々 (21 suggested keeps, such as 正々堂々) shows 々 or the kanji again in its cell.
 
 ## Saving and devices
 
@@ -398,6 +398,7 @@ A friend had saved over 2,000 points with nothing left to buy: every look togeth
 - **Waller's kanji lists:** tanos.co.uk is offline, so they come from Internet Archive snapshots (July–August 2020).
 - **Common words only:** rare alternate spellings (学文 for 学問) are dropped (`REQUIRE_COMMON`).
 - **Candidates:** 5,647 in all.
+- **Idioms (step 10.4a, 2026-12-18):** `tools/build_idioms.py` reads the full JMdict (same release) for entries tagged `yoji` with a spelling of four jōyō kanji: 1,414 candidates in `data/idioms.json`. A native reader's pass (`docs/IDIOM-AUDIT.md`, `data/idioms-hand.json`) suggests 405 keeps, real idioms an adult native speaker knows, with meanings in English and Japanese (the Japanese never uses the idiom's own kanji). The user's Keep or Cut is on `review/idioms.html`, kept apart from the words (`data/review.json` `idioms`), and `compile_game.py` makes the `idiom` list from Keep only.
 
 | Length | Candidates | On a JLPT list |
 |---|---|---|

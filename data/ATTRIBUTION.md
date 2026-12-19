@@ -1,6 +1,6 @@
 # Data sources and licences
 
-`data/candidates.json` and `data/parts.json` are built by `tools/build_data.py` from the sources below. Each one is credited here with the exact version used. The script also writes this list into `meta.sources` of `candidates.json`.
+`data/candidates.json` and `data/parts.json` are built by `tools/build_data.py` from the sources below, and `data/idioms.json` by `tools/build_idioms.py` from the full JMdict. Each one is credited here with the exact version used. The script also writes this list into `meta.sources` of `candidates.json`.
 
 Because they adapt CC BY-SA material, both files are shared under **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>). KanjiVG's CC BY-SA 3.0 lets adaptations use a later version of the same licence.
 
@@ -27,6 +27,13 @@ Because they adapt CC BY-SA material, both files are shared under **CC BY-SA 4.0
 - **Version:** jmdict-simplified 3.6.2+20261102210542, built from JMdict dated 2026-11-02. File `jmdict-eng-common`: English glosses, only entries with a common form.
 - **Licence:** Creative Commons Attribution-ShareAlike 4.0, under the EDRDG licence terms: <https://www.edrdg.org/edrdg/licence.html>
 - **Used for:** the 2 to 4 kanji words: spelling, whether that spelling is common, kana reading, up to 3 English glosses and the JMdict entry number.
+
+### The full JMdict, for the idioms
+
+- **URL:** <https://github.com/scriptin/jmdict-simplified/releases/download/3.6.2%2B20261102210542/jmdict-eng-3.6.2%2B20261102210542.json.zip>
+- **Version:** the same release as above, jmdict-simplified 3.6.2+20261102210542 (JMdict dated 2026-11-02). File `jmdict-eng`: English glosses, every entry (about 219,000; 11.5 MB zipped), since the common file has only 50 四字熟語.
+- **Licence:** Creative Commons Attribution-ShareAlike 4.0, under the EDRDG licence terms, as above.
+- **Used for:** `data/idioms.json` (step 10.4a): every entry tagged `yoji` (四字熟語) with a four-kanji spelling in jōyō kanji, with its spelling, kana reading, up to 3 English glosses, whether a spelling is common and the JMdict entry number. The game's idiom list in `data/game/answers.json` carries the reading and the glosses where no hand-written meaning replaces them.
 
 ## JLPT vocabulary levels: Jonathan Waller's lists, via yomitan-jlpt-vocab
 
@@ -62,6 +69,7 @@ Some dictionary data is replaced by hand (2026-11-12, the native audit), and `to
 
 - `data/meanings-en.json`: English meanings for 57 one-kanji answers and 17 words, where KANJIDIC's keywords ("work, (kokuji)" for 働) or JMdict's rarer senses ("financial situation" for 台所) misled. Adapted from KANJIDIC and JMdict, under the same CC BY-SA 4.0.
 - `data/one-kanji.json`: the one-kanji answers' readings as the jōyō table (2010) lists them, a subset of KANJIDIC's, and the word each stem is known by (選ぶ).
+- `data/idioms-hand.json` (2026-12-18, `docs/IDIOM-AUDIT.md`): the native reader's Keep or Cut for each idiom, and English and Japanese meanings for the 405 suggested keeps. The English is adapted from JMdict, under the same CC BY-SA 4.0.
 
 ## Crediting in the app
 

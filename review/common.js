@@ -1,9 +1,9 @@
 /*
- * Shared by the word review (index.html) and the parts check (parts.html).
- * Dev only.
+ * Shared by the word review (index.html), the parts check (parts.html) and
+ * the idiom review (idioms.html). Dev only.
  *
  * Holds the review file (Keep / Maybe / Cut per word, a flag per kanji whose
- * parts look wrong), saved to ../data/review.json through review.php under
+ * parts look wrong, Keep / Maybe / Cut per idiom), saved to ../data/review.json through review.php under
  * PHP's built-in server, with a copy in this browser. Also draws parts:
  * text when the fonts have the glyph, KanjiVG strokes when they may not
  * (data/parts.json marks those with svg).
@@ -42,7 +42,7 @@ export const $ = (id) => document.getElementById(id);
 // ── The review file ──────────────────────────────────────────────────
 
 export const store = {
-  review: { decisions: {}, parts: {} },
+  review: { decisions: {}, parts: {}, idioms: {} },
   serverSave: true
 };
 
@@ -82,15 +82,15 @@ export async function loadReview() {
     const res = await fetch('review.php', { cache: 'no-store' });
     if (!res.ok) throw new Error(res.status);
     const saved = await res.json();
-    store.review = { decisions: saved.decisions || {}, parts: saved.parts || {} };
+    store.review = { decisions: saved.decisions || {}, parts: saved.parts || {}, idioms: saved.idioms || {} };
   } catch (e) {
     // No PHP (e.g. a static server): work from the browser copy.
     store.serverSave = false;
     try {
       const local = JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}');
-      store.review = { decisions: local.decisions || {}, parts: local.parts || {} };
+      store.review = { decisions: local.decisions || {}, parts: local.parts || {}, idioms: local.idioms || {} };
     } catch (err) {
-      store.review = { decisions: {}, parts: {} };
+      store.review = { decisions: {}, parts: {}, idioms: {} };
     }
   }
   setStatus(store.serverSave ? 'Saving to data/review.json' : 'No PHP: saving in this browser');

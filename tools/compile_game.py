@@ -9,6 +9,11 @@
     other interface languages (MEANING_FILES), for the Meaning hint, and
     `forms` the word a one-kanji answer is known by (選 → 選ぶ).
 
+The `idiom` list (四字熟語, step 10.4) comes from data/idioms.json
+(tools/build_idioms.py) and the review page's own Keep or Cut for idioms
+(data/review.json `idioms`), with the hand-written meanings in
+data/idioms-hand.json. It never touches the main list.
+
 Hand-written data goes in on the way (HAND_FILES): English meanings where
 the dictionary's mislead, and the one-kanji answers' jōyō readings and words.
 
@@ -76,9 +81,19 @@ LOOSE_STROKES = ("丨", "丶", "丿", "乙", "亅")
 # then keep their answer, even one that no longer fits the rules. Without a
 # daily (main since 2026-11-09) nothing is locked, so every answer fits:
 # 勝, an early daily, left when the parts audit gave it 3 parts.
+#
+# `source`: where the list's words and decisions come from (SOURCES).
+# "words" (the default) is data/candidates.json with the review page's
+# `decisions`; "idioms" is data/idioms.json with its `idioms`. A rule with
+# no `parts` takes any number of parts: an idiom's guess is four whole
+# kanji (docs/DESIGN.md, "Shop, modes and album").
 LISTS = {
     "main": {"lengths": (1, 2, 3, 4), "parts": (4, 6), "without": LOOSE_STROKES, "daily": False},
+    "idiom": {"source": "idioms", "lengths": (4,), "daily": False},
 }
+
+# Each source's decisions in data/review.json.
+SOURCES = {"words": "decisions", "idioms": "idioms"}
 
 # Kanji with the same parts in the same places as another joyo kanji (未/末)
 # can't be told apart by scoring, so they leave the one-kanji answers.
@@ -89,6 +104,8 @@ DAYS_IN_A_YEAR = 365     # for the summary
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 CANDIDATES_FILE = PROJECT_DIR / "data" / "candidates.json"
+IDIOMS_FILE = PROJECT_DIR / "data" / "idioms.json"            # tools/build_idioms.py
+IDIOMS_HAND_FILE = PROJECT_DIR / "data" / "idioms-hand.json"  # the native pass: keep holds meanings
 REVIEW_FILE = PROJECT_DIR / "data" / "review.json"   # the review page's; only read
 OUT_DIR = PROJECT_DIR / "data" / "game"
 
@@ -184,12 +201,25 @@ def word_tiles(candidates: dict, word: str) -> list[str]:
     return [part["el"] for ch in word if ch in kanji for part in kanji[ch]["parts"]]
 
 
+def keep_words(review: dict | None, source: str = "words") -> set[str]:
+    """The words a source's decisions in the review file mark Keep."""
+    decisions = (review or {}).get(SOURCES[source]) or {}
+    return {word for word, decision in decisions.items() if decision == "keep"}
+
+
+def idiom_words(idioms: dict | None) -> dict:
+    """data/idioms.json's idioms by spelling, each with its length."""
+    return {i["word"]: {**i, "length": len(i["word"])} for i in (idioms or {}).get("idioms", [])}
+
+
 def compile_answers(candidates: dict, review: dict | None, previous: dict | None,
-                    today: datetime.date, epoch: str = EPOCH, lists: dict = LISTS) -> tuple[dict, dict]:
-    """Returns (answers.json content, report for the summary)."""
-    decisions = (review or {}).get("decisions") or {}
-    keep = {word for word, decision in decisions.items() if decision == "keep"}
-    by_word = {w["word"]: w for w in candidates["words"]}
+                    today: datetime.date, epoch: str = EPOCH, lists: dict = LISTS,
+                    idioms: dict | None = None) -> tuple[dict, dict]:
+    """Returns (answers.json content, report for the summary). idioms is
+    data/idioms.json, for lists whose source is "idioms"."""
+    keeps = {"words": keep_words(review, "words"), "idioms": keep_words(review, "idioms")}
+    infos = {"words": {w["word"]: w for w in candidates["words"]}, "idioms": idiom_words(idioms)}
+    keep, by_word = keeps["words"], infos["words"]
     twins = set() if ALLOW_LOOKALIKE_ANSWERS else lookalikes(candidates)
 
     prev_answers = (previous or {}).get("answers") or {}
@@ -199,11 +229,14 @@ def compile_answers(candidates: dict, review: dict | None, previous: dict | None
 
     def fits(word: str, rule: dict) -> bool:
         """The rule's length and part count (`without` is checked apart, to count it)."""
-        info = by_word[word]
+        info = infos[rule.get("source", "words")][word]
+        if info["length"] not in rule["lengths"] or (info["length"] == 1 and word in twins):
+            return False
+        if "parts" not in rule:
+            return True
         parts = part_count(candidates, word)
         low, high = rule["parts"]
-        return (info["length"] in rule["lengths"] and parts is not None and low <= parts <= high
-                and not (info["length"] == 1 and word in twins))
+        return parts is not None and low <= parts <= high
 
     def has_unwanted(word: str, rule: dict) -> bool:
         unwanted = set(rule.get("without", ()))
@@ -214,10 +247,15 @@ def compile_answers(candidates: dict, review: dict | None, previous: dict | None
         "not_candidates": sorted(w for w in keep if w not in by_word),
         "lookalikes": sorted(w for w in keep if w in by_word and by_word[w]["length"] == 1 and w in twins),
         "lists": {},
+        "idioms": {
+            "keep": len(keeps["idioms"]),
+            "not_candidates": sorted(w for w in keeps["idioms"] if w not in infos["idioms"]),
+        },
     }
     answers, words = {}, {}
     for name, rule in lists.items():
-        fitting = {w for w in keep if w in by_word and fits(w, rule)}
+        source = rule.get("source", "words")
+        fitting = {w for w in keeps[source] if w in infos[source] and fits(w, rule)}
         left_out = {w for w in fitting if has_unwanted(w, rule)}
         wanted = fitting - left_out
         previous_list = prev_answers.get(name, []) if same_epoch and rule.get("daily", True) else []
@@ -238,7 +276,7 @@ def compile_answers(candidates: dict, review: dict | None, previous: dict | None
         }
         for word in answers[name]:
             if len(word) > 1 and word not in words:
-                info = by_word.get(word)
+                info = infos[source].get(word)
                 words[word] = [info.get("reading", ""), info.get("meanings", [])] if info else prev_words.get(word, ["", []])
 
     doc = {
@@ -282,6 +320,15 @@ def compile_meanings(answers: dict, by_lang: dict) -> tuple[dict, dict]:
         out[lang] = kept
         report[lang] = {"missing": missing, "shows": shows, "kept": len(kept)}
     return out, report
+
+
+def idiom_meanings(hand_file: dict | None) -> tuple[dict, dict]:
+    """The idioms' hand-written meanings (data/idioms-hand.json `keep`), as
+    ({ idiom: [English glosses] }, { idiom: Japanese }) for apply_hand()
+    and compile_meanings()."""
+    keep = (hand_file or {}).get("keep") or {}
+    return ({w: m["en"] for w, m in keep.items() if m.get("en")},
+            {w: m["ja"] for w, m in keep.items() if m.get("ja")})
 
 
 def apply_hand(doc: dict, en: dict | None, one: dict | None) -> dict:
@@ -351,6 +398,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--review", type=Path, default=REVIEW_FILE, help="the review page's decisions (read only)")
     parser.add_argument("--candidates", type=Path, default=CANDIDATES_FILE)
+    parser.add_argument("--idioms", type=Path, default=IDIOMS_FILE, help="data/idioms.json (tools/build_idioms.py)")
+    parser.add_argument("--idioms-hand", type=Path, default=IDIOMS_HAND_FILE, help="the idioms' hand-written meanings")
     parser.add_argument("--out", type=Path, default=OUT_DIR)
     parser.add_argument("--today", type=datetime.date.fromisoformat, default=datetime.date.today(),
                         help="the date to lock days up to (default: today)")
@@ -364,13 +413,16 @@ def main(argv: list[str] | None = None) -> int:
     previous = read_json(args.out / "answers.json")
 
     en, one = (read_json(path) for path in HAND_FILES.values())
+    idioms = read_json(args.idioms)
+    idiom_en, idiom_ja = idiom_meanings(read_json(args.idioms_hand))
     kanji_text = dumps(compile_kanji(candidates, en, one)) + "\n"
-    doc, report = compile_answers(candidates, review, previous, args.today)
-    hand_report = apply_hand(doc, en, one)
+    doc, report = compile_answers(candidates, review, previous, args.today, idioms=idioms)
+    hand_report = apply_hand(doc, {**idiom_en, **hand(en)}, one)
     doc["about"] += (" forms gives a one-kanji answer's word (選 → 選ぶ); meanings each answer's "
                      "meaning in other languages (MEANING_FILES).")
-    doc["meanings"], meaning_report = compile_meanings(
-        doc["answers"], {lang: read_json(path) for lang, path in MEANING_FILES.items()})
+    given = {lang: read_json(path) for lang, path in MEANING_FILES.items()}
+    given["ja"] = {**idiom_ja, **(given.get("ja") or {})}
+    doc["meanings"], meaning_report = compile_meanings(doc["answers"], given)
     text = answers_text(doc)
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -387,6 +439,10 @@ def main(argv: list[str] | None = None) -> int:
               "Mark words Keep on the review page, then run this again.")
     else:
         print(f"\nKeep words: {report['keep']}")
+    if idioms is None:
+        print(f"No {args.idioms}: run tools/build_idioms.py for the idiom list.")
+    else:
+        print(f"Keep idioms: {report['idioms']['keep']} (of {len(idioms.get('idioms', []))} candidates)")
     for name, info in report["lists"].items():
         days = info["answers"]
         note = "a year of dailies" if days >= DAYS_IN_A_YEAR else f"{DAYS_IN_A_YEAR - days} short of a year"
@@ -410,6 +466,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Left out, look-alike kanji: {' '.join(report['lookalikes'])}")
     if report["not_candidates"]:
         print(f"Left out, no longer candidates: {' '.join(report['not_candidates'])}")
+    if report["idioms"]["not_candidates"]:
+        print(f"Left out, no longer idiom candidates: {' '.join(report['idioms']['not_candidates'])}")
     return 0
 
 
