@@ -326,6 +326,20 @@
     /* The drawn Daruma: pictures cut from the image tool's sheet, the kanji as text. */
     .m .art-kan { fill: var(--m-gold-l); stroke: var(--m-art-line); stroke-width: 7; paint-order: stroke; stroke-linejoin: round; }
     .m .art-shadow { fill: var(--m-black); opacity: var(--opacity-tint); }
+    .tn-head { margin-top: var(--spacing-lg); }
+    .tn { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--spacing-lg); padding: var(--spacing-lg); margin-bottom: var(--spacing-lg); }
+    @media (max-width: 760px) { .tn { grid-template-columns: minmax(0, 1fr); } }
+    .tn-stage { touch-action: none; border-radius: var(--radius-md); }
+    .tn-stage:focus-visible { outline: var(--stroke-thick) solid var(--color-border-focus); outline-offset: var(--spacing-xs); }
+    .tn-stage .m { width: 100%; height: auto; display: block; cursor: grab; }
+    .tn-stage [data-piece] { cursor: move; }
+    .m .tn-sel { fill: none; stroke: var(--color-action-primary-bg); stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; }
+    .tn-controls { display: flex; flex-direction: column; gap: var(--spacing-md); }
+    .tn-field { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 10fr) minmax(0, 5fr); align-items: center; gap: var(--spacing-sm); font-size: var(--font-size-md); color: var(--color-text-secondary); }
+    .tn-field input[type="number"] { width: 100%; font: inherit; color: var(--color-text-primary); background: var(--color-bg-surface); border: var(--stroke-thin) solid var(--color-border-default); border-radius: var(--radius-sm); padding: var(--spacing-xs) var(--spacing-sm); }
+    .tn-field input[type="range"] { width: 100%; accent-color: var(--color-action-primary-bg); }
+    .tn-layers { margin: 0; padding-left: var(--spacing-lg); font-size: var(--font-size-md); color: var(--color-text-secondary); }
+    .tn-layers .is-sel { color: var(--color-text-primary); font-weight: var(--font-weight-bold); }
     .m .art-dot { fill: var(--color-feedback-hit); stroke: var(--m-paper); stroke-width: 1.5; }
     @media (max-width: 600px) { #sizes { grid-template-columns: minmax(0, 1fr); } }
     .ma-sizes { display: flex; gap: var(--spacing-md); align-items: flex-end; flex-wrap: wrap; }
@@ -389,6 +403,12 @@
           <div class="ma-panes" id="art-stage"></div>
           <div class="ma-panes" id="art-sizes"></div>
         </div>
+      </div>
+      <h3 class="tn-head">Tune</h3>
+      <p class="ma-sub">Fine-tune where each part sits, for the pose, hat, outfit and item picked above. Tap a part on the stage, or pick it below, then drag it, or use the arrow keys (Shift: 10 at a time); the sliders set its size and turn, and Bring forward / Send back its layer. A held item is tuned for each pose. Changes stay in this browser; Save writes them to <code>review/mascot-art/tuning.json</code>.</p>
+      <div class="card tn">
+        <div class="tn-stage" id="tn-stage" tabindex="0" aria-label="The stage: drag a part to move it"></div>
+        <div class="tn-controls" id="tn-controls"></div>
       </div>
       <div class="card ma-gallery" id="art-gallery"></div>
     </section>
@@ -1155,26 +1175,64 @@
     var ART = {
       poses: [{ id: 'rest', name: 'At rest' }, { id: 'wave', name: 'Wave' }, { id: 'cheer', name: 'Cheer' }],
       faces: [{ id: 'happy', name: 'Happy' }, { id: 'joy', name: 'Joy' }, { id: 'wow', name: 'Wow' }, { id: 'sad', name: 'Sad' }, { id: 'wish', name: 'Wish' }],
-      // sink: how far the hat comes down over the head
-      hats: [{ id: 'none', name: 'None' }, { id: 'kagami', name: 'Kagami mochi', sink: 8 }, { id: 'kasa', name: 'Straw kasa', sink: 26 },
-        { id: 'kabuto', name: 'Paper kabuto', sink: 24 }, { id: 'knit', name: 'Knit cap', sink: 32 }, { id: 'sprout', name: 'Sprout', sink: 6 }],
-      // at: where the part's anchor goes; back: behind the body
-      // kanji: where the belly's kanji moves to, [y, size, x], when the outfit takes room
-      outfits: [{ id: 'none', name: 'None' }, { id: 'crest', name: 'Gold crest', parts: [['brows', 0, -39, 0.62], ['beard', 0, 72, 0.74]], kanji: [97, 34] },
-        { id: 'scarf', name: 'Scarf', at: [1, 82], scale: 0.92, kanji: [97, 30, -28] }, { id: 'obi', name: 'Obi sash', at: [0, 114], scale: 0.8, kanji: [64, 38] },
-        { id: 'cape', name: 'Cape', at: [0, 66], scale: 1.12, back: true }],
-      // grip: the held point, as a share of the picture from its anchor; tilt in degrees.
-      // A stick (handle) goes under the hand, which closes over it; a thing held
-      // up (front) goes over the hand.
-      items: [{ id: 'none', name: 'None' }, { id: 'mallet', name: 'Lucky mallet', grip: [0.15, -0.3], tilt: -10 },
-        { id: 'ema', name: 'Ema', grip: [0, -0.12], tilt: -6, front: true }, { id: 'dango', name: 'Dango', grip: [-0.2, -0.05], tilt: -4 },
-        { id: 'uchiwa', name: 'Uchiwa', grip: [-0.12, -0.05], tilt: -12 }, { id: 'brush', name: 'Brush', grip: [-0.3, -0.1], tilt: -14 },
-        { id: 'onigiri', name: 'Onigiri', grip: [0, -0.1], tilt: -6, front: true }],
-      // a hand at rest holds its item leaning out, away from the body
-      restTilt: -24,
-      kanji: { y: 82, size: 46 },
-      headTop: -70, ground: 135, itemScale: 0.55
+      hats: [{ id: 'none', name: 'None' }, { id: 'kagami', name: 'Kagami mochi' }, { id: 'kasa', name: 'Straw kasa' },
+        { id: 'kabuto', name: 'Paper kabuto' }, { id: 'knit', name: 'Knit cap' }, { id: 'sprout', name: 'Sprout' }],
+      // pieces: an outfit drawn in more than one piece (the crest's brows and beard)
+      outfits: [{ id: 'none', name: 'None' }, { id: 'crest', name: 'Gold crest', pieces: ['brows', 'beard'] },
+        { id: 'scarf', name: 'Scarf' }, { id: 'obi', name: 'Obi sash' }, { id: 'cape', name: 'Cape' }],
+      items: [{ id: 'none', name: 'None' }, { id: 'mallet', name: 'Lucky mallet' }, { id: 'ema', name: 'Ema' }, { id: 'dango', name: 'Dango' },
+        { id: 'uchiwa', name: 'Uchiwa' }, { id: 'brush', name: 'Brush' }, { id: 'onigiri', name: 'Onigiri' }],
+      headTop: -70, ground: 135
     };
+
+    // ── Tuning: where each part sits ──────────────────────────────
+    // One entry per part: x, y (where its anchor goes), s (size), r (turn,
+    // degrees), z (layer: higher is in front). A held item's x, y are from
+    // the hand, in the hand's turned frame, and it has one entry per pose;
+    // over: the hand is drawn again over it, closing on a handle.
+    // The defaults below; the editor ("Tune") saves changes to
+    // mascot-art/tuning.json, which wins.
+    var Z = { shadow: 0, back: 5, body: 10, kanji: 20, outfit: 30, face: 40, hat: 50, item: 60 };
+    var DEFAULTS = (function () {
+      var d = {
+        face: { x: 0, y: 0, s: 1, r: 0, z: Z.face },
+        'kanji.none': { x: 0, y: 82, s: 46, r: 0, z: Z.kanji },
+        'kanji.crest': { x: 0, y: 97, s: 34, r: 0, z: Z.kanji },
+        'kanji.scarf': { x: -28, y: 97, s: 30, r: 0, z: Z.kanji },
+        'kanji.obi': { x: 0, y: 64, s: 38, r: 0, z: Z.kanji },
+        'outfit.crest.brows': { x: 0, y: -39, s: 0.62, r: 0, z: Z.outfit },
+        'outfit.crest.beard': { x: 0, y: 72, s: 0.74, r: 0, z: Z.outfit },
+        'outfit.scarf': { x: 1, y: 82, s: 0.92, r: 0, z: Z.outfit },
+        'outfit.obi': { x: 0, y: 114, s: 0.8, r: 0, z: Z.outfit },
+        'outfit.cape': { x: 0, y: 66, s: 1.12, r: 0, z: Z.back }
+      };
+      var sink = { kagami: 8, kasa: 26, kabuto: 24, knit: 32, sprout: 6 };
+      Object.keys(sink).forEach(function (h) { d['hat.' + h] = { x: 0, y: ART.headTop + sink[h], s: 1, r: 0, z: Z.hat }; });
+      // grip: the held point as a share of the picture; tilt; front: held up, over the hand
+      var items = { mallet: [0.15, -0.3, -10], ema: [0, -0.12, -6, true], dango: [-0.2, -0.05, -4], uchiwa: [-0.12, -0.05, -12],
+        brush: [-0.3, -0.1, -14], onigiri: [0, -0.1, -6, true] };
+      d.items = items;
+      return d;
+    })();
+    var TUNE = {};
+    function tuneKey(kind, o, extra) {
+      if (kind === 'item') return 'item.' + o.item + '.' + o.pose;
+      if (kind === 'kanji') return 'kanji.' + (DEFAULTS['kanji.' + o.outfit] ? o.outfit : 'none');
+      if (kind === 'hat') return 'hat.' + o.hat;
+      if (kind === 'outfit') return 'outfit.' + o.outfit + (extra ? '.' + extra : '');
+      return kind;
+    }
+    function defaultOf(key) {
+      if (DEFAULTS[key]) return DEFAULTS[key];
+      var m = /^item\.([a-z]+)\.([a-z]+)$/.exec(key);
+      if (m && DEFAULTS.items[m[1]] && PARTS) {
+        var g = DEFAULTS.items[m[1]], P = PARTS['item-' + m[1]], k = 0.55;
+        return { x: f(-g[0] * P.w * k), y: f(-g[1] * P.h * k), s: k, r: g[2] + (m[2] === 'rest' ? -24 : 0), z: Z.item, over: !g[3] };
+      }
+      return { x: 0, y: 0, s: 1, r: 0, z: 30 };
+    }
+    function tuneOf(key) { return Object.assign({}, defaultOf(key), TUNE[key] || {}); }
+
     var artPicks = { pose: 'wave', face: 'happy', hat: 'kagami', outfit: 'crest', item: 'mallet', kanji: '字', debug: false };
     try { Object.assign(artPicks, JSON.parse(localStorage.getItem(KEY + '-art') || '{}')); } catch (e) { /* a fresh start */ }
     function saveArt() { try { localStorage.setItem(KEY + '-art', JSON.stringify(artPicks)); } catch (e) { /* private mode */ } }
@@ -1183,39 +1241,50 @@
       var p = PARTS[name], s = scale || 1;
       return '<image href="' + ART_DIR + name + '.png" x="' + f(x - p.ax * s) + '" y="' + f(y - p.ay * s) + '" width="' + f(p.w * s) + '" height="' + f(p.h * s) + '"' + (extra || '') + '/>';
     }
+    // One placed part: an outer group the editor can move while dragging,
+    // then the part's own place, turn and size.
+    function piece(key, name, t, edit) {
+      return '<g' + (edit ? ' data-piece="' + key + '"' : '') + '><g transform="translate(' + f(t.x) + ' ' + f(t.y) + ') rotate(' + f(t.r) + ')">'
+        + img(name, 0, 0, t.s) + '</g></g>';
+    }
     function drawn(o) {
       var size = o.size || 96;
-      if (!PARTS) return '<svg class="m" viewBox="-170 -190 340 340" width="' + size + '" height="' + size + '"></svg>';
-      var body = 'body-' + o.pose, B = PARTS[body];
-      var hat = byId(ART.hats, o.hat), outfit = byId(ART.outfits, o.outfit), item = byId(ART.items, o.item);
-      var s = '<ellipse class="art-shadow" cx="0" cy="' + ART.ground + '" rx="72" ry="8"/>';
-      var dress = outfit.id === 'none' ? '' : outfit.parts
-        ? outfit.parts.map(function (q) { return img('outfit-' + q[0], q[1], q[2], q[3]); }).join('')
-        : img('outfit-' + outfit.id, outfit.at[0], outfit.at[1], outfit.scale);
-      var held = '', H = B.hand;
-      if (item.id !== 'none') {
-        var P = PARTS['item-' + item.id], k = ART.itemScale;
-        var gx = item.grip[0] * P.w * k, gy = item.grip[1] * P.h * k;
-        var tilt = (item.tilt || 0) + (o.pose === 'rest' ? ART.restTilt : 0);
-        held = '<g transform="translate(' + H[0] + ' ' + H[1] + ') rotate(' + tilt + ')">' + img('item-' + item.id, -gx, -gy, k) + '</g>';
-        // a stick goes under the hand: the hand is drawn again over it
-        if (!item.front) held += img('hand-' + o.pose, H[0], H[1]);
+      var vb = '-170 -190 340 340';
+      if (!PARTS) return '<svg class="m" viewBox="' + vb + '" width="' + size + '" height="' + size + '"></svg>';
+      var B = PARTS['body-' + o.pose], edit = o.edit;
+      var layers = [];
+      var add = function (z, svg) { layers.push({ z: z, i: layers.length, svg: svg }); };
+      add(Z.shadow, '<ellipse class="art-shadow" cx="0" cy="' + ART.ground + '" rx="72" ry="8"/>');
+      add(Z.body, img('body-' + o.pose, 0, 0));
+      var outfit = byId(ART.outfits, o.outfit);
+      if (outfit.id !== 'none') {
+        (outfit.pieces || [null]).forEach(function (p) {
+          var key = tuneKey('outfit', o, p), t = tuneOf(key);
+          add(t.z, piece(key, 'outfit-' + (p || outfit.id), t, edit));
+        });
       }
-      if (outfit.back) s += dress;
-      s += img(body, 0, 0);
-      var K = outfit.kanji || [ART.kanji.y, ART.kanji.size];
-      s += kanjiText(o.kanji, 'art-kan', K[1], K[2] || 0, K[0]);
-      if (outfit.id !== 'none' && !outfit.back) s += dress;
-      s += img('face-' + o.face, 0, 0, B.pw / PARTS['face-' + o.face].pw);
-      if (hat.id !== 'none') s += img('hat-' + hat.id, 0, ART.headTop + hat.sink);
-      // a held item is in front of everything, a hat's brim included
-      s += held;
+      var kk = tuneKey('kanji', o), kt = tuneOf(kk);
+      add(kt.z, '<g' + (edit ? ' data-piece="' + kk + '"' : '') + '><g transform="translate(' + f(kt.x) + ' ' + f(kt.y) + ') rotate(' + f(kt.r) + ')">'
+        + kanjiText(o.kanji, 'art-kan', f(kt.s), 0, 0) + '</g></g>');
+      var ft = tuneOf('face');
+      add(ft.z, piece('face', 'face-' + o.face, Object.assign({}, ft, { s: ft.s * B.pw / PARTS['face-' + o.face].pw }), edit));
+      if (o.hat !== 'none') { var hk = tuneKey('hat', o), ht = tuneOf(hk); add(ht.z, piece(hk, 'hat-' + o.hat, ht, edit)); }
+      if (o.item !== 'none') {
+        var ik = tuneKey('item', o), it = tuneOf(ik), H = B.hand;
+        // the item turns about the hand
+        add(it.z, '<g' + (edit ? ' data-piece="' + ik + '"' : '') + '><g transform="translate(' + H[0] + ' ' + H[1] + ') rotate(' + f(it.r) + ')">'
+          + img('item-' + o.item, it.x, it.y, it.s) + '</g></g>');
+        // a handle goes under the hand: the hand is drawn again over it
+        if (it.over) add(it.z + 0.5, img('hand-' + o.pose, H[0], H[1]));
+      }
+      layers.sort(function (a, b) { return a.z - b.z || a.i - b.i; });
+      var s = layers.map(function (l) { return l.svg; }).join('');
       if (o.debug) {
         var H2 = B.hand;
         s += '<circle class="art-dot" cx="0" cy="0" r="4"/><circle class="art-dot" cx="' + H2[0] + '" cy="' + H2[1] + '" r="4"/>'
-          + '<circle class="art-dot" cx="0" cy="' + ART.headTop + '" r="4"/><circle class="art-dot" cx="0" cy="' + ART.kanji.y + '" r="4"/>';
+          + '<circle class="art-dot" cx="0" cy="' + ART.headTop + '" r="4"/>';
       }
-      return '<svg class="m" viewBox="-170 -190 340 340" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(o.kanji + ' · Daruma') + '">' + s + '</svg>';
+      return '<svg class="m" viewBox="' + vb + '" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(o.kanji + ' · Daruma') + '">' + s + '</svg>';
     }
     function artSeg(key, list, label, kanji) {
       return '<div class="ma-opt"><p class="ma-label">' + label + '</p><div class="ma-seg">'
@@ -1228,10 +1297,9 @@
     function renderArt() {
       $('art-opts').innerHTML = artSeg('kanji', ALL, 'Kanji', true) + artSeg('pose', ART.poses, 'Pose') + artSeg('face', ART.faces, 'Face')
         + artSeg('hat', ART.hats, 'Hat') + artSeg('outfit', ART.outfits, 'Outfit') + artSeg('item', ART.items, 'Held item')
-        + '<label class="ma-check"><input type="checkbox" id="art-debug"' + (artPicks.debug ? ' checked' : '') + '> Show the anchors (face patch, hand, head top, kanji)</label>';
-      var pick = function (extra) { return Object.assign({}, artPicks, extra); };
-      $('art-stage').innerHTML = panes(function () { return drawn(pick({ size: 200 })); });
-      $('art-sizes').innerHTML = panes(function () { return [120, 64, 40].map(function (n) { return drawn(pick({ size: n, debug: false })); }).join(''); });
+        + '<label class="ma-check"><input type="checkbox" id="art-debug"' + (artPicks.debug ? ' checked' : '') + '> Show the anchors (face patch, hand, head top)</label>';
+      renderArtStage();
+      renderTuner();
       var row = function (title, list, key, extra) {
         return '<div><div class="ma-row-head"><h3>' + title + '</h3></div><div class="ma-items">'
           + list.filter(function (x) { return x.id !== 'none'; }).map(function (x) {
@@ -1246,7 +1314,202 @@
       $('art-gallery').innerHTML = row('Poses', ART.poses, 'pose') + row('Faces', ART.faces, 'face') + row('Hats', ART.hats, 'hat')
         + row('Outfits', ART.outfits, 'outfit') + row('Held items', ART.items, 'item', { pose: 'wave' });
     }
-    fetch(ART_DIR + 'parts.json').then(function (r) { return r.json(); }).then(function (j) { PARTS = j; renderArt(); });
+    function renderArtStage() {
+      var pick = function (extra) { return Object.assign({}, artPicks, extra); };
+      $('art-stage').innerHTML = panes(function () { return drawn(pick({ size: 200 })); });
+      $('art-sizes').innerHTML = panes(function () { return [120, 64, 40].map(function (n) { return drawn(pick({ size: n, debug: false })); }).join(''); });
+    }
+
+    // ── The editor ────────────────────────────────────────────────
+    // Drag a part on the big stage to move it; the fields and sliders set
+    // its place, size, turn and layer. Changes are kept in this browser at
+    // once and written to mascot-art/tuning.json with Save.
+    var sel = 'face', dirty = false;
+    try {
+      var draft = JSON.parse(localStorage.getItem(KEY + '-tune') || 'null');
+      if (draft) { TUNE = draft.tune || {}; dirty = !!draft.dirty; }
+    } catch (e) { /* a fresh start */ }
+    function keepDraft() { try { localStorage.setItem(KEY + '-tune', JSON.stringify({ tune: TUNE, dirty: dirty })); } catch (e) { /* private mode */ } }
+    function partsOnStage() {
+      var o = artPicks, list = [];
+      if (o.hat !== 'none') list.push({ key: tuneKey('hat', o), name: 'Hat: ' + byId(ART.hats, o.hat).name });
+      var outfit = byId(ART.outfits, o.outfit);
+      if (outfit.id !== 'none') (outfit.pieces || [null]).forEach(function (p) {
+        list.push({ key: tuneKey('outfit', o, p), name: outfit.name + (p ? ' (' + p + ')' : '') });
+      });
+      if (o.item !== 'none') list.push({ key: tuneKey('item', o), name: byId(ART.items, o.item).name + ' (' + byId(ART.poses, o.pose).name.toLowerCase() + ')' });
+      list.push({ key: 'face', name: 'Face (every face)' });
+      list.push({ key: tuneKey('kanji', o), name: 'Kanji' + (o.outfit !== 'none' && DEFAULTS['kanji.' + o.outfit] ? ' with ' + outfit.name.toLowerCase() : '') });
+      return list;
+    }
+    function setTune(key, change) {
+      TUNE[key] = Object.assign(tuneOf(key), change);
+      Object.keys(TUNE[key]).forEach(function (k) { if (typeof TUNE[key][k] === 'number') TUNE[key][k] = Math.round(TUNE[key][k] * 100) / 100; });
+      dirty = true; keepDraft();
+    }
+    function field(id, label, value, min, max, step) {
+      return '<label class="tn-field"><span>' + label + '</span>'
+        + '<input type="range" data-tune="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '">'
+        + '<input type="number" data-tune="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '"></label>';
+    }
+    function renderTuner() {
+      if (!PARTS) return;
+      var list = partsOnStage();
+      if (!list.some(function (p) { return p.key === sel; })) sel = list[0].key;
+      var o = Object.assign({}, artPicks, { size: 460, edit: true, debug: false });
+      $('tn-stage').innerHTML = '<div class="ma-pane pane-light">' + drawn(o) + '</div>';
+      var t = tuneOf(sel), isKanji = sel.indexOf('kanji.') === 0, isItem = sel.indexOf('item.') === 0;
+      // the layers, front first, so Forward and Back read top to bottom
+      var order = layerList(o);
+      $('tn-controls').innerHTML = '<div class="ma-opt"><p class="ma-label">Part (or tap it on the stage)</p><div class="ma-seg">'
+        + list.map(function (p) { return '<button type="button" data-sel="' + p.key + '" aria-pressed="' + (p.key === sel) + '">' + esc(p.name) + '</button>'; }).join('')
+        + '</div></div>'
+        + field('x', 'Across', t.x, -170, 170, 1) + field('y', 'Up and down', t.y, -190, 190, 1)
+        + (isKanji ? field('s', 'Size', t.s, 10, 90, 1) : field('s', 'Size', t.s, 0.2, 2.5, 0.01))
+        + field('r', 'Turn', t.r, -180, 180, 1)
+        + (isItem ? '<label class="ma-check"><input type="checkbox" id="tn-over"' + (t.over ? ' checked' : '') + '> The hand closes over it (a handle); off: held in front of the hand</label>' : '')
+        + '<div class="ma-opt"><p class="ma-label">Layer, front first</p><ol class="tn-layers">'
+        + order.map(function (l) { return '<li' + (l.key === sel ? ' class="is-sel"' : '') + '>' + esc(l.name) + '</li>'; }).join('') + '</ol>'
+        + '<div class="btn-row"><button type="button" class="btn btn-secondary btn-small" data-z="1">Bring forward</button>'
+        + '<button type="button" class="btn btn-secondary btn-small" data-z="-1">Send back</button></div></div>'
+        + '<div class="btn-row">'
+        + (isItem ? '<button type="button" class="btn btn-secondary btn-small" id="tn-poses">Copy to the other poses</button>' : '')
+        + '<button type="button" class="btn btn-secondary btn-small" id="tn-reset">Reset this part</button></div>'
+        + '<div class="btn-row"><button type="button" class="btn btn-primary btn-small" id="tn-save">Save to file</button>'
+        + '<button type="button" class="btn btn-secondary btn-small" id="tn-copy">Copy as text</button></div>'
+        + '<p class="ma-desc" id="tn-status">' + (dirty ? 'Changes not saved to the file yet.' : 'Saved.') + '</p>';
+      outline();
+    }
+    // Every layer on the stage, front first, with the parts the editor can move.
+    function layerList(o) {
+      var B = { key: 'body', name: 'Body', z: Z.body }, out = [B, { key: 'shadow', name: 'Shadow', z: Z.shadow }];
+      partsOnStage().forEach(function (p) { out.push({ key: p.key, name: p.name, z: tuneOf(p.key).z }); });
+      if (o.item !== 'none' && tuneOf(tuneKey('item', o)).over) out.push({ key: 'hand', name: 'Hand (over the item)', z: tuneOf(tuneKey('item', o)).z + 0.5 });
+      return out.sort(function (a, b) { return b.z - a.z; });
+    }
+    function outline() {
+      var svg = $('tn-stage').querySelector('svg'), g = svg && svg.querySelector('[data-piece="' + sel + '"]');
+      if (!g) return;
+      var b = g.getBBox(), pad = 3;
+      svg.insertAdjacentHTML('beforeend', '<rect class="tn-sel" x="' + f(b.x - pad) + '" y="' + f(b.y - pad) + '" width="' + f(b.width + pad * 2) + '" height="' + f(b.height + pad * 2) + '"/>');
+    }
+    function afterChange() { renderTuner(); renderArtStage(); }
+
+    // Moving by dragging: the outer group follows the pointer, then the
+    // move is written into the part's place when the pointer lets go.
+    var drag = null;
+    function svgPoint(svg, e) {
+      var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+      return p.matrixTransform(svg.getScreenCTM().inverse());
+    }
+    $('tn-stage').addEventListener('pointerdown', function (e) {
+      var g = e.target.closest('[data-piece]');
+      if (!g) return;
+      var svg = g.ownerSVGElement;
+      if (sel !== g.dataset.piece) { sel = g.dataset.piece; renderTuner(); g = $('tn-stage').querySelector('[data-piece="' + sel + '"]'); svg = g.ownerSVGElement; }
+      drag = { g: g, svg: svg, start: svgPoint(svg, e), d: { x: 0, y: 0 } };
+      $('tn-stage').setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    $('tn-stage').addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var p = svgPoint(drag.svg, e);
+      drag.d = { x: p.x - drag.start.x, y: p.y - drag.start.y };
+      drag.g.setAttribute('transform', 'translate(' + f(drag.d.x) + ' ' + f(drag.d.y) + ')');
+      var r = drag.svg.querySelector('.tn-sel');
+      if (r) r.setAttribute('transform', 'translate(' + f(drag.d.x) + ' ' + f(drag.d.y) + ')');
+    });
+    function endDrag() {
+      if (!drag) return;
+      var d = drag.d, t = tuneOf(sel);
+      drag = null;
+      if (!d.x && !d.y) return;
+      if (sel.indexOf('item.') === 0) {
+        // an item's place is in the hand's turned frame
+        var a = -t.r * Math.PI / 180;
+        d = { x: d.x * Math.cos(a) - d.y * Math.sin(a), y: d.x * Math.sin(a) + d.y * Math.cos(a) };
+      }
+      setTune(sel, { x: t.x + d.x, y: t.y + d.y });
+      afterChange();
+    }
+    $('tn-stage').addEventListener('pointerup', endDrag);
+    $('tn-stage').addEventListener('pointercancel', endDrag);
+
+    // Arrow keys nudge the part (Shift: 10 at a time).
+    $('tn-stage').addEventListener('keydown', function (e) {
+      var step = e.shiftKey ? 10 : 1, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      var t = tuneOf(sel);
+      setTune(sel, { x: t.x + d[0], y: t.y + d[1] });
+      afterChange();
+    });
+
+    $('tn-controls').addEventListener('input', function (e) {
+      var k = e.target.dataset.tune;
+      if (!k) return;
+      var v = parseFloat(e.target.value);
+      if (isNaN(v)) return;
+      var change = {}; change[k] = v;
+      setTune(sel, change);
+      // keep the slider and the number in step without redrawing the fields
+      Array.prototype.forEach.call($('tn-controls').querySelectorAll('[data-tune="' + k + '"]'), function (x) { if (x !== e.target) x.value = v; });
+      var o = Object.assign({}, artPicks, { size: 460, edit: true, debug: false });
+      $('tn-stage').innerHTML = '<div class="ma-pane pane-light">' + drawn(o) + '</div>';
+      outline();
+      $('tn-status').textContent = 'Changes not saved to the file yet.';
+      renderArtStage();
+    });
+    $('tn-controls').addEventListener('change', function (e) {
+      if (e.target.id === 'tn-over') { setTune(sel, { over: e.target.checked }); afterChange(); }
+    });
+    $('tn-controls').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.sel) { sel = b.dataset.sel; renderTuner(); return; }
+      if (b.dataset.z) {
+        // step past the next layer in that direction
+        var o = artPicks, order = layerList(o).slice().reverse(), i = order.findIndex(function (l) { return l.key === sel; });
+        var j = i + parseInt(b.dataset.z, 10);
+        if (j < 0 || j >= order.length) return;
+        var other = order[j].z;
+        setTune(sel, { z: other + (b.dataset.z === '1' ? 1 : -1) });
+        afterChange();
+        return;
+      }
+      if (b.id === 'tn-reset') { delete TUNE[sel]; dirty = true; keepDraft(); afterChange(); return; }
+      if (b.id === 'tn-poses') {
+        var t = tuneOf(sel), base = sel.replace(/\.[a-z]+$/, '');
+        ART.poses.forEach(function (p) { if (base + '.' + p.id !== sel) TUNE[base + '.' + p.id] = Object.assign({}, t); });
+        dirty = true; keepDraft(); afterChange();
+        $('tn-status').textContent = 'Copied to the other poses; not saved to the file yet.';
+        return;
+      }
+      if (b.id === 'tn-save') {
+        $('tn-status').textContent = 'Saving…';
+        fetch(TUNE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(TUNE) })
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(function () { dirty = false; keepDraft(); $('tn-status').textContent = 'Saved to review/mascot-art/tuning.json.'; })
+          .catch(function () { $('tn-status').textContent = 'Couldn’t save: the page needs the PHP server (php -S). Use Copy as text instead.'; });
+        return;
+      }
+      if (b.id === 'tn-copy') {
+        var text = JSON.stringify(TUNE, null, 1);
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { $('tn-status').textContent = 'Copied.'; });
+        else window.prompt('Copy this:', text);
+      }
+    });
+
+    var TUNE_URL = 'mascot-art/tuning.php';
+    Promise.all([
+      fetch(ART_DIR + 'parts.json').then(function (r) { return r.json(); }),
+      fetch(TUNE_URL).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+    ]).then(function (res) {
+      PARTS = res[0];
+      // unsaved changes in this browser win over the file
+      if (!dirty) TUNE = res[1] && !Array.isArray(res[1]) ? res[1] : {};
+      renderArt();
+    });
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-art]');
       if (!b) return;
