@@ -1,6 +1,6 @@
 # Data sources and licences
 
-`data/candidates.json` and `data/parts.json` are built by `tools/build_data.py` from the sources below. Each one is credited here with the exact version used. The script also writes this list into `meta.sources` of `candidates.json`.
+`data/candidates.json` and `data/parts.json` are built by `tools/build_data.py` from the sources below, and `data/idioms.json` by `tools/build_idioms.py` from the full JMdict. Each one is credited here with the exact version used. The script also writes this list into `meta.sources` of `candidates.json`.
 
 Because they adapt CC BY-SA material, both files are shared under **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>). KanjiVG's CC BY-SA 3.0 lets adaptations use a later version of the same licence.
 
@@ -28,6 +28,13 @@ Because they adapt CC BY-SA material, both files are shared under **CC BY-SA 4.0
 - **Licence:** Creative Commons Attribution-ShareAlike 4.0, under the EDRDG licence terms: <https://www.edrdg.org/edrdg/licence.html>
 - **Used for:** the 2 to 4 kanji words: spelling, whether that spelling is common, kana reading, up to 3 English glosses and the JMdict entry number.
 
+### The full JMdict, for the idioms
+
+- **URL:** <https://github.com/scriptin/jmdict-simplified/releases/download/3.6.2%2B20261102210542/jmdict-eng-3.6.2%2B20261102210542.json.zip>
+- **Version:** the same release as above, jmdict-simplified 3.6.2+20261102210542 (JMdict dated 2026-11-02). File `jmdict-eng`: English glosses, every entry (about 219,000; 11.5 MB zipped), since the common file has only 50 四字熟語.
+- **Licence:** Creative Commons Attribution-ShareAlike 4.0, under the EDRDG licence terms, as above.
+- **Used for:** `data/idioms.json` (step 10.4a): every entry tagged `yoji` (四字熟語) with a four-kanji spelling in jōyō kanji, with its spelling, kana reading, up to 3 English glosses, whether a spelling is common and the JMdict entry number. The game's idiom list in `data/game/answers.json` carries the reading and the glosses where no hand-written meaning replaces them.
+
 ## JLPT vocabulary levels: Jonathan Waller's lists, via yomitan-jlpt-vocab
 
 - **By:** lists by Jonathan Waller (JLPT Resources, tanos.co.uk). JMdict entry numbers added by Stephen Kraus (stephenmk) in yomitan-jlpt-vocab.
@@ -48,6 +55,7 @@ Because they adapt CC BY-SA material, both files are shared under **CC BY-SA 4.0
 - **Version:** the pages say "Updated: November 21, 2010". The snapshots are from July and August 2020, the last ones the archive holds (later captures are server errors). Counts: N5 79, N4 166, N3 367, N2 367, N1 1232.
 - **Licence:** Creative Commons Attribution ("CC BY", no version given). Waller's "Use my data!" page says that everything on the site that isn't for sale is CC BY, with credit to the site: <https://web.archive.org/web/20251114165345/http://www.tanos.co.uk/jlpt/sharing/>
 - **Used for:** each kanji's `jlpt` level, and so which kanji can be answers (N5 to N3) and which kanji a word may use.
+- **Gaps:** 14 grade 1–6 kanji are on none of his lists: 分 可 孝 無 畑 的 身 里 and the prefecture kanji 岡 埼 栃 茨 阜 阪. This is his data, not the snapshot or the parsing: every capture of the N5 page from 2012 to 2020, his `KanjiList.N5.pdf` and his Mnemosyne deck have the same 79 kanji without 分, and kanji-data (<https://github.com/davidluzgouveia/kanji-data>), which copies his levels, has the same counts and the same gaps. Eight of them get a level by hand (see "Hand edits" below).
 
 ## Noto Sans JP and Noto Serif JP coverage (Google Fonts)
 
@@ -61,7 +69,9 @@ Because they adapt CC BY-SA material, both files are shared under **CC BY-SA 4.0
 Some dictionary data is replaced by hand (2026-11-12, the native audit), and `tools/compile_game.py` puts it into `data/game/`:
 
 - `data/meanings-en.json`: English meanings for 57 one-kanji answers and 17 words, where KANJIDIC's keywords ("work, (kokuji)" for 働) or JMdict's rarer senses ("financial situation" for 台所) misled. Adapted from KANJIDIC and JMdict, under the same CC BY-SA 4.0.
+- `data/jlpt-kanji-added.json` (2026-12-18, read by `tools/build_data.py`): JLPT levels for 8 kanji Waller's kanji lists leave out, each set from the easiest of his vocabulary lists (yomitan-jlpt-vocab 2025.08.01.0, above) with a word written with it: 分 N5 (自分), 無 N4 (無理), 可 N3 (可能), 的 N3 (目的), 身 N3 (出身), 畑 N3 (畑), 孝 N2 (孝行), 里 N1 (郷里). The prefecture kanji 岡 埼 栃 茨 阜 阪 are in no word of his and stay without a level. The build stops if Waller's lists ever include one of the 8.
 - `data/one-kanji.json`: the one-kanji answers' readings as the jōyō table (2010) lists them, a subset of KANJIDIC's, and the word each stem is known by (選ぶ).
+- `data/idioms-hand.json` (2026-12-18, `docs/IDIOM-AUDIT.md`): the native reader's Keep or Cut for each idiom, and English and Japanese meanings for the 405 suggested keeps. The English is adapted from JMdict, under the same CC BY-SA 4.0.
 
 ## Crediting in the app
 

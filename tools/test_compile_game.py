@@ -260,6 +260,94 @@ class Hand(unittest.TestCase):
                 self.assertTrue(entry["word"].startswith(k), f"{k}: {entry['word']}")
 
 
+IDIOMS = {"idioms": [
+    {"word": "明明白白", "reading": "めいめいはくはく", "meanings": ["clear"], "jmdict": "1", "common": False, "jlpt": 3, "parts": 12},
+    {"word": "時々刻々", "reading": "じじこっこく", "meanings": ["hourly"], "jmdict": "2", "common": False, "jlpt": 3,
+     "parts": 8, "kanji": "時時刻刻"},
+]}
+IDIOM_LISTS = {**TEST_LISTS, "idiom": {"source": "idioms", "lengths": (4,), "daily": False}}
+
+
+def idiom_review(*keep, words=()):
+    return {"decisions": {w: "keep" for w in words}, "idioms": {w: "keep" for w in keep}}
+
+
+class Idioms(unittest.TestCase):
+    def compile_(self, rev, idioms=IDIOMS):
+        return cg.compile_answers(CANDIDATES, rev, None, BEFORE, EPOCH, IDIOM_LISTS, idioms)
+
+    def test_the_idiom_list_takes_its_own_keep_words(self):
+        doc, report = self.compile_(idiom_review("時々刻々", words=("明", "日本")))
+        self.assertEqual(doc["answers"]["idiom"], ["時々刻々"])
+        self.assertEqual(doc["answers"]["1"], ["明"])
+        self.assertEqual(doc["words"]["時々刻々"], ["じじこっこく", ["hourly"]])
+        self.assertEqual(report["idioms"]["keep"], 1)
+
+    def test_an_idiom_kept_as_a_word_is_not_an_idiom_answer(self):
+        doc, _ = self.compile_({"decisions": {"明明白白": "keep"}, "idioms": {"時々刻々": "cut"}})
+        self.assertEqual(doc["answers"]["idiom"], [])
+
+    def test_idiom_decisions_never_change_the_main_list(self):
+        before, _ = self.compile_(idiom_review(words=("明", "日本")))
+        after, _ = self.compile_(idiom_review("明明白白", "時々刻々", words=("明", "日本")))
+        self.assertEqual({k: v for k, v in before["answers"].items() if k != "idiom"},
+                         {k: v for k, v in after["answers"].items() if k != "idiom"})
+
+    def test_idioms_take_any_number_of_parts(self):
+        # 明明白白's kanji aren't all in the fixture, so it has no part count at all.
+        doc, _ = self.compile_(idiom_review("明明白白"))
+        self.assertEqual(doc["answers"]["idiom"], ["明明白白"])
+
+    def test_keep_words_that_are_not_idiom_candidates_are_left_out(self):
+        doc, report = self.compile_(idiom_review("一石二鳥"))
+        self.assertEqual(doc["answers"]["idiom"], [])
+        self.assertEqual(report["idioms"]["not_candidates"], ["一石二鳥"])
+
+    def test_no_idioms_file_means_an_empty_list(self):
+        doc, _ = self.compile_(idiom_review("時々刻々"), idioms=None)
+        self.assertEqual(doc["answers"]["idiom"], [])
+
+    def test_hand_meanings_go_to_words_and_meanings(self):
+        doc, _ = self.compile_(idiom_review("時々刻々", "明明白白"))
+        en, ja = cg.idiom_meanings({"keep": {"時々刻々": {"en": ["moment by moment"], "ja": "どんどん移り変わるさま"}}})
+        cg.apply_hand(doc, en, {})
+        meanings, report = cg.compile_meanings(doc["answers"], {"ja": ja})
+        self.assertEqual(doc["words"]["時々刻々"][1], ["moment by moment"])
+        self.assertEqual(doc["words"]["明明白白"][1], ["clear"], "no hand meaning: JMdict's")
+        self.assertEqual(meanings["ja"], {"時々刻々": "どんどん移り変わるさま"})
+        self.assertEqual(report["ja"]["missing"], ["明明白白"])
+
+    def test_the_real_idiom_list_is_four_kanji_with_no_part_rule(self):
+        self.assertEqual(cg.LISTS["idiom"]["source"], "idioms")
+        self.assertEqual(cg.LISTS["idiom"]["lengths"], (4,))
+        self.assertNotIn("parts", cg.LISTS["idiom"])
+
+    def test_a_list_not_shipped_is_counted_but_not_written(self):
+        lists = {**TEST_LISTS, "idiom": {**IDIOM_LISTS["idiom"], "ship": False}}
+        doc, report = cg.compile_answers(CANDIDATES, idiom_review("明明白白"), None, BEFORE, EPOCH, lists, IDIOMS)
+        self.assertNotIn("idiom", doc["answers"])
+        self.assertNotIn("明明白白", doc["words"])
+        self.assertEqual(report["lists"]["idiom"]["answers"], 1)
+        self.assertFalse(report["lists"]["idiom"]["shipped"])
+
+    def test_the_real_hand_file_agrees_with_the_candidates(self):
+        hand_file = cg.read_json(cg.IDIOMS_HAND_FILE)
+        idioms = cg.read_json(cg.IDIOMS_FILE)
+        if hand_file is None or idioms is None:
+            self.skipTest("no data/idioms.json or data/idioms-hand.json")
+        words = set(cg.idiom_words(idioms))
+        keep, cut = hand_file["keep"], hand_file["cut"]
+        self.assertEqual(sorted(set(keep) - words), [], "kept idioms that aren't candidates")
+        self.assertEqual(sorted(set(cut) - words), [], "cut idioms that aren't candidates")
+        self.assertEqual(sorted(set(keep) & set(cut)), [], "both kept and cut")
+        for word, entry in keep.items():
+            self.assertTrue(entry["en"] and entry["ja"], f"{word}: a meaning is missing")
+            self.assertFalse(cg.shows_answer(word.replace("々", ""), entry["ja"]),
+                             f"{word}: its Japanese meaning shows a kanji of the idiom")
+        for word, why in cut.items():
+            self.assertIn(why.split(":")[0], hand_file["_why"], f"{word}: unknown reason {why!r}")
+
+
 class Files(unittest.TestCase):
     def test_answers_text_is_valid_json(self):
         doc, _ = compile_(review("明", "海", "日本", "本日"))

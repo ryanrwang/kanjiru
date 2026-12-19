@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Idiom review · Kanjiru</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <script src="../tokens.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="review.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1 class="brand">
+      <span class="brand-kanji" lang="ja">熟</span>
+      <span class="brand-name">Idiom review</span>
+    </h1>
+    <div class="header-actions">
+      <a class="chip" href="./">Word review</a>
+      <span class="pill" id="save-status">Loading…</span>
+    </div>
+  </header>
+
+  <main class="app-main review-main">
+    <section class="card review-controls" aria-label="Filters">
+      <p class="review-note">
+        四字熟語 from the full JMdict whose kanji are all jōyō. Claude read each as a native reader would
+        (docs/IDIOM-AUDIT.md) and suggests Keep or Cut; only your own Keep puts an idiom in the game.
+        Meanings are hand-written; the dictionary's glosses are under them.
+      </p>
+      <div class="filter-group" id="filter-suggest" role="group" aria-label="Suggestion"></div>
+      <div class="filter-group" id="filter-status" role="group" aria-label="Your decision"></div>
+      <div class="filter-group" id="filter-level" role="group" aria-label="Hardest kanji"></div>
+      <input class="review-search" id="search" type="search" placeholder="Search idiom, reading or meaning" autocomplete="off">
+      <p class="review-counts" id="counts"></p>
+    </section>
+
+    <div class="review-bulk">
+      <button class="chip" type="button" id="bulk-accept">Take the suggestion for every pending idiom on this page</button>
+      <button class="chip" type="button" id="download">Download review.json</button>
+    </div>
+
+    <ol class="review-list" id="list"></ol>
+
+    <nav class="review-pager" id="pager" aria-label="Pages"></nav>
+  </main>
+
+  <script type="module" src="idioms.js"></script>
+</body>
+</html>
