@@ -151,6 +151,10 @@ export function openPoints(root, ctx) {
   const previewRow = el('div', { class: 'look-preview', 'aria-hidden': 'true' });
   let previewTimer = 0;
   let previewLook = '';
+  // What the loop plays: 'tiles' (the guess's reveal), 'effect' (a solved
+  // row and its win effect) or 'all' (one, then the other), by the slot
+  // last tapped.
+  let previewFocus = 'all';
 
   // Each example plays once by itself, the first time it's on screen.
   const seen = new Set();
@@ -315,13 +319,16 @@ export function openPoints(root, ctx) {
   }
 
   // The selected look on a row of tiles, sticky under the header through
-  // the colours, reveals and effects (2026-12-19, the user asked): a guess
-  // in the tile reveal, then a solved row and the win effect, over and
-  // over, slowly. Selected: a locked look whose details are open (so it
-  // can be seen before it's bought), else the one in use. A new reveal or
-  // effect starts it again from the top. Under reduced motion, the guess,
-  // still.
+  // the colours, reveals and effects (2026-12-19, the user asked), over and
+  // over, slowly. A tile reveal tapped: a guess in it, again and again; a
+  // win effect tapped: a solved row and the effect, again and again (no
+  // reveal first); before either, one then the other. Selected: a locked
+  // look whose details are open (so it can be seen before it's bought),
+  // else the one in use. A tap on a reveal or effect starts it again from
+  // the top. Under reduced motion, the row, still.
   function preview(save) {
+    const tapped = /^skin:(tiles|effect|theme):/.exec(ui.playing || '');
+    if (tapped) previewFocus = tapped[1] === 'theme' ? previewFocus : tapped[1];
     const chosen = (slot) => {
       const pre = `skin:${slot}:`;
       return ui.offer && ui.offer.startsWith(pre) ? ui.offer.slice(pre.length) : save.settings[slot];
@@ -331,8 +338,9 @@ export function openPoints(root, ctx) {
     previewRow.dataset.tiles = tiles;
     previewRow.dataset.effect = effect;
     previewColours(chosen('theme'), save.settings.theme);
-    if (previewLook !== `${tiles}/${effect}`) {
-      previewLook = `${tiles}/${effect}`;
+    const look = `${previewFocus}/${tiles}/${effect}`;
+    if (previewLook !== look || (tapped && tapped[1] !== 'theme')) {
+      previewLook = look;
       previewLoop();
     }
     return previewRow;
@@ -361,8 +369,9 @@ export function openPoints(root, ctx) {
   function previewLoop() {
     clearTimeout(previewTimer);
     const row = previewRow;
+    const focus = previewFocus;
     row.classList.remove('is-new', 'is-playing');
-    row.replaceChildren(...previewTiles(PREVIEW));
+    row.replaceChildren(...previewTiles(focus === 'effect' ? PREVIEW_WON : PREVIEW));
     if (!motion('reveal')) return;
     const tr = window.TOKENS.active().transition;
     const ms = (key) => parseFloat(tr[key]) || 0;
@@ -382,21 +391,29 @@ export function openPoints(root, ctx) {
       void row.offsetWidth;
       row.classList.add('is-new');
     };
-    const guess = () => { reveal(PREVIEW); next(won, revealed() + hold); };
+    // The solved row as it stands, no reveal (a win effect's own loop).
+    const solved = () => {
+      row.classList.remove('is-new', 'is-playing');
+      row.replaceChildren(...previewTiles(PREVIEW_WON));
+      next(celebrate, ms('base'));
+    };
+    const start = focus === 'effect' ? solved : null;
+    const guess = () => { reveal(PREVIEW); next(focus === 'tiles' ? guess : won, revealed() + hold); };
     const won = () => { reveal(PREVIEW_WON); next(celebrate, revealed() + ms('base')); };
+    const again = () => (start || guess);
     const celebrate = () => {
       const id = row.dataset.effect;
-      if (!id || id === 'none') { next(guess, hold); return; }
+      if (!id || id === 'none') { next(again(), hold); return; }
       const tilesNow = [...row.children];
       row.classList.remove('is-new');
       row.replaceChildren(...effectExample(id, { tiles: tilesNow, drawn: PREVIEW_DRAWN, numeral: SEAL }));
       void row.offsetWidth;
       row.classList.add('is-playing');
       // Its pieces play over three long beats (effects.js effectTime()).
-      next(guess, ms('long') * 3 + hold);
+      next(again(), ms('long') * 3 + hold);
     };
-    // The first guess once the row is on the page.
-    next(guess, 0);
+    // The first round once the row is on the page.
+    next(again(), 0);
   }
 
   // A look's example. Colours: three tiles in the skin's own colours, on

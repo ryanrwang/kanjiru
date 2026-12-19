@@ -10,7 +10,8 @@
  * Like Wordle (docs/DESIGN.md, "The puzzle" and "Levels"): every row shows
  * from the start, one cell per part of the answer in writing order, and the
  * parts sit below as a keyboard with Delete and Guess keys. One cell of the
- * next row is selected: a tapped part fills it and the next empty cell is
+ * next row is selected: a tapped part fills it and the next empty cell (or,
+ * when all are full, the next cell along) is
  * selected; tapping a cell selects it. The keyboard keeps the same keys in
  * the same spots for the whole game. A part a power showed (Reveal a part,
  * Reveal a kanji) shows faintly in its empty cell on each new row, and a
@@ -1014,15 +1015,19 @@ export function openGame(root, ctx) {
   }
 
   // A tapped part fills the selected cell, then the next empty cell is
-  // selected (the selection stays put when all are full).
+  // selected; when all are full, the next cell along, so a row being
+  // changed moves on like one being typed (2026-12-19, the user asked; it
+  // used to stay put). The last cell keeps the selection.
   function addPart(id) {
     const filled = ui.active;
     ui.cells[ui.active] = id;
     const n = ui.cells.length;
+    let empty = -1;
     for (let k = 1; k < n; k += 1) {
       const i = (ui.active + k) % n;
-      if (!ui.cells[i]) { ui.active = i; break; }
+      if (!ui.cells[i]) { empty = i; break; }
     }
+    ui.active = empty >= 0 ? empty : Math.min(filled + 1, n - 1);
     say(null, '');
     live.textContent = t('game.cellFilled', { cell: cellName(filled), part: id });
     // The part pops into its cell (styles.css .is-typed), in this draw only.
@@ -1456,8 +1461,9 @@ export function openGame(root, ctx) {
 
   // How far down the page goes to show the result card under the site
   // header (which sticks): all of the card if it fits, else its top under
-  // the header with a strip of the board above it (spacing.xl, 32 px:
-  // the last row's tiles peek out), as far as the page goes. The board
+  // the header with a strip of the board above it (spacing.md, 16 px,
+  // over the usual gap: the last row's tiles peek out; 32 was more than
+  // the user wanted), as far as the page goes. The board
   // may go up out of sight: the card is what's left to read (2026-12-19,
   // the user asked; it used to stop with half the grid in sight, rows of
   // room the card needed). null when the card is in sight already.
@@ -1466,7 +1472,7 @@ export function openGame(root, ctx) {
     const under = head ? head.getBoundingClientRect().bottom : 0;
     const sp = window.TOKENS.active().spacing;
     const gap = parseFloat(sp.md) || 0;
-    const peek = parseFloat(sp.xl) || 0;
+    const peek = parseFloat(sp.md) || 0;
     const card = result.getBoundingClientRect();
     const need = Math.min(card.top - under - gap - peek, card.bottom + gap - window.innerHeight);
     const most = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
