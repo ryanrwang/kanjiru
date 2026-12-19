@@ -27,6 +27,7 @@ Last updated: 2026-12-19.
 - [x] **Native audit (2026-11-12):** the answers and parts read as a native kanji expert (`docs/NATIVE-AUDIT.md`; the report: https://claude.ai/artifact/G3y65AgCHkiqvVWZYByYUR). 52 kanji re-split (茶 母 曜 感 常 周 令 成 …), green cells show the answer's form, the single strokes are keys only at Hard, 442 answers (bound forms such as 景 漢 院 out), and hand-written English meanings and jōyō readings
 - [x] **Shop: new look slots and omikuji (2026-12-18, step 10.1):** board paper, key style and coin design, 4 looks each, one seasonal (New Year, 20 Dec – 15 Jan); omikuji on a shrine page of its own, every number in `js/config/omikuji.js`, each draw a ledger entry, a guarantee from the ledger, about 75% back on average (tested)
 - [x] **Modes (2026-12-19, step 10.2):** a mode picker on the play page (a card per mode, one open at a time, each with its own switches and level, "Play Classic" / "Continue Classic" with its row, New game), win streaks per mode and overall (🔥 beside the points, on each card, the Points page and the result card), and Kanjiru Reverse: the meaning over the board from the start, 4 rows, 0.75× points, no Meaning hint
+- [x] **Idioms (2026-12-19, step 10.4, built overnight, waiting for the user's review):** Kanjiru Idioms plays: four whole kanji a guess from 24 kanji keys (the answer's, decoys sharing a part, others from other idioms, 々 last), a dot on a grey or yellow kanji that shares a part with the answer's kanji in its cell, Hard as Wordle's hard mode (×1.5), all 8 hints on whole kanji, 6 rows, ×1 points (a kanji pays what a part does), the meaning in both languages; its 405 idioms in `data/game/idioms.json`, fetched only when Idioms opens
 - [x] **Apps page card (2026-11-11, Clearful PR #11):** Kanjiru is listed on https://www.ryanrwang.com/apps/ (and clearful.net), with an 800 × 600 dark screenshot of a game in progress, `images/gallery/apps/kanjiru.webp` (item 4 of step 8b)
 - [x] **Mascot art (2026-12-18, step 10.3a):** the Daruma, drawn from Gemini's sprite sheet, cut into layers and placed by hand with the Tune editor on `review/mascot.html` (`review/mascot-art/`); decisions in docs/DESIGN.md, "Shop, modes and album"
 
@@ -46,7 +47,7 @@ You: review words  (any time; the game only uses words marked Keep)
   2. ~~The Apps page card (item 4 of step 8b).~~ Done 2026-11-11 (Clearful PR #11).
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
-- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18) and 10.2 (2026-12-19) are done, so 10.4, 四字熟語, is next (moved ahead of the album, 2026-12-19), then 10.3, the album. 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): 405 idioms in the `idiom` list, ready for 10.4 (which sets `ship: True` on it in `tools/compile_game.py`).
+- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done, so 10.3, the album, is next (10.4b, Idioms Hard with parts, waits for the user). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
 - **Waiting: step 9, the audit follow-ups (agreed 2026-11-11).** Four PRs, planned in full below. 9.1 (tests before every deploy) is small and worth doing before step 10; 9.4 comes before kanji fonts.
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
 - **Words:** 448 answers from 598 Keep words (2026-12-18, after 10 came in with the added JLPT levels: 自分's 分, 無理's 無 …) are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
@@ -349,6 +350,8 @@ Data only (`tools/`, `data/`). The full JMdict (pinned, like the others) for 四
 **Built 2026-12-18:** 1,414 candidates (`tools/build_idioms.py`, `data/idioms.json`), 405 suggested keeps with meanings (`docs/IDIOM-AUDIT.md`, `data/idioms-hand.json`), the review page `review/idioms.html`, and and the `idiom` list. The user took all 405 suggested keeps (marked on the review page, compiled the same day): 405 answers, each with English and Japanese meanings.
 
 ### 10.4 四字熟語: the idiom mode
+
+**Built 2026-12-19, overnight, on branch `claude/idioms-10-4-83ed75`** (not pushed; the user reviews it first). What was built and the calls made without asking are in docs/DESIGN.md, "Built: Idioms (10.4)".
 
 1. **A guess is four whole kanji,** each green, yellow or grey, from a keyboard of kanji (the answer's four and decoys). It brings back `guess: 'kanji'` from the retired Easy level.
 2. **The part mark:** a small mark on a grey or yellow kanji that shares a part with the answer's kanji in that cell, so parts still matter.
