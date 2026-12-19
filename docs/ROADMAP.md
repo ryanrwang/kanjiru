@@ -43,7 +43,7 @@ You: review words  (any time; the game only uses words marked Keep)
   2. ~~The Apps page card (item 4 of step 8b).~~ Done 2026-11-11 (Clearful PR #11).
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
-- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; start with 10.1. 10.3a can run in a parallel thread any time. 10.4a is done (2026-12-18): 405 idioms in the `idiom` list, ready for 10.4.
+- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; start with 10.1. 10.3a can run in a parallel thread any time. 10.4a is done (2026-12-18): 405 idioms in the `idiom` list, ready for 10.4 (which sets `ship: True` on it in `tools/compile_game.py`).
 - **Waiting: step 9, the audit follow-ups (agreed 2026-11-11).** Four PRs, planned in full below. 9.1 (tests before every deploy) is small and worth doing before step 10; 9.4 comes before kanji fonts.
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
 - **Words:** 448 answers from 598 Keep words (2026-12-18, after 10 came in with the added JLPT levels: 自分's 分, 無理's 無 …) are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
@@ -357,6 +357,7 @@ Data only (`tools/`, `data/`). The full JMdict (pinned, like the others) for 四
 1. **A guess is four whole kanji,** each green, yellow or grey, from a keyboard of kanji (the answer's four and decoys). It brings back `guess: 'kanji'` from the retired Easy level.
 2. **Proposed:** a small mark on a guessed kanji that shares a part with the answer's kanji in that cell.
 3. Which switches and hints the mode has, its rows and its points: propose to the user at the start.
+4. Set `ship: True` on the `idiom` list in `tools/compile_game.py` `LISTS` and compile, so `answers.json` carries it (left out until then, 2026-12-18).
 
 ```
 Kanjiru step 10.<n>: <title from docs/ROADMAP.md, step 10>.

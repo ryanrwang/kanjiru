@@ -87,9 +87,13 @@ LOOSE_STROKES = ("丨", "丶", "丿", "乙", "亅")
 # `decisions`; "idioms" is data/idioms.json with its `idioms`. A rule with
 # no `parts` takes any number of parts: an idiom's guess is four whole
 # kanji (docs/DESIGN.md, "Shop, modes and album").
+#
+# `ship`: False builds and counts the list but leaves it out of answers.json,
+# so players don't download a list no mode plays yet. The idiom list waits
+# for its mode (docs/ROADMAP.md, step 10.4): set it True then.
 LISTS = {
     "main": {"lengths": (1, 2, 3, 4), "parts": (4, 6), "without": LOOSE_STROKES, "daily": False},
-    "idiom": {"source": "idioms", "lengths": (4,), "daily": False},
+    "idiom": {"source": "idioms", "lengths": (4,), "daily": False, "ship": False},
 }
 
 # Each source's decisions in data/review.json.
@@ -273,7 +277,11 @@ def compile_answers(candidates: dict, review: dict | None, previous: dict | None
             "without": sorted(left_out),
             "without_tiles": list(rule.get("without", ())),
             "by_length": dict(sorted(lengths.items())),
+            "shipped": rule.get("ship", True),
         }
+        if not rule.get("ship", True):
+            del answers[name]
+            continue
         for word in answers[name]:
             if len(word) > 1 and word not in words:
                 info = infos[source].get(word)
@@ -447,7 +455,8 @@ def main(argv: list[str] | None = None) -> int:
         days = info["answers"]
         note = "a year of dailies" if days >= DAYS_IN_A_YEAR else f"{DAYS_IN_A_YEAR - days} short of a year"
         mix = ", ".join(f"{n} kanji: {c}" for n, c in info["by_length"].items())
-        print(f"  {name}: {days} answers ({note}; {mix or 'none'}); {info['locked']} locked as already played")
+        print(f"  {name}: {days} answers ({note}; {mix or 'none'}); {info['locked']} locked as already played"
+              + ("" if info["shipped"] else "; NOT written to answers.json (ship: False, no mode plays it yet)"))
         if info["without"]:
             tiles = " ".join(info["without_tiles"])
             print(f"    left out, a part is {tiles}: {len(info['without'])} Keep words "

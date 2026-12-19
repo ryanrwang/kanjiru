@@ -322,6 +322,14 @@ class Idioms(unittest.TestCase):
         self.assertEqual(cg.LISTS["idiom"]["lengths"], (4,))
         self.assertNotIn("parts", cg.LISTS["idiom"])
 
+    def test_a_list_not_shipped_is_counted_but_not_written(self):
+        lists = {**TEST_LISTS, "idiom": {**IDIOM_LISTS["idiom"], "ship": False}}
+        doc, report = cg.compile_answers(CANDIDATES, idiom_review("明明白白"), None, BEFORE, EPOCH, lists, IDIOMS)
+        self.assertNotIn("idiom", doc["answers"])
+        self.assertNotIn("明明白白", doc["words"])
+        self.assertEqual(report["lists"]["idiom"]["answers"], 1)
+        self.assertFalse(report["lists"]["idiom"]["shipped"])
+
     def test_the_real_hand_file_agrees_with_the_candidates(self):
         hand_file = cg.read_json(cg.IDIOMS_HAND_FILE)
         idioms = cg.read_json(cg.IDIOMS_FILE)
@@ -364,7 +372,7 @@ class Files(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(rev.read_bytes(), before)
             written = json.loads((out / "answers.json").read_text(encoding="utf-8"))
-            self.assertEqual(written["answers"], {"main": ["時間"], "idiom": []})
+            self.assertEqual(written["answers"], {"main": ["時間"]})
             self.assertEqual(written["meanings"], {"ja": {"時間": "分や秒で計る、ときの長さ"}})
             self.assertIn("明", json.loads((out / "kanji.json").read_text(encoding="utf-8"))["kanji"])
 
