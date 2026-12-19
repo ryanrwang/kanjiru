@@ -204,6 +204,9 @@ Step 3 had three levels picked on the start screen: Easy (guess a kanji from a s
 
 The user asked for a layout overhaul: the header holds only Points and Settings, the main page is the game, and points get a page of their own.
 
+- **Decided — Japanese text has no final 。 (2026-12-19):** the user found 。 uncommon in Japanese UI. No string in `js/i18n/ja.js` ends with 。; a string of two sentences or more keeps 。 between them. Where code joins two strings into one (the omikuji's announcement), the template puts the 。 between. The same sweep smoothed the wording: one verb (解く) across the achievements, pt for points, shorter hint and error lines.
+- **Decided — A mode card's line is short (2026-12-19):** what you guess from what, nothing more ("Guess the word from its parts."): no tries, no part dot. The part dot has no teaching on the card now.
+
 - **Decided — The header:** the brand (it goes home), the points as a pill (it opens the Points page, `#points`) and the gear (Settings, `#settings`). Language and light/dark moved into Settings. On the Points page the brand becomes a breadcrumb, 漢 › Points: 漢 goes home.
 - **Decided — One look for the header's controls (2026-11-10):** the user asked for the gear and the points to look the same. Every control in the header is a bordered pill 40 px high (`layout.headBtn`), round when it holds an icon alone (20 px, `layout.headIcon`): the points and the gear, End game's flag and the hints in a game, and Close.
 - **Decided — Points and Settings are pages (2026-11-10):** the user asked for both to open a page of their own with Close (×) at the top right. On Points, Settings and About the header reads 漢 › the page's name, and Close takes the controls' place; it goes back where you came from (from a game, back to the game). Settings opened from a game leaves it, so a row being typed is kept and comes back with it (`draft` in `js/play/screen.js`). (Before: Settings was a modal sheet.)

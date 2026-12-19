@@ -642,9 +642,9 @@ export default {
   // Each mode: its card's name, the short name its buttons use ("Play
   // Classic"), and a line on how it plays (2026-12-18, the user's names).
   mode: {
-    main: { name: 'Kanjiru Classic', short: 'Classic', desc: 'Guess a word from its parts in {rows} tries.' },
-    reverse: { name: 'Kanjiru Reverse', short: 'Reverse', desc: 'Find the word from its meaning in {rows} tries.' },
-    idiom: { name: 'Kanjiru Idioms', short: 'Idioms', desc: 'Guess the four-kanji idiom. A dot on a kanji: it shares a part with the answer’s kanji there.' },
+    main: { name: 'Kanjiru Classic', short: 'Classic', desc: 'Guess the word from its parts.' },
+    reverse: { name: 'Kanjiru Reverse', short: 'Reverse', desc: 'Guess the word from its meaning.' },
+    idiom: { name: 'Kanjiru Idioms', short: 'Idioms', desc: 'Guess the four-kanji idiom.' },
     k1: { name: 'One kanji', short: 'One kanji', desc: '' },
     k2: { name: 'Two kanji', short: 'Two kanji', desc: '' },
     k3: { name: 'Three kanji', short: 'Three kanji', desc: '' },
