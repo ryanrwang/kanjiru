@@ -233,12 +233,10 @@ export function openShrine(root, ctx) {
         ui.shown = entry;
         ui.fresh = !!(rise || unfold);
         render();
-        // The slip may open below the fold on a phone: once the stick is out
-        // of the box, bring it into view as it unfolds.
-        later(() => {
-          const shown = page.querySelector('.slip');
-          if (shown) shown.scrollIntoView({ block: 'nearest', behavior: unfold ? 'smooth' : 'auto' });
-        }, rise);
+        // Once the stick is out of the box, a smooth scroll centres the slip
+        // in the room under the header; a slip taller than that room starts
+        // just under the header instead (the user asked, 2026-12-18).
+        later(() => toSlip(unfold), rise);
         // Done: Draw again wakes; nothing is drawn again, so a scroll on its
         // way to the slip isn't cut short.
         later(() => {
@@ -258,6 +256,19 @@ export function openShrine(root, ctx) {
         }, rise + unfold);
       }, shake);
     });
+  }
+
+  function toSlip(smooth) {
+    const shown = page.querySelector('.slip');
+    if (!shown) return;
+    const head = document.querySelector('.app-header');
+    const top = head ? head.getBoundingClientRect().bottom : 0;
+    const room = window.innerHeight - top;
+    const box = shown.getBoundingClientRect();
+    const gap = box.height < room ? (room - box.height) / 2 : 0;
+    const y = window.scrollY + box.top - top - gap;
+    const most = document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollTo({ top: Math.max(0, Math.min(y, most)), behavior: smooth ? 'smooth' : 'auto' });
   }
 
   // Scrolls a block into view, under the sticky header, when it isn't
