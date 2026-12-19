@@ -61,6 +61,21 @@ for name, i in (('body-wave', at(212,32,409,233)), ('body-cheer', at(416,32,618,
     c[ys, xs] = fill
     save(name, c, cc, pw=int(x1 - x0), ph=int(y1 - y0))
 
+# Hands: a copy of each body's held hand, drawn again over a held item so
+# the hand closes over it. Where the hand is, from the face patch's middle.
+HANDS = {'rest': (-84, 56), 'wave': (-84, 0), 'cheer': (-84, -1)}
+for pose, (hx, hy) in HANDS.items():
+    name = 'body-' + pose
+    b = np.asarray(Image.open(D + 'parts/' + name + '.png')).copy()
+    cx, cy = hx + out[name]['ax'], hy + out[name]['ay']
+    yy, xx = np.mgrid[0:b.shape[0], 0:b.shape[1]]
+    r = 17
+    b[np.hypot(xx - cx, yy - cy) > r, 3] = 0
+    x0, y0 = max(0, int(cx - r - 1)), max(0, int(cy - r - 1))
+    c = b[y0:int(cy + r + 2), x0:int(cx + r + 2)]
+    save('hand-' + pose, c, (cx - x0, cy - y0))
+    out[name]['hand'] = [hx, hy]
+
 # Faces: only the features, inside the patch.
 for name, i in zip(['happy', 'joy', 'wow', 'sad', 'wish'], [at(22,338,164,437),at(183,338,325,437),at(345,338,487,437),at(506,338,648,437),at(668,338,810,437)]):
     c, _ = cut(i); m = cream_of(c)

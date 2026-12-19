@@ -1146,7 +1146,10 @@
     // ── The drawn Daruma ──────────────────────────────────────────
     // Each part is a picture with an anchor (parts.json): a body's at its
     // face patch's middle, which is (0, 0) here; a face's at its patch's
-    // middle; a hat's and a held item's at the middle of its bottom.
+    // middle; a hat's and a held item's at the middle of its bottom; a
+    // hand's at its middle (the body's 'hand'). Layers, back to front:
+    // shadow, cape, body, the belly's kanji, outfit, face, hat, held item
+    // and the hand over it.
     var ART_DIR = 'mascot-art/parts/';
     var PARTS = null;
     var ART = {
@@ -1154,19 +1157,21 @@
       faces: [{ id: 'happy', name: 'Happy' }, { id: 'joy', name: 'Joy' }, { id: 'wow', name: 'Wow' }, { id: 'sad', name: 'Sad' }, { id: 'wish', name: 'Wish' }],
       // sink: how far the hat comes down over the head
       hats: [{ id: 'none', name: 'None' }, { id: 'kagami', name: 'Kagami mochi', sink: 8 }, { id: 'kasa', name: 'Straw kasa', sink: 26 },
-        { id: 'kabuto', name: 'Paper kabuto', sink: 24 }, { id: 'knit', name: 'Knit cap', sink: 40 }, { id: 'sprout', name: 'Sprout', sink: 6 }],
+        { id: 'kabuto', name: 'Paper kabuto', sink: 24 }, { id: 'knit', name: 'Knit cap', sink: 32 }, { id: 'sprout', name: 'Sprout', sink: 6 }],
       // at: where the part's anchor goes; back: behind the body
       // kanji: where the belly's kanji moves to, [y, size, x], when the outfit takes room
       outfits: [{ id: 'none', name: 'None' }, { id: 'crest', name: 'Gold crest', parts: [['brows', 0, -39, 0.62], ['beard', 0, 72, 0.74]], kanji: [97, 34] },
-        { id: 'scarf', name: 'Scarf', at: [8, 74], scale: 0.72, kanji: [100, 32, -14] }, { id: 'obi', name: 'Obi sash', at: [0, 120], scale: 0.78, kanji: [70, 40] },
+        { id: 'scarf', name: 'Scarf', at: [1, 82], scale: 0.92, kanji: [97, 30, -28] }, { id: 'obi', name: 'Obi sash', at: [0, 114], scale: 0.8, kanji: [64, 38] },
         { id: 'cape', name: 'Cape', at: [0, 66], scale: 1.12, back: true }],
-      // grip: the held point, as a share of the picture from its anchor; tilt in degrees
+      // grip: the held point, as a share of the picture from its anchor; tilt in degrees.
+      // A stick (handle) goes under the hand, which closes over it; a thing held
+      // up (front) goes over the hand.
       items: [{ id: 'none', name: 'None' }, { id: 'mallet', name: 'Lucky mallet', grip: [0.15, -0.3], tilt: -10 },
-        { id: 'ema', name: 'Ema', grip: [0, -0.2], tilt: -6 }, { id: 'dango', name: 'Dango', grip: [-0.2, -0.05], tilt: -4 },
+        { id: 'ema', name: 'Ema', grip: [0, -0.12], tilt: -6, front: true }, { id: 'dango', name: 'Dango', grip: [-0.2, -0.05], tilt: -4 },
         { id: 'uchiwa', name: 'Uchiwa', grip: [-0.12, -0.05], tilt: -12 }, { id: 'brush', name: 'Brush', grip: [-0.3, -0.1], tilt: -14 },
-        { id: 'onigiri', name: 'Onigiri', grip: [0, -0.15], tilt: -6 }],
-      // where the raised (or resting) hand is, per pose
-      hand: { rest: [-88, 62], wave: [-84, 6], cheer: [-82, 4] },
+        { id: 'onigiri', name: 'Onigiri', grip: [0, -0.1], tilt: -6, front: true }],
+      // a hand at rest holds its item leaning out, away from the body
+      restTilt: -24,
       kanji: { y: 82, size: 46 },
       headTop: -70, ground: 135, itemScale: 0.55
     };
@@ -1187,14 +1192,15 @@
       var dress = outfit.id === 'none' ? '' : outfit.parts
         ? outfit.parts.map(function (q) { return img('outfit-' + q[0], q[1], q[2], q[3]); }).join('')
         : img('outfit-' + outfit.id, outfit.at[0], outfit.at[1], outfit.scale);
-      var held = '';
+      var held = '', H = B.hand;
       if (item.id !== 'none') {
-        var P = PARTS['item-' + item.id], k = ART.itemScale, H = ART.hand[o.pose];
+        var P = PARTS['item-' + item.id], k = ART.itemScale;
         var gx = item.grip[0] * P.w * k, gy = item.grip[1] * P.h * k;
-        held = '<g transform="translate(' + H[0] + ' ' + H[1] + ') rotate(' + (item.tilt || 0) + ')">' + img('item-' + item.id, -gx, -gy, k) + '</g>';
+        var tilt = (item.tilt || 0) + (o.pose === 'rest' ? ART.restTilt : 0);
+        held = '<g transform="translate(' + H[0] + ' ' + H[1] + ') rotate(' + tilt + ')">' + img('item-' + item.id, -gx, -gy, k) + '</g>';
+        // a stick goes under the hand: the hand is drawn again over it
+        if (!item.front) held += img('hand-' + o.pose, H[0], H[1]);
       }
-      // a held item goes behind the body, so the hand closes over it
-      s += held;
       if (outfit.back) s += dress;
       s += img(body, 0, 0);
       var K = outfit.kanji || [ART.kanji.y, ART.kanji.size];
@@ -1202,8 +1208,10 @@
       if (outfit.id !== 'none' && !outfit.back) s += dress;
       s += img('face-' + o.face, 0, 0, B.pw / PARTS['face-' + o.face].pw);
       if (hat.id !== 'none') s += img('hat-' + hat.id, 0, ART.headTop + hat.sink);
+      // a held item is in front of everything, a hat's brim included
+      s += held;
       if (o.debug) {
-        var H2 = ART.hand[o.pose];
+        var H2 = B.hand;
         s += '<circle class="art-dot" cx="0" cy="0" r="4"/><circle class="art-dot" cx="' + H2[0] + '" cy="' + H2[1] + '" r="4"/>'
           + '<circle class="art-dot" cx="0" cy="' + ART.headTop + '" r="4"/><circle class="art-dot" cx="0" cy="' + ART.kanji.y + '" r="4"/>';
       }
