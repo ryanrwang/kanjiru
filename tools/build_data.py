@@ -309,6 +309,7 @@ SOURCES_DIR = PROJECT_DIR / "tools" / "sources"
 OUTPUT_FILE = PROJECT_DIR / "data" / "candidates.json"
 PARTS_FILE = PROJECT_DIR / "data" / "parts.json"
 OVERRIDES_FILE = PROJECT_DIR / "data" / "parts-overrides.json"  # hand-edited
+ADDED_LEVELS_FILE = PROJECT_DIR / "data" / "jlpt-kanji-added.json"  # hand-edited
 OUTLINES_FILE = PROJECT_DIR / "data" / "part-outlines.json"     # tools/make_outlines.py
 REVIEW_FILE = PROJECT_DIR / "data" / "review.json"              # the review page's; only read
 
@@ -487,6 +488,28 @@ def read_waller_kanji(paths: dict[str, Path]) -> tuple[dict, dict, list, list]:
         if updated:
             page_dates.add(updated.group(1))
     return levels, counts, duplicates, sorted(page_dates)
+
+
+def read_added_levels(path: Path, waller_levels: dict) -> dict:
+    """Return {kanji: level} from data/jlpt-kanji-added.json: levels set by
+    hand for kanji Waller's kanji lists leave out (分, 無). A kanji Waller
+    does list is an error, so a fix at the source replaces the hand entry."""
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    added = {}
+    for kanji, entry in data.get("kanji", {}).items():
+        level = entry.get("level")
+        if len(kanji) != 1 or not is_kanji(kanji):
+            raise SystemExit(f"{path.name}: {kanji!r} is not one kanji")
+        if level not in WALLER_KANJI_SNAPSHOTS:
+            raise SystemExit(f"{path.name}: {kanji} has level {level!r}; use 1 to 5 (N1 to N5)")
+        if not entry.get("why"):
+            raise SystemExit(f"{path.name}: {kanji} needs a why")
+        if kanji in waller_levels:
+            raise SystemExit(f"{path.name}: Waller lists {kanji} at N{waller_levels[kanji]}; remove the hand entry")
+        added[kanji] = level
+    return added
 
 
 def read_waller_vocab(paths: dict[str, Path]) -> dict:
@@ -1484,6 +1507,8 @@ def main_full() -> None:
 
     log("Reading Waller's JLPT lists...")
     kanji_levels, level_counts, level_duplicates, page_dates = read_waller_kanji(paths)
+    added_levels = read_added_levels(ADDED_LEVELS_FILE, kanji_levels)
+    kanji_levels = {**kanji_levels, **added_levels}
     vocab = read_waller_vocab(paths)
 
     log("Reading JMdict...")
@@ -1539,6 +1564,12 @@ def main_full() -> None:
                        + ", ".join(f"N{lv} {st}" for lv, st in WALLER_KANJI_SNAPSHOTS.items()),
             "licence": "CC BY (Jonathan Waller)",
         },
+        "JLPT kanji added by hand (data/jlpt-kanji-added.json)": {
+            "url": "data/jlpt-kanji-added.json",
+            "version": "levels for kanji Waller's lists leave out, set from his vocab lists: "
+                       + " ".join(f"{k} N{lv}" for k, lv in added_levels.items()),
+            "licence": "CC BY-SA 4.0 (this project)",
+        },
     }
 
     write_outputs(sources, kanji, words, palette)
@@ -1551,6 +1582,8 @@ def main_full() -> None:
     log("Waller kanji per level: " + ", ".join(f"N{lv} {n}" for lv, n in sorted(level_counts.items(), reverse=True)))
     if level_duplicates:
         log(f"  listed at two levels (kept the easier): {level_duplicates}")
+    log("Added by hand (not on Waller's kanji lists): "
+        + (" ".join(f"{k} N{lv}" for k, lv in added_levels.items()) or "none"))
     report_parts(kanji, palette, parts_report, atomic_answers)
     log("Candidates (on Waller's list / common only):")
     for length in range(1, MAX_LENGTH + 1):

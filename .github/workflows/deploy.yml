@@ -63,4 +63,5 @@ jobs:
             data/meanings-en.json
             data/one-kanji.json
             data/part-outlines.json
+            data/jlpt-kanji-added.json
             **/*.md

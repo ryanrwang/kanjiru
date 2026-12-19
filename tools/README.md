@@ -5,6 +5,7 @@
 Builds `data/candidates.json` (the Kanjiru answers, with each kanji's info and parts) and `data/parts.json` (the parts palette).
 
 1. Downloads the sources into `tools/sources/`: KANJIDIC2, KanjiVG, JMdict (common words), Jonathan Waller's JLPT vocab and kanji lists, and the Google Fonts CSS for Noto Sans JP and Noto Serif JP (to see which glyphs those fonts have). A file that is already there is reused. Credits and versions are in `data/ATTRIBUTION.md`.
+   Waller's kanji lists leave out a few common kanji (分, 無, 的), so `data/jlpt-kanji-added.json` adds their levels by hand, each with a `why`; the build stops if Waller lists one of them. See `data/ATTRIBUTION.md`, "Gaps".
 2. Splits every jōyō kanji into palette tiles (see "Parts" below), using `data/parts-overrides.json` where a hand fix exists.
 3. Writes `data/candidates.json`:
    - `kanji`: every jōyō kanji with strokes, grade, JLPT level, frequency, meanings, readings, `parts`, `atomic` (it is a tile itself) and `override` (its parts come from the overrides file).

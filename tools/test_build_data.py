@@ -327,6 +327,39 @@ class PartsOnly(unittest.TestCase):
         parts.assert_not_called()
 
 
+class AddedLevels(unittest.TestCase):
+    """data/jlpt-kanji-added.json: levels for kanji Waller's kanji lists leave out."""
+
+    def read(self, kanji: dict, waller: dict | None = None) -> dict:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "added.json"
+            path.write_text(json.dumps({"kanji": kanji}, ensure_ascii=False), encoding="utf-8")
+            return bd.read_added_levels(path, waller or {})
+
+    def test_reads_levels(self):
+        self.assertEqual(self.read({"分": {"level": 5, "why": "自分"}}), {"分": 5})
+
+    def test_no_file_adds_nothing(self):
+        self.assertEqual(bd.read_added_levels(Path("no-such-file.json"), {}), {})
+
+    def test_a_kanji_waller_lists_is_an_error(self):
+        with self.assertRaisesRegex(SystemExit, "Waller lists 人 at N5"):
+            self.read({"人": {"level": 5, "why": "x"}}, {"人": 5})
+
+    def test_needs_a_level_and_a_why(self):
+        with self.assertRaisesRegex(SystemExit, "level"):
+            self.read({"分": {"level": 6, "why": "x"}})
+        with self.assertRaisesRegex(SystemExit, "why"):
+            self.read({"分": {"level": 5}})
+        with self.assertRaisesRegex(SystemExit, "one kanji"):
+            self.read({"自分": {"level": 5, "why": "x"}})
+
+    def test_real_file_is_valid(self):
+        path = Path(__file__).resolve().parent.parent / "data" / "jlpt-kanji-added.json"
+        added = bd.read_added_levels(path, {})
+        self.assertIn("分", added)
+        self.assertTrue(all(lv in bd.WALLER_KANJI_SNAPSHOTS for lv in added.values()))
+
 
 class RealOutlines(unittest.TestCase):
     """The real data/parts.json: every part Noto lacks is drawn from its own outline."""
