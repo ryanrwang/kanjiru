@@ -41,6 +41,11 @@ export const RULES = {
   // A guess must be built only from the palette's parts.
   guessFromPalette: true,
 
+  // The header: whether the overall win streak shows beside the points
+  // (app.js; hidden for now, the user asked, 2026-12-19). The cards, the
+  // Points page and the result card show streaks either way.
+  header: { streak: false },
+
   // Practice answers skip the most recent ones played in that mode.
   practice: { avoidRecent: 30 },
 

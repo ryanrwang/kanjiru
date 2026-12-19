@@ -358,10 +358,11 @@
       // Each mode's seal on its card (modes.js seal), the same in every
       // skin so the modes always look apart; white text at least 5.9:1.
       seal: {
-        shu:    { bg: c.vermilion[600], text: c.white },
-        ai:     { bg: c.ai[500],        text: c.white },
-        matcha: { bg: c.matcha[700],    text: c.white },
-        sumi:   { bg: c.sumi[700],      text: c.white }
+        // ink: the mode's word in that colour on the page (at least 4.5:1).
+        shu:    { bg: c.vermilion[600], text: c.white, ink: c.vermilion[600] },
+        ai:     { bg: c.ai[500],        text: c.white, ink: c.ai[500] },
+        matcha: { bg: c.matcha[700],    text: c.white, ink: c.matcha[700] },
+        sumi:   { bg: c.sumi[700],      text: c.white, ink: c.sumi[700] }
       },
       hint: {
         bulb:  c.kin[300],
@@ -590,6 +591,13 @@
   var darkOverrides = {
     color: {
       notice: { bg: c.vermilion[400], text: c.gray[950] },
+      // On a dark page a mode's word takes its colour's light end.
+      seal: {
+        shu:    { ink: c.vermilion[300] },
+        ai:     { ink: c.ai[300] },
+        matcha: { ink: c.matcha[300] },
+        sumi:   { ink: c.sumi[300] }
+      },
       text: {
         primary:   c.gray[50],
         secondary: c.gray[300],

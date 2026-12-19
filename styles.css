@@ -588,7 +588,8 @@ body:not([data-page="play"]) .app-footer { display: none; }
 }
 
 /* The head: the badge, the name and its line, the streak; on a closed
-   card, a button the card's width, with a chevron. */
+   card, a button the card's width (no chevron: the user asked,
+   2026-12-19). */
 .play-head {
   flex: 1;
   display: flex;
@@ -611,10 +612,6 @@ body:not([data-page="play"]) .app-footer { display: none; }
 }
 .play-head.is-static { cursor: default; }
 .play-card:not(.is-open) .play-head:active:not(.is-static) { background: var(--color-interactive-active); }
-
-/* Closed, a chevron says it opens; open, there's nothing to tap. */
-.play-head .fold-chevron { margin-inline-end: var(--spacing-xs); }
-.play-card.is-open .play-head .fold-chevron { display: none; }
 
 .play-body {
   display: flex;
@@ -658,22 +655,22 @@ body:not([data-page="play"]) .app-footer { display: none; }
   line-height: var(--font-lineHeight-snug);
 }
 
-/* A mode's name: the game's small and tracked over the mode's, big, in
-   the serif at its heaviest, so each card reads as a mode of its own. */
-.play-title:has(.play-mode) { display: flex; flex-direction: column; }
-.play-brand {
-  font-size: var(--font-size-xs);
+/* The mode's word in its title (app.js; modes.js wordmark), in its
+   colour (--seal-ink, tokens.js color.seal) and a style of its own, so
+   each mode looks like its own (the user asked, 2026-12-19). */
+.play-mode { color: var(--seal-ink, inherit); }
+.play-mode.is-serif {
+  font-family: var(--font-family-kanji);
+  font-weight: var(--font-weight-black);
+}
+.play-mode.is-caps {
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--font-tracking-caps);
   text-transform: uppercase;
-  line-height: var(--font-lineHeight-snug);
-  color: var(--color-text-secondary);
 }
-.play-mode {
-  font-family: var(--font-family-kanji);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-black);
-  line-height: var(--font-lineHeight-tight);
+.play-mode.is-light {
+  font-weight: var(--font-weight-regular);
+  letter-spacing: var(--font-tracking-caps);
 }
 
 .play-line {

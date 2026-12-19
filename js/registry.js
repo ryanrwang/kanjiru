@@ -55,6 +55,8 @@ export const KNOWN_EFFECTS = [
 // the ways an icons look can draw them (skins.js style).
 // Mode seal colours (modes.js seal): tokens.js color.seal.
 export const KNOWN_SEALS = ['shu', 'ai', 'matcha', 'sumi'];
+// How a mode's word is set on its card (modes.js wordmark; styles.css).
+export const KNOWN_WORDMARKS = ['serif', 'caps', 'light'];
 export const KNOWN_ART = ['tally', 'split', 'book', 'arrows', 'broom', 'part', 'plus-one', 'kanji'];
 export const ICON_STYLES = ['emoji', 'illustrated', 'seal', 'badge'];
 export const KNOWN_STATS = [
@@ -95,6 +97,7 @@ export function validate() {
     if (!Array.isArray(m.switches) || m.switches.some((k) => !LEVEL_SWITCHES.includes(k))) {
       say(`mode "${m.id}" needs switches: a list of ${LEVEL_SWITCHES.join(', ')}`);
     }
+    if (!KNOWN_WORDMARKS.includes(m.wordmark)) say(`mode "${m.id}" needs wordmark: one of ${KNOWN_WORDMARKS.join(', ')}`);
     if (!KNOWN_SEALS.includes(m.seal)) say(`mode "${m.id}" needs seal: one of ${KNOWN_SEALS.join(', ')}`);
     if ('meaning' in m && typeof m.meaning !== 'boolean') say(`mode "${m.id}" has meaning: it must be true or false`);
     (m.noPowers || []).forEach((id) => { if (!POWERS.some((p) => p.id === id)) say(`mode "${m.id}" names an unknown power in noPowers: "${id}"`); });

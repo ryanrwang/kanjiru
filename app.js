@@ -188,10 +188,10 @@ function renderHeader() {
   walletBtn.title = t('header.points');
   walletBtn.setAttribute('aria-label', t(fresh ? 'header.walletNew' : 'header.wallet', { amount: pts(now) }));
   // The overall streak to their left, while one is going (step 10.2, the
-  // user's pick: 🔥 3, hidden at 0). It opens the Points page too, which
+  // user's pick: 🔥 3, hidden at 0), where rules.js header.streak is on. It opens the Points page too, which
   // shows it beside each mode's.
   const run = streaks(save.history).current;
-  streakBtn.hidden = hidden || run === 0;
+  streakBtn.hidden = hidden || run === 0 || !RULES.header.streak;
   streakBtn.replaceChildren(
     el('span', { class: 'head-streak-icon', 'aria-hidden': 'true' }, ECONOMY.rewardIcons.streak),
     el('span', {}, String(run)));
@@ -547,8 +547,9 @@ function openModeId() {
 
 function cardHead(mode, info, open) {
   const inner = [
-    // The badge in the mode's own colour (modes.js seal), and its name:
-    // the game's name small over the mode's, big (the user asked, 2026-12-19).
+    // The badge in the mode's own colour (modes.js seal), and its name,
+    // the mode's word in a style of its own and its colour (modes.js
+    // wordmark; the user asked, 2026-12-19).
     el('span', {
       class: 'play-seal kanji', lang: 'ja', 'aria-hidden': 'true',
       style: { '--seal-bg': `var(--color-seal-${mode.seal}-bg)`, '--seal-text': `var(--color-seal-${mode.seal}-text)` }
@@ -556,17 +557,18 @@ function cardHead(mode, info, open) {
     el('span', { class: 'play-heading' },
       info.status ? el('span', { class: 'play-title' }, t('play.daily', { n: info.status.puzzle }))
         : el('span', { class: 'play-title' },
-          el('span', { class: 'play-brand' }, t('play.brand')),
-          ' ',
-          el('span', { class: 'play-mode' }, t(`mode.${mode.id}.short`))),
+          t('play.brand'), ' ',
+          el('span', {
+            class: `play-mode is-${mode.wordmark}`,
+            style: { '--seal-ink': `var(--color-seal-${mode.seal}-ink)` }
+          }, t(`mode.${mode.id}.short`))),
       el('span', { class: `play-line${info.done && info.status.entry.won ? ' is-won' : ''}` },
         info.soon ? [el('span', { class: 'pill play-soon' }, t('play.soonTag')), ' '] : null,
         open ? info.line : info.closedLine)),
     // The mode's own streak, while one is going.
     info.streak ? el('span', { class: 'play-streak' },
       el('span', { 'aria-hidden': 'true' }, `${ECONOMY.rewardIcons.streak} ${info.streak}`),
-      el('span', { class: 'visually-hidden' }, t('play.streak', { n: info.streak }))) : null,
-    info.soon ? null : el('span', { class: 'fold-chevron', 'aria-hidden': 'true' })
+      el('span', { class: 'visually-hidden' }, t('play.streak', { n: info.streak }))) : null
   ];
   // A mode that can't be played yet doesn't open: its head is a heading.
   if (info.soon) return el('h2', { class: 'play-head is-static', id: `play-${mode.id}` }, inner);
