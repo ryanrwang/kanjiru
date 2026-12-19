@@ -2,7 +2,7 @@
 
 The big steps from here to launch, in order, each with a prompt to start its own thread in `D:\Dropbox\Clearful\apps\kanjiru`. Tick a step off here when it merges.
 
-Last updated: 2026-12-18.
+Last updated: 2026-12-19.
 
 ## Done
 
@@ -46,7 +46,7 @@ You: review words  (any time; the game only uses words marked Keep)
   2. ~~The Apps page card (item 4 of step 8b).~~ Done 2026-11-11 (Clearful PR #11).
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
-- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18) and 10.2 (2026-12-19) are done, so 10.3, the album, is next. 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): 405 idioms in the `idiom` list, ready for 10.4 (which sets `ship: True` on it in `tools/compile_game.py`).
+- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18) and 10.2 (2026-12-19) are done, so 10.4, 四字熟語, is next (moved ahead of the album, 2026-12-19), then 10.3, the album. 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): 405 idioms in the `idiom` list, ready for 10.4 (which sets `ship: True` on it in `tools/compile_game.py`).
 - **Waiting: step 9, the audit follow-ups (agreed 2026-11-11).** Four PRs, planned in full below. 9.1 (tests before every deploy) is small and worth doing before step 10; 9.4 comes before kanji fonts.
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
 - **Words:** 448 answers from 598 Keep words (2026-12-18, after 10 came in with the added JLPT levels: 自分's 分, 無理's 無 …) are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
@@ -315,12 +315,12 @@ Read CLAUDE.md, docs/DESIGN.md and docs/ROADMAP.md first; step 9 holds the agree
 
 ## 10. Shop, modes and album
 
-**Agreed with the user on 2026-12-18.** More to spend points on, and more to play. The decisions are in docs/DESIGN.md, "Shop, modes and album". Four bundles, simplest first, one PR each: 10.1, 10.2, 10.3, 10.4. Two pieces, 10.3a and 10.4a, touch only `review/`, `tools/` and `data/`, so they can run in parallel threads any time, each in its own worktree.
+**Agreed with the user on 2026-12-18.** More to spend points on, and more to play. The decisions are in docs/DESIGN.md, "Shop, modes and album". Four bundles, one PR each, in this order: 10.1, 10.2, 10.4, 10.3. **Order changed 2026-12-19 (the user agreed):** 四字熟語 (10.4) now comes before the album (10.3), since it builds straight on 10.2's mode picker and its words are ready, and an album built after it can show idiom kanji from the start; the numbers stay, as the code and docs name them. Two pieces, 10.3a and 10.4a, touch only `review/`, `tools/` and `data/`, so they can run in parallel threads any time, each in its own worktree.
 
 ```
-10.1 Shop ──► 10.2 Modes ──► 10.3 Album ──► 10.4 四字熟語
-              10.3a Mascot art (any time) ──┘       │
-              10.4a Idiom word list (any time) ─────┘
+10.1 Shop ──► 10.2 Modes ──► 10.4 四字熟語 ──► 10.3 Album
+              10.4a Idiom word list (done) ──┘          │
+              10.3a Mascot art (done) ──────────────────┘
 ```
 
 **Every bundle:** a new branch from `main`. The self-checks in step 9's "Every PR" (both test suites, the pages at phone and desktop sizes in light and dark, contrast in all 8 skins, no console errors or `[kanjiru config]` warnings). Every new word in English and Japanese. New save keys only where possible (no version bump). The docs updated: CLAUDE.md's key files, DESIGN.md (Proposed → Decided as the user confirms), this step ticked. Before merging, a local server link so the user can test on the PC and phone; the user says when to push to prod.
@@ -342,19 +342,6 @@ Read CLAUDE.md, docs/DESIGN.md and docs/ROADMAP.md first; step 9 holds the agree
 
 **Built 2026-12-19:** all three, with tests (`tests/stats.test.js` streaks, `tests/game.test.js` Reverse); docs/DESIGN.md, "Shop, modes and album", has the user's calls (each card its own level, New game asks, the header's 🔥 pill, hidden for now). Then, the same day: the cards' titles picked on `review/mode-titles.html`, each badge's move when its card opens, and achievements by mode (every mode's, then each mode's own four).
 
-### 10.3a Mascot art (any time, in parallel)
-
-A dev page, `review/mascot.html`, like `review/hint-art.html`: a few styles for a kanji come to life (face, arms, legs) on two or three kanji, with sample hats, outfits and held items, in light and dark. Original designs only. The user picks a style; nothing in the game changes.
-
-**Done (2026-12-18):** after a first round of four styles with the kanji as the body (Sticker, Tile pal, Brush, Puni), the user asked for a hanko-like character whose kanji swaps, with a drum like Taiko's as one variant among others (our own drum, side on, not that game's character). So the page now leads with five: a round hanko, a hanko print, a taiko drum, a daruma and a chōchin, each with fixed slots for the kanji, face, arms, legs and hat, so any kanji and part fits. Then the user shortlisted **Hanko** (the round seal) and **Daruma** and asked for more polish and props made for each: both now have stubby limbs in the body's colour, glossy eyes with a hatched blush, a shine and a shade, and their own props (Hanko: ink-pad cap, stamped slip, little hanko, a trail of ink prints; Daruma: kagami mochi, lucky mallet, ema, gold crest, and a Wish face with one eye painted). A part made for one style has `for` and shows only on it. The other three things and the first four stay below to compare; their parts are placed from the kanji's KanjiVG strokes (`TUNE` nudges the face and arms). Shown on 山, 木 and 字 (人 and 語 test the placing), with four hats, three outfits, five held items (Bachi for the drum), four faces and three poses. **Picked (2026-12-18): Daruma** (docs/DESIGN.md, "Shop, modes and album"). The final art is still open: the page's drawings are placeholders for the layout and the slots. **Art (2026-12-18):** ChatGPT and Gemini each drew sprite sheets; the user picked Gemini's second sheet (ChatGPT's round shape, Gemini's polish). `review/mascot-art/cut.py` cuts it into layers (bodies per pose with a blank face patch, faces, hats, outfits, held items), and `review/mascot.html` builds the Daruma from them, the kanji as text on the belly. The page's Tune editor lets the user place each part by hand (saved in `review/mascot-art/tuning.json`); read that file when the mascot moves into the game. Prompts used: `docs/MASCOT-PROMPTS.md` (a character sheet, then bodies, faces and props as separate layers, the belly left blank for the kanji).
-
-### 10.3 Album: the kanji album, its shop and the mascot
-
-1. **The album page** (`#album`), in place of the history list on the play page: a card per kanji solved, from history, and the count collected. A card opens to its readings, meanings, stroke order (KanjiVG strokes for answer kanji, loaded only when a card opens) and every game it was in, each opening to its final board with Delete, as history does now.
-2. **The album's shop:** a catalogue, `js/config/album.js`, with the looks' unlock shape, bought through `js/shop.js`: covers, page paper, card frames, stickers in fixed spots.
-3. **The mascot**, in the style the user picked in 10.3a: its kanji (any solved), face, hats, outfits, held items, all from the album's shop. On the album's cover, and a reaction on the result card.
-4. Album items join the omikuji's prizes, if the user agrees.
-
 ### 10.4a Idiom word list (any time, in parallel)
 
 Data only (`tools/`, `data/`). The full JMdict (pinned, like the others) for 四字熟語 whose kanji are all jōyō; a native reader's pass like `docs/NATIVE-AUDIT.md` (real idioms only, not plain compounds); hand-written meanings in English and Japanese that never use the answer's own kanji; the words on the review page for the user's Keep or Cut; an idiom list in `data/game/answers.json` (`LISTS` in `tools/compile_game.py`). Pin the new source in `data/ATTRIBUTION.md`.
@@ -368,6 +355,19 @@ Data only (`tools/`, `data/`). The full JMdict (pinned, like the others) for 四
 3. Which switches and hints the mode has, its rows and its points: propose to the user at the start.
 4. Set `ship: True` on the `idiom` list in `tools/compile_game.py` `LISTS` and compile, so `answers.json` carries it (left out until then, 2026-12-18).
 5. Idioms' four achievements and All-rounder are in `js/config/achievements.js` already (2026-12-19); they list and can be earned once the mode is `playable`. Check their wording against the mode as built.
+
+### 10.3a Mascot art (any time, in parallel)
+
+A dev page, `review/mascot.html`, like `review/hint-art.html`: a few styles for a kanji come to life (face, arms, legs) on two or three kanji, with sample hats, outfits and held items, in light and dark. Original designs only. The user picks a style; nothing in the game changes.
+
+**Done (2026-12-18):** after a first round of four styles with the kanji as the body (Sticker, Tile pal, Brush, Puni), the user asked for a hanko-like character whose kanji swaps, with a drum like Taiko's as one variant among others (our own drum, side on, not that game's character). So the page now leads with five: a round hanko, a hanko print, a taiko drum, a daruma and a chōchin, each with fixed slots for the kanji, face, arms, legs and hat, so any kanji and part fits. Then the user shortlisted **Hanko** (the round seal) and **Daruma** and asked for more polish and props made for each: both now have stubby limbs in the body's colour, glossy eyes with a hatched blush, a shine and a shade, and their own props (Hanko: ink-pad cap, stamped slip, little hanko, a trail of ink prints; Daruma: kagami mochi, lucky mallet, ema, gold crest, and a Wish face with one eye painted). A part made for one style has `for` and shows only on it. The other three things and the first four stay below to compare; their parts are placed from the kanji's KanjiVG strokes (`TUNE` nudges the face and arms). Shown on 山, 木 and 字 (人 and 語 test the placing), with four hats, three outfits, five held items (Bachi for the drum), four faces and three poses. **Picked (2026-12-18): Daruma** (docs/DESIGN.md, "Shop, modes and album"). The final art is still open: the page's drawings are placeholders for the layout and the slots. **Art (2026-12-18):** ChatGPT and Gemini each drew sprite sheets; the user picked Gemini's second sheet (ChatGPT's round shape, Gemini's polish). `review/mascot-art/cut.py` cuts it into layers (bodies per pose with a blank face patch, faces, hats, outfits, held items), and `review/mascot.html` builds the Daruma from them, the kanji as text on the belly. The page's Tune editor lets the user place each part by hand (saved in `review/mascot-art/tuning.json`); read that file when the mascot moves into the game. Prompts used: `docs/MASCOT-PROMPTS.md` (a character sheet, then bodies, faces and props as separate layers, the belly left blank for the kanji).
+
+### 10.3 Album: the kanji album, its shop and the mascot
+
+1. **The album page** (`#album`), in place of the history list on the play page: a card per kanji solved, from history, and the count collected. A card opens to its readings, meanings, stroke order (KanjiVG strokes for answer kanji, loaded only when a card opens) and every game it was in, each opening to its final board with Delete, as history does now.
+2. **The album's shop:** a catalogue, `js/config/album.js`, with the looks' unlock shape, bought through `js/shop.js`: covers, page paper, card frames, stickers in fixed spots.
+3. **The mascot**, in the style the user picked in 10.3a: its kanji (any solved), face, hats, outfits, held items, all from the album's shop. On the album's cover, and a reaction on the result card.
+4. Album items join the omikuji's prizes, if the user agrees.
 
 ```
 Kanjiru step 10.<n>: <title from docs/ROADMAP.md, step 10>.
