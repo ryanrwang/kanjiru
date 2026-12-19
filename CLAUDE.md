@@ -137,6 +137,7 @@ Tests (no dependencies): `node --test` for the engine, and `python -I -X utf8 -m
 - **Which modes play:** a mode needs `playable: true` in `js/config/modes.js` (the game screen supports it) and answers. Until both, its play card shows "soon".
 - **Levels:** a game's level lives in its start (`start.level`) and decides what a guess is (`levels.js` `guess`). Code checks the level's fields, never its id.
 - **Dev-only files don't deploy.** `tools/`, `review/`, `tests/`, `package.json`, `data/candidates.json`, `data/idioms.json`, `data/idioms-hand.json`, `data/review.json`, `data/meanings-ja.json`, `data/meanings-en.json`, `data/one-kanji.json`, `data/part-outlines.json` and `data/jlpt-kanji-added.json` are excluded in `deploy.yml`. The review page writes files, so it must never reach the server.
+- **Archive:** drafts and rejected assets (image-tool sheets not picked, and the like) go in `archive/`, by topic (`archive/mascot-art/`). It is gitignored, so it never reaches GitHub or the server; Dropbox keeps it. It exists only in the main checkout, not in worktrees.
 - **Server data stays put.** `api/transfer.php` writes codes to `api/codes/`, which is gitignored, blocked by `.htaccess` and excluded in `deploy.yml`.
 - **Back-to-apps mark:** this app's hover move is `rw-brush`, a left-to-right clip-path wipe. Keep it unique across the apps family. It shows on the play page only (the footer is hidden on every other page: `body[data-page]` in `styles.css`, the user's call on 2026-11-10).
 
