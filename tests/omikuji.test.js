@@ -119,7 +119,8 @@ test('a look tier gives a look not owned; with every look owned, points instead'
 });
 
 test('a hint held at its limit turns into points', () => {
-  const hintTier = OMIKUJI.tiers.find((tier) => tier.prize.hints);
+  const most = (tier) => omikuji.spanOf(tier.prize.hints)[1];
+  const hintTier = OMIKUJI.tiers.reduce((a, tier) => (most(tier) > most(a) ? tier : a));
   const only = { ...OMIKUJI, tiers: [hintTier] };
   const one = [HINTS[0]];
   // rng near 1 rolls the most of every range.
@@ -143,6 +144,15 @@ test('a range rolls evenly in its steps, from its least to its most', () => {
   }
   assert.deepEqual([...seen].sort((a, b) => a - b), [100, 150, 200, 250, 300]);
   assert.deepEqual([...counts].sort(), [1, 2, 3]);
+});
+
+test('a range of hints from 0 sometimes gives none', () => {
+  const tier = { id: 'test', odds: 1, prize: { hints: [0, 1] } };
+  const only = { ...OMIKUJI, tiers: [tier] };
+  const hints = HINTS.map((h) => ({ ...h, room: 99 }));
+  const count = (rng) => Object.values(omikuji.draw(only, { ledger: {}, looks: [], hints, rng }).hints).reduce((a, n) => a + n, 0);
+  assert.equal(count(() => 0), 0);
+  assert.equal(count(() => 0.999), 1);
 });
 
 test('drawOffer: off, a daily cap, and short of points', () => {

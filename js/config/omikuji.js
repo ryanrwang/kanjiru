@@ -22,7 +22,8 @@
  *     prize    what it gives, any of:
  *                pts    points: a number, or [least, most], rolled in
  *                       steps of ptsStep when drawn
- *                hints  how many hints: a number, or [least, most]; each
+ *                hints  how many hints: a number, or [least, most] (least
+ *                       may be 0: sometimes none); each
  *                       one at random from the hints on sale, weighted by
  *                       their drop (powers.js)
  *                look   'dearest' (the dearest look not owned) or 'any'
@@ -41,11 +42,11 @@
  *              (omikuji-<id>), played by .omikuji.is-<id>
  *
  * The numbers (2026-12-18, a first try to tune after play): the average
- * draw gives back about 72% of its price, owning nothing (71%) or every
- * look and hint (73%), the guarantee included; never the price. Prizes are
- * ranges, so a draw is a surprise (the user asked, 2026-12-18), with hints
- * and points spread over 小吉 and 吉 too, each about what the tier paid
- * before on average.
+ * draw gives back about 76% of its price, owning nothing (75%) or every
+ * look and hint (78%), the guarantee included; never the price. Prizes are
+ * ranges, so a draw is a surprise, and hints climb with the fortune: 末吉
+ * 0–1, 吉 1–2, 小吉 2–3, and one with 大吉's and 中吉's look (the user
+ * asked, 2026-12-18).
  */
 export const OMIKUJI = {
   on: true,
@@ -54,11 +55,11 @@ export const OMIKUJI = {
   dailyCap: null,
   sticks: 100,
   tiers: [
-    { id: 'daikichi', odds: 5,  prize: { look: 'dearest', pts: [300, 500] }, noLook: 800 },
-    { id: 'chukichi', odds: 10, prize: { look: 'any', pts: [100, 300] }, noLook: 500 },
-    { id: 'shokichi', odds: 15, prize: { hints: [1, 3], pts: [50, 100] } },
-    { id: 'kichi',    odds: 25, prize: { hints: 1, pts: [200, 400] } },
-    { id: 'suekichi', odds: 25, prize: { hints: 1, pts: [100, 200] } },
+    { id: 'daikichi', odds: 5,  prize: { look: 'dearest', hints: 1, pts: [300, 500] }, noLook: 800 },
+    { id: 'chukichi', odds: 10, prize: { look: 'any', hints: 1, pts: [100, 300] }, noLook: 500 },
+    { id: 'shokichi', odds: 15, prize: { hints: [2, 3], pts: [50, 100] } },
+    { id: 'kichi',    odds: 25, prize: { hints: [1, 2], pts: [200, 400] } },
+    { id: 'suekichi', odds: 25, prize: { hints: [0, 1], pts: [100, 200] } },
     { id: 'kyo',      odds: 15, prize: { pts: [100, 200] } },
     // 大凶, the worst: nothing back (the user asked, 2026-12-18).
     { id: 'daikyo',   odds: 5,  prize: {} }
