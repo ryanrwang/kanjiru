@@ -34,6 +34,10 @@
  *   seal         its colour on its card, the same in every skin (tokens.js
  *                color.seal: shu, ai, matcha, sumi): the badge, and the
  *                mode's word in its title, so each mode looks like its own
+ *   sealMove     how its badge moves when its card opens (styles.css
+ *                .play-seal, app.js moveSeal()): press (stamped like a
+ *                hanko), flip (a turn about its upright), count (counts up
+ *                to its numeral in kanji, rules.js numerals: 一二三四)
  *   playable     the game screen can play it. It also needs answers (Keep
  *                words); until both, its card on the play page says Soon
  *   listed       a card in the play page's mode picker, in this order
@@ -45,17 +49,17 @@
  */
 export const MODES = [
   // Kanjiru Classic (the name changed 2026-12-18; the id stays).
-  { id: 'main', length: null, answers: 'main', numeral: '漢', seal: 'shu', guesses: 6, daily: false, points: 1, palette: 40, freeMeaning: 3, playable: true, listed: true, switches: ['hard', 'guided'] },
+  { id: 'main', length: null, answers: 'main', numeral: '漢', seal: 'shu', sealMove: 'press', guesses: 6, daily: false, points: 1, palette: 40, freeMeaning: 3, playable: true, listed: true, switches: ['hard', 'guided'] },
   // Kanjiru Reverse (step 10.2): Classic's answers, guessed from their
   // meaning, shown from the start with the kanji and part counts. Fewer
   // rows and fewer points, and no Meaning hint, which would show nothing.
-  { id: 'reverse', length: null, answers: 'main', numeral: '逆', seal: 'ai', guesses: 4, daily: false, points: 0.75, palette: 40, freeMeaning: null, meaning: true, noPowers: ['meaning'], playable: true, listed: true, switches: ['hard', 'guided'] },
+  { id: 'reverse', length: null, answers: 'main', numeral: '逆', seal: 'ai', sealMove: 'flip', guesses: 4, daily: false, points: 0.75, palette: 40, freeMeaning: null, meaning: true, noPowers: ['meaning'], playable: true, listed: true, switches: ['hard', 'guided'] },
   // Kanjiru Idioms (四字熟語): four whole kanji a guess, Hard only, since
   // Guided would show nothing. Step 10.4 builds it and sets its rows and
   // points; until then its card says Soon (its list isn't shipped).
-  { id: 'idiom', length: 4, answers: 'idiom', numeral: '四', seal: 'matcha', guesses: 6, daily: false, points: 1, palette: 40, freeMeaning: null, playable: false, listed: true, switches: ['hard'] },
-  { id: 'k1', length: 1, answers: '1', numeral: '一', seal: 'sumi', guesses: 6, daily: true, points: 1,   palette: 40, freeMeaning: 3, playable: false, listed: false, switches: [] },
-  { id: 'k2', length: 2, answers: '2', numeral: '二', seal: 'sumi', guesses: 6, daily: true, points: 1.5, palette: 50, freeMeaning: 3, playable: false, listed: false, switches: [] },
-  { id: 'k3', length: 3, answers: '3', numeral: '三', seal: 'sumi', guesses: 7, daily: true, points: 2,   palette: 56, freeMeaning: 3, playable: false, listed: false, switches: [] },
-  { id: 'k4', length: 4, answers: '4', numeral: '四', seal: 'sumi', guesses: 8, daily: true, points: 2.5, palette: 64, freeMeaning: 3, playable: false, listed: false, switches: [] }
+  { id: 'idiom', length: 4, answers: 'idiom', numeral: '四', seal: 'matcha', sealMove: 'count', guesses: 6, daily: false, points: 1, palette: 40, freeMeaning: null, playable: false, listed: true, switches: ['hard'] },
+  { id: 'k1', length: 1, answers: '1', numeral: '一', seal: 'sumi', sealMove: 'press', guesses: 6, daily: true, points: 1,   palette: 40, freeMeaning: 3, playable: false, listed: false, switches: [] },
+  { id: 'k2', length: 2, answers: '2', numeral: '二', seal: 'sumi', sealMove: 'press', guesses: 6, daily: true, points: 1.5, palette: 50, freeMeaning: 3, playable: false, listed: false, switches: [] },
+  { id: 'k3', length: 3, answers: '3', numeral: '三', seal: 'sumi', sealMove: 'press', guesses: 7, daily: true, points: 2,   palette: 56, freeMeaning: 3, playable: false, listed: false, switches: [] },
+  { id: 'k4', length: 4, answers: '4', numeral: '四', seal: 'sumi', sealMove: 'press', guesses: 8, daily: true, points: 2.5, palette: 64, freeMeaning: 3, playable: false, listed: false, switches: [] }
 ];

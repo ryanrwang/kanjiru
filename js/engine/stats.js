@@ -13,12 +13,13 @@
  *   - And a streak per mode, the same count over that mode's games alone
  *     (streaks(), step 10.2): its card and the result card show it.
  *   - Wins, fastest win, clean wins, Hard wins and kanji collected count
- *     every game.
+ *     every game, and again per mode (stats().modes), for an achievement
+ *     that names a mode (achievements.js mode).
  *   - Full-set days count dailies only.
  *   - Achievements count only games played after their last reset
  *     (save.resets.achievements, Settings): stats(history, { since }).
  */
-import { ACHIEVEMENTS, ECONOMY, LEVELS } from '../registry.js';
+import { ACHIEVEMENTS, ECONOMY, LEVELS, MODE } from '../registry.js';
 import { isDailyKey, keyTime, localDate } from './daily.js';
 
 const guessCount = (g) => (Array.isArray(g.guesses) ? g.guesses.length : Number(g.guesses) || 0);
@@ -78,35 +79,61 @@ export const modeStreak = (history, modeId) => (streaks(history).modes[modeId] |
 export function stats(history, { dailyModes = [], levels = LEVELS, since = null } = {}) {
   const all = games(history).filter((g) => playedAfter(g, since));
   const wins = all.filter((g) => g.won);
-  const dailyWins = wins.filter((g) => g.daily);
-  const streak = winRuns(all);
+  // The same counts over each mode's games alone, and how many modes have
+  // a win (All-rounder).
+  const modes = {};
+  [...new Set(all.map((g) => g.modeId))].forEach((id) => {
+    modes[id] = counts(all.filter((g) => g.modeId === id), levels);
+  });
+  return {
+    ...counts(all, levels),
+    dailyPlayed: all.filter((g) => g.daily).length,
+    dailyWins: wins.filter((g) => g.daily).length,
+    fullSetDays: fullSets(wins, dailyModes),
+    modesWon: Object.values(modes).filter((m) => m.wins > 0).length,
+    modes
+  };
+}
 
+// Days with a won daily in each of dailyModes.
+function fullSets(wins, dailyModes) {
+  const dailyWins = wins.filter((g) => g.daily);
   const wonModesByDate = new Map();
   dailyWins.forEach((g) => {
     if (!wonModesByDate.has(g.date)) wonModesByDate.set(g.date, new Set());
     wonModesByDate.get(g.date).add(g.modeId);
   });
-  const fullSetDays = dailyModes.length
+  return dailyModes.length
     ? [...wonModesByDate.values()].filter((set) => dailyModes.every((id) => set.has(id))).length
     : 0;
+}
 
+// The counts over a set of games.
+function counts(all, levels) {
+  const wins = all.filter((g) => g.won);
+  const streak = winRuns(all);
   const collected = new Set();
   wins.forEach((g) => [...answerOf(g)].forEach((ch) => collected.add(ch)));
-
   return {
     played: all.length,
     wins: wins.length,
-    dailyPlayed: all.filter((g) => g.daily).length,
-    dailyWins: dailyWins.length,
     currentStreak: streak.current,
     bestStreak: streak.best,
     fastestWin: wins.length ? Math.min(...wins.map(guessCount)) : null,
     cleanWins: wins.filter((g) => powerCount(g) === 0).length,
     hardWins: wins.filter((g) => levels.some((l) => l.id === g.level && l.hard)).length,
-    collected: collected.size,
-    fullSetDays
+    collected: collected.size
   };
 }
+
+// The stats an achievement reads: its mode's (achievements.js mode), or
+// every game's. A mode with no games yet reads as none.
+export const statsFor = (a, values) => (a.mode ? (values.modes || {})[a.mode] || {} : values);
+
+// Whether an achievement can be earned and is listed now: not retired, and
+// every mode it names (mode, needs) plays (modes.js playable).
+export const achievementLive = (a) => !a.retired
+  && [a.mode, ...(a.needs || [])].filter(Boolean).every((id) => MODE[id] && MODE[id].playable);
 
 // Whether a stat meets an achievement's test ({ stat, atLeast } or { stat, atMost }).
 export function passes(test, value) {
@@ -119,7 +146,7 @@ export function passes(test, value) {
 // Achievements now earned that the save doesn't have yet (earned: the
 // save's { achievementId: date }). Retired ones are never earned again.
 export function newAchievements(statValues, earned = {}, achievements = ACHIEVEMENTS) {
-  return achievements.filter((a) => !a.retired && !earned[a.id] && passes(a.test, statValues[a.test.stat]));
+  return achievements.filter((a) => achievementLive(a) && !earned[a.id] && passes(a.test, statsFor(a, statValues)[a.test.stat]));
 }
 
 // How far along an achievement is: { value, goal } for an atLeast test

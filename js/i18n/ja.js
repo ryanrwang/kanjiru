@@ -358,7 +358,8 @@ export default {
     note: '{total}個中{n}個獲得',
     earned: '{date}に獲得',
     progress: '{n}／{goal}',
-    best: 'これまでの最高：{n}'
+    best: 'これまでの最高：{n}',
+    overall: 'すべてのモード'
   },
 
   // 取り消せない操作の前の確認
@@ -807,9 +808,19 @@ export default {
     'streak-30': { name: '一か月', desc: 'デイリーを30日連続で解く。' },
     'win-run-5': { name: '好調', desc: '5問続けて解く。' },
     'win-run-10': { name: '快進撃', desc: '10問続けて解く。' },
-    'sharp-eye': { name: '慧眼', desc: '2回以内で解く。' },
-    unaided: { name: '独力', desc: 'ヒントなしでクリアする。' },
-    'hard-win': { name: '難関突破', desc: '「むずかしい」をオンにしてパズルを解く。' },
+    'sharp-eye': { name: '慧眼', desc: 'クラシックを2回以内で解く。' },
+    unaided: { name: '独力', desc: 'ヒントなしでクラシックをクリアする。' },
+    'hard-win': { name: '難関突破', desc: '「むずかしい」をオンにしてクラシックを解く。' },
+    'classic-run-5': { name: 'クラシック・連勝', desc: 'クラシックで5問続けて解く。' },
+    'reverse-unaided': { name: 'リバース・独力', desc: 'ヒントなしでリバースをクリアする。' },
+    'reverse-hard': { name: 'リバース・難関突破', desc: '「むずかしい」をオンにしてリバースを解く。' },
+    'reverse-quick': { name: '速読', desc: 'リバースを2回以内で解く。' },
+    'reverse-run-5': { name: 'リバース・連勝', desc: 'リバースで5問続けて解く。' },
+    'idiom-unaided': { name: '四字熟語・独力', desc: 'ヒントなしで四字熟語をクリアする。' },
+    'idiom-hard': { name: '四字熟語・難関突破', desc: '「むずかしい」をオンにして四字熟語を解く。' },
+    'idiom-quick': { name: '一目瞭然', desc: '四字熟語を2回以内で解く。' },
+    'idiom-run-5': { name: '四字熟語・連勝', desc: '四字熟語を5問続けて解く。' },
+    'all-modes': { name: 'オールラウンダー', desc: 'すべてのモードでクリアする。' },
     'collector-50': { name: 'コレクター', desc: '50種類の漢字を解く。' },
     'full-set': { name: '全制覇', desc: '1日ですべての長さのデイリーを解く。' }
   }

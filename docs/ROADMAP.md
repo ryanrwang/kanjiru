@@ -367,6 +367,7 @@ Data only (`tools/`, `data/`). The full JMdict (pinned, like the others) for 四
 2. **Proposed:** a small mark on a guessed kanji that shares a part with the answer's kanji in that cell.
 3. Which switches and hints the mode has, its rows and its points: propose to the user at the start.
 4. Set `ship: True` on the `idiom` list in `tools/compile_game.py` `LISTS` and compile, so `answers.json` carries it (left out until then, 2026-12-18).
+5. Idioms' four achievements and All-rounder are in `js/config/achievements.js` already (2026-12-19); they list and can be earned once the mode is `playable`. Check their wording against the mode as built.
 
 ```
 Kanjiru step 10.<n>: <title from docs/ROADMAP.md, step 10>.

@@ -555,7 +555,13 @@
       // is simply there.
       shake:    primitives.duration[800],
       stick:    primitives.duration[500],
-      unfold:   primitives.duration[500]
+      unfold:   primitives.duration[500],
+      // A mode's badge when its card opens (modes.js sealMove, the user
+      // asked, 2026-12-19): stamped, turned, or counting up, one numeral
+      // a step.
+      sealPress: primitives.duration[500],
+      sealFlip:  primitives.duration[800],
+      sealCount: primitives.duration[200]
     },
 
     // How far a move scales (styles.css): a press, a modal coming in, a

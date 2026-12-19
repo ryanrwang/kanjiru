@@ -34,7 +34,7 @@ import { t, lang } from './i18n.js';
 import { el, openSheet, closeSheet, dismissable, growIn, shrinkOut, crossfade, motion, scrollToCentre } from './dom.js';
 import * as store from './store.js';
 import { isUnlocked, powerOffer, skinOffer, buyPower, buySkin, onShelf, wear, isNew } from './shop.js';
-import { stats, progress, modeStreak } from './engine/stats.js';
+import { stats, progress, modeStreak, statsFor, achievementLive } from './engine/stats.js';
 import { localDate } from './engine/daily.js';
 import { amounts, skinsFor, achievementStats } from './play/rewards.js';
 import { bump } from './toast.js';
@@ -431,7 +431,7 @@ export function openPoints(root, ctx) {
     if (offer.owned) lines.push(item.soon ? t('shop.ownedSoon') : t('shop.owned'));
     else if (unlock.type === 'achievement' && ACHIEVEMENT[unlock.id]) {
       const a = ACHIEVEMENT[unlock.id];
-      const now = progress(a.test, values);
+      const now = progress(a.test, statsFor(a, values));
       lines.push(t('shop.earn', { name: t(`achievement.${a.id}.name`), desc: t(`achievement.${a.id}.desc`) }));
       if ('atLeast' in a.test) {
         lines.push(el('span', { class: 'offer-progress' }, meter(now), t('achievements.progress', { n: now.value, goal: now.goal })));
@@ -516,7 +516,7 @@ export function openPoints(root, ctx) {
   // the rest how far along you are.
   function achievementCard(a, save, values) {
     const date = save.achievements[a.id];
-    const now = progress(a.test, values);
+    const now = progress(a.test, statsFor(a, values));
     const reward = [
       ...amounts({ pts: (a.reward || {}).points || 0, hints: (a.reward || {}).power ? { [a.reward.power]: 1 } : {} }),
       ...skinsFor(a.id).map(({ slot, item }) => t('reward.unlocks', { name: t(`skin.${slot}.${item.id}`) }))
@@ -535,13 +535,29 @@ export function openPoints(root, ctx) {
         state ? el('p', { class: 'achievement-state' }, state) : null));
   }
 
+  // Grouped: every mode's first, then each listed mode's own, under its
+  // badge and name in its colour (achievements.js mode; the user agreed,
+  // 2026-12-19). One that can't be earned yet (its mode doesn't play) isn't
+  // listed; a retired one only once earned.
   function achievements(save, values) {
-    const shown = ACHIEVEMENTS.filter((a) => !a.retired || save.achievements[a.id]);
+    const shown = ACHIEVEMENTS.filter((a) => (achievementLive(a) && !a.retired) || save.achievements[a.id]);
     const earned = shown.filter((a) => save.achievements[a.id]).length;
+    const groups = [{ id: null, list: shown.filter((a) => !a.mode) }]
+      .concat(MODES.filter((m) => m.listed).map((m) => ({ mode: m, list: shown.filter((a) => a.mode === m.id) })))
+      .filter((g) => g.list.length);
+    const heading = (g) => {
+      if (!g.mode) return el('h3', { class: 'achievement-group' }, t('achievements.overall'));
+      const m = g.mode;
+      return el('h3', { class: 'achievement-group', style: { '--seal-bg': `var(--color-seal-${m.seal}-bg)`, '--seal-text': `var(--color-seal-${m.seal}-text)`, '--seal-ink': `var(--color-seal-${m.seal}-ink)` } },
+        el('span', { class: 'achievement-seal kanji', lang: 'ja', 'aria-hidden': 'true' }, m.numeral),
+        el('span', { class: 'achievement-mode' }, t(`mode.${m.id}.name`)));
+    };
     return el('section', { class: 'section', 'aria-labelledby': 'achievements-title' },
       el('h2', { class: 'section-title', id: 'achievements-title' },
         t('achievements.title'), el('span', { class: 'section-note' }, t('achievements.note', { n: earned, total: shown.length }))),
-      el('div', { class: 'achievement-list' }, shown.map((a) => achievementCard(a, save, values))));
+      groups.map((g) => el('div', { class: 'achievement-set' },
+        heading(g),
+        el('div', { class: 'achievement-list' }, g.list.map((a) => achievementCard(a, save, values))))));
   }
 
   root.replaceChildren(page);

@@ -551,7 +551,7 @@ function cardHead(mode, info, open) {
     // the mode's word in the serif and that colour (the user's pick from
     // review/mode-titles.html, 2026-12-19).
     el('span', {
-      class: 'play-seal kanji', lang: 'ja', 'aria-hidden': 'true',
+      class: 'play-seal kanji', lang: 'ja', 'aria-hidden': 'true', 'data-move': mode.sealMove,
       style: { '--seal-bg': `var(--color-seal-${mode.seal}-bg)`, '--seal-text': `var(--color-seal-${mode.seal}-text)` }
     }, mode.numeral),
     el('span', { class: 'play-heading' },
@@ -570,8 +570,14 @@ function cardHead(mode, info, open) {
       el('span', { 'aria-hidden': 'true' }, `${ECONOMY.rewardIcons.streak} ${info.streak}`),
       el('span', { class: 'visually-hidden' }, t('play.streak', { n: info.streak }))) : null
   ];
-  // A mode that can't be played yet doesn't open: its head is a heading.
-  if (info.soon) return el('h2', { class: 'play-head is-static', id: `play-${mode.id}` }, inner);
+  // A mode that can't be played yet doesn't open: its head is a heading,
+  // and tapping it (or a mouse over it) plays its badge's move, a preview.
+  if (info.soon) {
+    const head = el('h2', { class: 'play-head is-static', id: `play-${mode.id}` }, inner);
+    head.addEventListener('click', () => moveSeal(head, mode));
+    if (matchMedia('(hover: hover)').matches) head.addEventListener('mouseenter', () => moveSeal(head, mode));
+    return head;
+  }
   return el('h2', { class: 'play-head-wrap' },
     el('button', {
       class: 'play-head', type: 'button', id: `play-${mode.id}`, 'data-id': `mode-${mode.id}`,
@@ -663,6 +669,36 @@ function openCard(id) {
   const body = cardBody(mode, info);
   next.append(body);
   growIn(body);
+  moveSeal(next, mode);
+}
+
+// A mode's badge moves when its card opens (modes.js sealMove; the user
+// asked, 2026-12-19): Classic is stamped like a hanko, Reverse turns over,
+// Idioms counts 一 二 三 四. The first two are CSS (styles.css .play-seal);
+// a count sets each numeral in turn, each with a pop. None under reduced
+// motion (motion() is 0).
+function moveSeal(where, mode) {
+  const seal = where && where.querySelector('.play-seal');
+  if (!seal || !motion('sealPress')) return;
+  clearTimeout(seal.counting);
+  if (mode.sealMove === 'count') {
+    const marks = [...RULES.numerals].slice(0, RULES.numerals.indexOf(mode.numeral) + 1);
+    const step = (i) => {
+      seal.textContent = marks[i];
+      replay(seal);
+      if (i + 1 < marks.length) seal.counting = setTimeout(() => step(i + 1), motion('sealCount'));
+    };
+    step(0);
+    return;
+  }
+  replay(seal);
+}
+// Plays a badge's CSS move again from the start.
+function replay(seal) {
+  seal.classList.remove('is-moving');
+  void seal.offsetWidth;
+  seal.classList.add('is-moving');
+  seal.addEventListener('animationend', () => seal.classList.remove('is-moving'), { once: true });
 }
 
 // Every game played, under the card (js/history.js), PAGE more at a time.

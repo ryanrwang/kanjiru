@@ -380,7 +380,8 @@ export default {
     note: '{n} of {total} earned',
     earned: 'Earned {date}',
     progress: '{n} of {goal}',
-    best: 'Best so far: {n}'
+    best: 'Best so far: {n}',
+    overall: 'Every mode'
   },
 
   toast: {
@@ -844,9 +845,19 @@ export default {
     'streak-30': { name: 'One month', desc: 'Solve 30 dailies in a row.' },
     'win-run-5': { name: 'On a roll', desc: 'Solve 5 puzzles in a row.' },
     'win-run-10': { name: 'Unstoppable', desc: 'Solve 10 puzzles in a row.' },
-    'sharp-eye': { name: 'Sharp eye', desc: 'Solve a puzzle in 2 guesses.' },
-    unaided: { name: 'Unaided', desc: 'Win without any hints.' },
-    'hard-win': { name: 'Hard win', desc: 'Solve a puzzle with Hard on.' },
+    'sharp-eye': { name: 'Sharp eye', desc: 'Solve a Classic puzzle in 2 guesses.' },
+    unaided: { name: 'Unaided', desc: 'Win a Classic game without any hints.' },
+    'hard-win': { name: 'Hard win', desc: 'Solve a Classic puzzle with Hard on.' },
+    'classic-run-5': { name: 'Classic run', desc: 'Solve 5 Classic puzzles in a row.' },
+    'reverse-unaided': { name: 'Reverse unaided', desc: 'Win a Reverse game without any hints.' },
+    'reverse-hard': { name: 'Reverse hard win', desc: 'Solve a Reverse puzzle with Hard on.' },
+    'reverse-quick': { name: 'Quick read', desc: 'Solve a Reverse puzzle in 2 guesses.' },
+    'reverse-run-5': { name: 'Reverse run', desc: 'Solve 5 Reverse puzzles in a row.' },
+    'idiom-unaided': { name: 'Idioms unaided', desc: 'Win an Idioms game without any hints.' },
+    'idiom-hard': { name: 'Idioms hard win', desc: 'Solve an idiom with Hard on.' },
+    'idiom-quick': { name: 'At a glance', desc: 'Solve an idiom in 2 guesses.' },
+    'idiom-run-5': { name: 'Idioms run', desc: 'Solve 5 idioms in a row.' },
+    'all-modes': { name: 'All-rounder', desc: 'Win in every mode.' },
     'collector-50': { name: 'Collector', desc: 'Solve 50 different kanji.' },
     'full-set': { name: 'Full set', desc: 'Solve every daily length in one day.' }
   }

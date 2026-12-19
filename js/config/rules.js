@@ -46,6 +46,10 @@ export const RULES = {
   // Points page and the result card show streaks either way.
   header: { streak: false },
 
+  // The kanji numerals a mode's badge counts through when its card opens
+  // (modes.js sealMove: count; Idioms counts 一 二 三 四).
+  numerals: '一二三四五六七八九十',
+
   // Practice answers skip the most recent ones played in that mode.
   practice: { avoidRecent: 30 },
 

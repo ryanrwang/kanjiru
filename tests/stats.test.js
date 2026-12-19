@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stats, streaks, modeStreak, newAchievements, streakRewards, passes } from '../js/engine/stats.js';
+import { stats, streaks, modeStreak, newAchievements, streakRewards, passes, statsFor } from '../js/engine/stats.js';
 import { ACHIEVEMENTS, KNOWN_STATS, ECONOMY } from '../js/registry.js';
 
 const win = (date, answer, guesses = 3, powers = []) =>
@@ -104,12 +104,30 @@ test('achievements: atLeast, atMost, and never twice', () => {
   assert.equal(passes({ stat: 'wins', atLeast: 1 }, 1), true);
   assert.equal(passes({ stat: 'fastestWin', atMost: 2 }, 3), false);
   assert.equal(passes({ stat: 'fastestWin', atMost: 2 }, null), false);
-  const values = { wins: 1, bestStreak: 0, fastestWin: 2, cleanWins: 0, collected: 1, fullSetDays: 0 };
+  const main = { wins: 1, bestStreak: 0, fastestWin: 2, cleanWins: 0, collected: 1 };
+  const values = { ...main, fullSetDays: 0, modesWon: 1, modes: { main } };
   const ids = newAchievements(values, {}, ACHIEVEMENTS).map((a) => a.id);
   assert.ok(ids.includes('first-win'));
   assert.ok(ids.includes('sharp-eye'));
   assert.ok(!ids.includes('streak-7'));
   assert.ok(!newAchievements(values, { 'first-win': '2026-11-01' }).some((a) => a.id === 'first-win'));
+});
+
+test('achievements with a mode count that mode alone, and wait for it to play', () => {
+  const history = {
+    main: { p1: { date: '2026-12-19', guesses: ['甲', '乙'], won: true, powers: [] } },
+    reverse: { p2: { date: '2026-12-19', guesses: ['甲', '乙', '丙'], won: true, powers: ['layout'] } }
+  };
+  const values = stats(history);
+  assert.equal(values.modesWon, 2);
+  assert.equal(values.modes.reverse.fastestWin, 3);
+  const ids = newAchievements(values, {}, ACHIEVEMENTS).map((a) => a.id);
+  // Classic: two guesses, no hints. Reverse: three guesses, a hint.
+  assert.ok(ids.includes('sharp-eye') && ids.includes('unaided'));
+  assert.ok(!ids.includes('reverse-quick') && !ids.includes('reverse-unaided'));
+  // Idioms doesn't play yet, so neither its own nor All-rounder.
+  assert.ok(!ids.some((id) => id.startsWith('idiom-')) && !ids.includes('all-modes'));
+  assert.deepEqual(statsFor({ mode: 'idiom' }, values), {});
 });
 
 test('streak rewards: each length passed pays', () => {

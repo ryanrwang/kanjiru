@@ -641,6 +641,31 @@ body:not([data-page="play"]) .app-footer { display: none; }
 
 .play-card.is-soon .play-seal { opacity: var(--opacity-soft); }
 
+/* Each mode's badge moves when its card opens (app.js moveSeal(), modes.js
+   sealMove; the user asked, 2026-12-19). press: pushed down like a hanko
+   and springing back; flip: a whole turn about its upright, its kanji
+   mirrored halfway, for Reverse; count: a pop on each numeral it counts. */
+.play-head { perspective: 400px; }
+.play-seal.is-moving[data-move="press"] { animation: seal-press var(--transition-sealPress) var(--transition-ease); }
+.play-seal.is-moving[data-move="flip"] { animation: seal-flip var(--transition-sealFlip) var(--transition-glide); }
+.play-seal.is-moving[data-move="count"] { animation: seal-tick var(--transition-sealCount) var(--transition-bounce); }
+
+@keyframes seal-press {
+  0% { transform: scale(1) translateY(0); box-shadow: var(--shadow-sm); }
+  35% { transform: scale(0.84) translateY(2px); box-shadow: none; }
+  70% { transform: scale(1.06) translateY(0); }
+  100% { transform: scale(1) translateY(0); box-shadow: var(--shadow-sm); }
+}
+@keyframes seal-flip {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+@keyframes seal-tick {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
 .play-heading {
   flex: 1;
   display: flex;
@@ -4830,7 +4855,36 @@ button.clue-chip {
   line-height: var(--font-lineHeight-snug);
 }
 
-/* Achievements */
+/* Achievements, in groups: every mode's, then each mode's own under its
+   badge and name in its colour (js/points.js; --seal-* from modes.js seal). */
+.achievement-set + .achievement-set { margin-top: var(--spacing-lg); }
+
+.achievement-group {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: 0 0 var(--spacing-sm);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+}
+
+.achievement-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-lg);
+  height: var(--spacing-lg);
+  border-radius: var(--radius-sm);
+  background: var(--seal-bg);
+  color: var(--seal-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-black);
+  line-height: var(--font-lineHeight-tight);
+}
+
+.achievement-mode { color: var(--seal-ink, inherit); }
+
 .achievement-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--layout-powerMin), 1fr));
@@ -5663,7 +5717,8 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   .demo-cell.is-typed,
   .demo-answer.is-shown,
   .frame-part.is-new,
-  .kanji-frame.is-new { animation: none; }
+  .kanji-frame.is-new,
+  .play-seal.is-moving { animation: none; }
   .palette-tile[aria-pressed="true"] { transform: none; }
   /* Lifts and presses are movement too. */
   .btn:active:not(:disabled), .head-btn:active, .icon-btn:active:not(:disabled),
