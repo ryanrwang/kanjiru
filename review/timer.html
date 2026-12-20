@@ -50,9 +50,13 @@
   .timer { position: absolute; pointer-events: none; }
   .timer-num { position: absolute; left: calc(100% + var(--spacing-sm)); top: 50%; transform: translateY(-50%); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; line-height: 1; color: var(--tc); min-width: var(--spacing-xl); text-align: center; }
   .no-num .timer-num, .t-ring .timer-num, .t-chess .timer-num { display: none; }
+  .is-short .timer-num { color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .scheme > h3 { font-size: var(--font-size-xs); color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin: var(--spacing-lg) 0 var(--spacing-sm); }
+  .scheme > h3:first-of-type { margin-top: 0; }
 
-  /* 1 Drain: a tint over the row that shrinks from the right. */
-  .t-drain .timer { inset: calc(var(--spacing-xs) * -1); border-radius: var(--radius-md); background: color-mix(in srgb, var(--tc) 45%, transparent); clip-path: inset(0 calc((1 - var(--left)) * 100%) 0 0 round var(--radius-md)); z-index: 1; }
+  /* 1 Fill (was Drain): a tint over the row, growing from the left as time
+     is used. */
+  .t-drain .timer { inset: calc(var(--spacing-xs) * -1); border-radius: var(--radius-md); background: color-mix(in srgb, var(--tc) 45%, transparent); clip-path: inset(0 calc(var(--left) * 100%) 0 0 round var(--radius-md)); z-index: 1; }
 
   /* 2 Underline: a bar under the row that shrinks to its middle. */
   .t-under .timer { left: 0; right: 0; bottom: calc(var(--spacing-sm) * -1 - var(--spacing-xs)); height: var(--spacing-xs); border-radius: var(--radius-sm); background: var(--tc); transform: scaleX(var(--left)); transform-origin: center; }
@@ -61,10 +65,10 @@
   .t-outline .timer { inset: calc(var(--spacing-xs) * -1); overflow: visible; }
   .t-outline .timer rect { fill: none; stroke: var(--tc); stroke-width: var(--spacing-xs); stroke-linecap: round; }
 
-  /* 4 Hourglass: each cell empties in turn, last cell first, its tint
-     sinking (--c: that cell's own share left). */
+  /* 4 Hourglass: each cell fills in turn, first cell first, its tint
+     rising (--f: that cell's own share of time used). */
   .t-sand .is-timed .tile.is-cell { position: relative; overflow: hidden; }
-  .t-sand .is-timed .tile.is-cell::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--tc) 50%, transparent); clip-path: inset(calc((1 - var(--c, 0)) * 100%) 0 0 0); pointer-events: none; }
+  .t-sand .is-timed .tile.is-cell::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--tc) 50%, transparent); clip-path: inset(calc((1 - var(--f, 0)) * 100%) 0 0 0); pointer-events: none; }
 
   /* 5 Sweep: a clock hand's wedge over the row. */
   .t-sweep .timer { inset: calc(var(--spacing-xs) * -1); border-radius: var(--radius-md); background: conic-gradient(from 0deg, color-mix(in srgb, var(--tc) 45%, transparent) calc(var(--left) * 360deg), transparent 0); z-index: 1; }
@@ -134,10 +138,10 @@
   // The rows' times: 20, 18 … 10 (docs/DESIGN.md, "Idioms: harder keys and the timer").
   var ROW_TIME = function (row) { return Math.max(10, 20 - 2 * row); };
   var STYLES = [
-    { id: 'drain',   name: 'Drain',     note: 'A tint over the row, shrinking from the right.' },
+    { id: 'drain',   name: 'Fill',      note: 'A tint over the row, growing from the left as time is used.', short: true },
     { id: 'under',   name: 'Underline', note: 'A bar under the row, shrinking to its middle.' },
     { id: 'outline', name: 'Outline',   note: 'A line round the row, drawn away clockwise.' },
-    { id: 'sand',    name: 'Hourglass', note: 'Each cell empties in turn, its tint sinking, last cell first.' },
+    { id: 'sand',    name: 'Hourglass', note: 'Each cell fills in turn from the bottom, first cell first.', short: true },
     { id: 'sweep',   name: 'Sweep',     note: 'A clock hand’s wedge over the row.' },
     { id: 'glow',    name: 'Edge glow', note: 'The cells’ edges take the colour, glowing more as time runs out.' },
     { id: 'ticks',   name: 'Cell bars', note: 'A bar on each cell’s top, the last cell’s going first.' },
@@ -254,10 +258,13 @@
       })(window.TOKENS.resolve(state.skin, scheme).color, '--color');
       col.style.colorScheme = scheme;
       var h = document.createElement('h2'); h.textContent = scheme === 'light' ? 'Light' : 'Dark';
-      var grid = document.createElement('div'); grid.className = 'styles';
+      // The shortlist (the user's, 2026-12-19) on top, the rest under it.
+      var shortGrid = document.createElement('div'); shortGrid.className = 'styles';
+      var restGrid = document.createElement('div'); restGrid.className = 'styles';
       STYLES.forEach(function (st) {
+        var grid = st.short ? shortGrid : restGrid;
         var d = document.createElement('div');
-        d.className = 'demo t-' + st.id + (state.pulse ? ' pulse' : '') + (state.style === st.id ? ' is-picked' : '');
+        d.className = 'demo t-' + st.id + (st.short ? ' is-short' : '') + (state.pulse ? ' pulse' : '') + (state.style === st.id ? ' is-picked' : '');
         var head = document.createElement('div'); head.className = 'demo-head';
         var name = document.createElement('span'); name.className = 'demo-name'; name.textContent = st.name;
         var pick = document.createElement('button'); pick.type = 'button'; pick.className = 'pick' + (state.style === st.id ? ' on' : '');
@@ -286,7 +293,9 @@
         grid.append(d);
         demos.push({ col: col, d: d, st: st, timed: timed, timer: t, num: num, tiles: timedTiles });
       });
-      col.append(h, grid);
+      var h1 = document.createElement('h3'); h1.textContent = 'Shortlist';
+      var h2 = document.createElement('h3'); h2.textContent = 'Others';
+      col.append(h, h1, shortGrid, h2, restGrid);
       host.append(col);
     });
     document.querySelectorAll('.ramp-chip').forEach(function (c) {
@@ -339,7 +348,10 @@
       if (x.st.id === 'chess') x.timer.textContent = '0:' + String(left > 0 ? secs : 0).padStart(2, '0');
       // Per cell: the last cell's share goes first.
       var n = x.tiles.length;
-      x.tiles.forEach(function (tl, i) { tl.style.setProperty('--c', Math.max(0, Math.min(1, left * n - i))); });
+      x.tiles.forEach(function (tl, i) {
+        tl.style.setProperty('--c', Math.max(0, Math.min(1, left * n - i)));
+        tl.style.setProperty('--f', Math.max(0, Math.min(1, used * n - i)));
+      });
       if (x.st.id === 'outline') {
         var w = x.timer.clientWidth, h = x.timer.clientHeight, s = 2, r = 8;
         var rect = x.timer.firstChild;
