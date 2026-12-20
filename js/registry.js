@@ -13,11 +13,23 @@ import { ACHIEVEMENTS } from './config/achievements.js';
 import { RULES } from './config/rules.js';
 import { LEVELS, DEFAULT_LEVEL, settingsLevel } from './config/levels.js';
 import { OMIKUJI } from './config/omikuji.js';
+import { ALBUM, ALBUM_SLOTS, ALBUM_LOOKS, DEFAULT_ALBUM_LOOK } from './config/album.js';
 import { has, missingStrings } from './i18n.js';
-import { missingMergeRules } from './store.js';
+import { missingMergeRules, fresh } from './store.js';
 import { COIN_DESIGNS } from './coin.js';
 
 export { MODES, SLOTS, SKINS, DEFAULT_LOOK, POWERS, ECONOMY, ACHIEVEMENTS, RULES, LEVELS, DEFAULT_LEVEL, settingsLevel, OMIKUJI };
+export { ALBUM, ALBUM_SLOTS, ALBUM_LOOKS, DEFAULT_ALBUM_LOOK };
+
+// Every look, the Points page's (skins.js) and the album shop's (album.js):
+// one shape, bought and worn the same way (js/shop.js). page: where each
+// slot's looks are sold, 'points' (#points) or 'album' (#album/shop).
+export const LOOKS = { ...SKINS, ...ALBUM_LOOKS };
+export const LOOK_SLOTS = [
+  ...SLOTS.map((slot) => ({ ...slot, page: 'points' })),
+  ...ALBUM_SLOTS.map((slot) => ({ ...slot, page: 'album' }))
+];
+export const DEFAULT_LOOKS = { ...DEFAULT_LOOK, ...DEFAULT_ALBUM_LOOK };
 
 // Where each catalogue entry's text lives in js/i18n/*.js.
 export const TEXT_KEYS = {
@@ -27,8 +39,16 @@ export const TEXT_KEYS = {
   skin: (slot, id) => [`skin.${slot}.${id}`],
   power: (id) => [`power.${id}.name`, `power.${id}.desc`],
   achievement: (id) => [`achievement.${id}.name`, `achievement.${id}.desc`],
-  omikuji: (id) => [`omikuji.tier.${id}.name`, `omikuji.tier.${id}.reading`, `omikuji.tier.${id}.fortune`]
+  omikuji: (id) => [`omikuji.tier.${id}.name`, `omikuji.tier.${id}.reading`, `omikuji.tier.${id}.fortune`],
+  season: (id) => [`album.season.${id}`],
+  piece: (name) => [`album.piece.${name}`]
 };
+
+// Every scenery piece a segment can show: the picture kanji's and the
+// seasons' (their names: album.piece.<name> in js/i18n/*.js).
+export function albumPieces() {
+  return [...new Set([...Object.values(ALBUM.picture), ...ALBUM.seasons.flatMap((s) => s.pieces)])];
+}
 
 const byId = (list) => Object.fromEntries(list.map((item) => [item.id, item]));
 
@@ -42,8 +62,11 @@ export const ACHIEVEMENT = byId(ACHIEVEMENTS);
 export const OFFERED_POWERS = POWERS.filter((p) => !p.retired);
 
 export function skin(slot, id) {
-  return (SKINS[slot] || []).find((item) => item.id === id) || null;
+  return (LOOKS[slot] || []).find((item) => item.id === id) || null;
 }
+
+// Where a slot's looks are sold: 'points' or 'album'.
+export const slotPage = (slot) => (LOOK_SLOTS.find((s) => s.id === slot) || {}).page || 'points';
 
 // What the engine and the stats code implement. A catalogue entry that
 // names anything else is a typo or needs code first.
@@ -70,7 +93,7 @@ export const GUESS_KINDS = ['kanji', 'parts'];
 // The level switches a mode's card can show (modes.js switches): the
 // fields of the same names in levels.js.
 export const LEVEL_SWITCHES = ['hard', 'guided'];
-const UNLOCK_TYPES = ['free', 'points', 'achievement'];
+const UNLOCK_TYPES = ['free', 'points', 'achievement', 'owns'];
 const WHEN = ['before', 'during'];
 
 // Logs every problem to the console and returns the list. Runs at start-up,
@@ -144,29 +167,33 @@ export function validate() {
     if (!(RULES.share && RULES.share.marks && RULES.share.marks[mark])) say(`rules.share.marks.${mark} needs a square`);
   });
 
-  // Skins
-  SLOTS.forEach((slot) => {
-    if (!SKINS[slot.id]) say(`slot "${slot.id}" has no skins`);
-    else checkIds(SKINS[slot.id], `${slot.id} skin`);
+  // Looks: the skins and the album shop's
+  LOOK_SLOTS.forEach((slot) => {
+    if (!LOOKS[slot.id]) say(`slot "${slot.id}" has no looks`);
+    else checkIds(LOOKS[slot.id], `${slot.id} look`);
   });
-  Object.keys(SKINS).forEach((key) => {
-    if (!SLOTS.some((slot) => slot.id === key)) say(`SKINS.${key} isn't in SLOTS`);
+  checkIds(LOOK_SLOTS, 'look slot');
+  Object.keys(LOOKS).forEach((key) => {
+    if (!LOOK_SLOTS.some((slot) => slot.id === key)) say(`looks "${key}" aren't in SLOTS or ALBUM_SLOTS`);
   });
-  Object.entries(SKINS).forEach(([slot, list]) => list.forEach((item) => {
+  Object.entries(LOOKS).forEach(([slot, list]) => list.forEach((item) => {
     const u = item.unlock || {};
-    if (!UNLOCK_TYPES.includes(u.type)) say(`${slot} skin "${item.id}" has an unknown unlock type`);
-    if (u.type === 'points' && !(u.cost > 0)) say(`${slot} skin "${item.id}" needs a cost`);
-    if ('soon' in item && typeof item.soon !== 'boolean') say(`${slot} skin "${item.id}" needs soon: true or false`);
+    if (!UNLOCK_TYPES.includes(u.type)) say(`${slot} look "${item.id}" has an unknown unlock type`);
+    if (u.type === 'points' && !(u.cost > 0)) say(`${slot} look "${item.id}" needs a cost`);
+    if (u.type === 'owns' && !(Array.isArray(u.ids) && u.ids.length && u.ids.every((id) => (LOOKS[u.slot] || []).some((x) => x.id === id && x.unlock.type !== 'owns')))) {
+      say(`${slot} look "${item.id}" needs owns: a slot and the ids of looks in it`);
+    }
+    if ('soon' in item && typeof item.soon !== 'boolean') say(`${slot} look "${item.id}" needs soon: true or false`);
     if ('available' in item) {
       const w = item.available || {};
       const day = (x) => typeof x === 'string' && /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x);
-      if (!day(w.from) || !day(w.to)) say(`${slot} skin "${item.id}" needs available: { from: 'MM-DD', to: 'MM-DD' }`);
-      if (u.type !== 'points') say(`${slot} skin "${item.id}" is seasonal, so it needs to be bought with points`);
+      if (!day(w.from) || !day(w.to)) say(`${slot} look "${item.id}" needs available: { from: 'MM-DD', to: 'MM-DD' }`);
+      if (u.type !== 'points') say(`${slot} look "${item.id}" is seasonal, so it needs to be bought with points`);
     }
     if (u.type === 'achievement' && !ACHIEVEMENT[u.id]) {
-      say(`${slot} skin "${item.id}" unlocks with unknown achievement "${u.id}"`);
+      say(`${slot} look "${item.id}" unlocks with unknown achievement "${u.id}"`);
     } else if (u.type === 'achievement' && ACHIEVEMENT[u.id].retired) {
-      say(`${slot} skin "${item.id}" unlocks with retired achievement "${u.id}", which can't be earned`);
+      say(`${slot} look "${item.id}" unlocks with retired achievement "${u.id}", which can't be earned`);
     }
   }));
   (SKINS.coin || []).forEach((item) => {
@@ -175,7 +202,7 @@ export function validate() {
   (SKINS.icons || []).forEach((item) => {
     if (!ICON_STYLES.includes(item.style)) say(`icons skin "${item.id}" needs style: ${ICON_STYLES.join(', ')}`);
   });
-  Object.entries(DEFAULT_LOOK).forEach(([slot, id]) => {
+  Object.entries(DEFAULT_LOOKS).forEach(([slot, id]) => {
     const item = skin(slot, id);
     if (!item) say(`default ${slot} "${id}" doesn't exist`);
     else if (item.unlock.type !== 'free') say(`default ${slot} "${id}" isn't free`);
@@ -188,6 +215,28 @@ export function validate() {
   });
   Object.keys(themes).forEach((id) => {
     if (!skin('theme', id)) say(`tokens.js theme "${id}" has no entry in skins.js`);
+  });
+
+  // The album (album.js): its numbers, and its looks in the save's
+  // settings, where no other setting may take their place.
+  if (!(Number.isInteger(ALBUM.chapter) && ALBUM.chapter >= 1)) say('album.chapter needs a whole number from 1');
+  if (!['rain', 'out'].includes(ALBUM.losses)) say("album.losses needs 'rain' or 'out'");
+  if (!(Number.isInteger(ALBUM.recent) && ALBUM.recent >= 1)) say('album.recent needs a whole number from 1');
+  if (!ALBUM.seasons.length) say('album.seasons needs a season');
+  ALBUM.seasons.forEach((season) => {
+    if (!season.kanji) say(`album season "${season.id}" needs its kanji`);
+    if (!skin('hat', season.hat)) say(`album season "${season.id}" wears an unknown hat "${season.hat}"`);
+    if (!Array.isArray(season.pieces) || !season.pieces.length) say(`album season "${season.id}" needs pieces`);
+  });
+  ['won', 'lost'].forEach((how) => {
+    const r = (ALBUM.reaction || {})[how] || {};
+    if (!skin('pose', r.pose)) say(`album.reaction.${how} needs a pose from album.js`);
+    if (!r.face) say(`album.reaction.${how} needs a face`);
+  });
+  (ALBUM_LOOKS.scenery || []).forEach((item) => { if (!item.set) say(`scenery look "${item.id}" needs its set, a folder in art/scenery/`); });
+  const settings = fresh().settings;
+  LOOK_SLOTS.forEach((slot) => {
+    if (settings[slot.id] !== DEFAULT_LOOKS[slot.id]) say(`look slot "${slot.id}" clashes with another setting of that name (js/store.js fresh())`);
   });
 
   // Powers
@@ -272,8 +321,10 @@ export function validate() {
   const needText = [
     ...MODES.flatMap((m) => TEXT_KEYS.mode(m.id)),
     ...LEVELS.flatMap((l) => TEXT_KEYS.level(l.id)),
-    ...SLOTS.flatMap((s) => TEXT_KEYS.slot(s.id)),
-    ...Object.entries(SKINS).flatMap(([slot, list]) => list.flatMap((item) => TEXT_KEYS.skin(slot, item.id))),
+    ...LOOK_SLOTS.flatMap((s) => TEXT_KEYS.slot(s.id)),
+    ...Object.entries(LOOKS).flatMap(([slot, list]) => list.flatMap((item) => TEXT_KEYS.skin(slot, item.id))),
+    ...ALBUM.seasons.flatMap((season) => TEXT_KEYS.season(season.id)),
+    ...albumPieces().flatMap((name) => TEXT_KEYS.piece(name)),
     ...POWERS.flatMap((p) => TEXT_KEYS.power(p.id)),
     ...ACHIEVEMENTS.flatMap((a) => TEXT_KEYS.achievement(a.id)),
     ...OMIKUJI.tiers.flatMap((tier) => TEXT_KEYS.omikuji(tier.id))

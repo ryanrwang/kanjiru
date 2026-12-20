@@ -2,7 +2,7 @@
 
 The big steps from here to launch, in order, each with a prompt to start its own thread in `D:\Dropbox\Clearful\apps\kanjiru`. Tick a step off here when it merges.
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-20 (10.3 merged).
 
 ## Done
 
@@ -30,6 +30,7 @@ Last updated: 2026-12-20.
 - [x] **Idioms (2026-12-19, step 10.4, built overnight, reviewed and polished with the user, merged 2026-12-19):** Kanjiru Idioms plays: four whole kanji a guess from 24 kanji keys (the answer's, decoys sharing a part, others from other idioms, 々 last), no part dot (built, then turned off: `rules.js` `partMark.show`), Hard as Wordle's hard mode (×1.5), all 8 hints on whole kanji, 6 rows, ×1 points (a kanji pays what a part does), the meaning in both languages; its 405 idioms in `data/game/idioms.json`, fetched only when Idioms opens
 - [x] **Apps page card (2026-11-11, Clearful PR #11):** Kanjiru is listed on https://www.ryanrwang.com/apps/ (and clearful.net), with an 800 × 600 dark screenshot of a game in progress, `images/gallery/apps/kanjiru.webp` (item 4 of step 8b)
 - [x] **Mascot art (2026-12-18, step 10.3a):** the Daruma, drawn from Gemini's sprite sheet, cut into layers and placed by hand with the Tune editor on `review/mascot.html` (`review/mascot-art/`); decisions in docs/DESIGN.md, "Shop, modes and album"
+- [x] **Album (2026-12-20, step 10.3, PR #46):** the album as a picture scroll (`#album`): a segment per game, newest on top, in the `sumi-e` ink-wash set, chapters by season, the Daruma on its head wearing the album shop's looks (hat, outfit, held item, face, pose, brocade, scenery), each word's card with its kanji's stroke order and every game it was in; album looks as omikuji prizes; the Daruma on the result card; the album's card ending the play page's games list. Playtest polish: the buy card's name left and Buy right, history grids one size, secondary buttons outlined in the accent, Delete all data filled red (`review/buttons.html`)
 
 ## Order
 
@@ -47,7 +48,7 @@ You: review words  (any time; the game only uses words marked Keep)
   2. ~~The Apps page card (item 4 of step 8b).~~ Done 2026-11-11 (Clearful PR #11).
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
-- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done; 10.4c (Idioms' harder keys and timer, from the first playtest) merged 2026-12-19 (PR #43); next is 10.3, the album: its concept changed to a picture scroll on 2026-12-19, its prototype (10.3p, `review/album.html`, PR #44) is done, and the scenery art (10.3b) merged 2026-12-20 (PR #45: the prompts, the cutter, the Art switch and the first set, `sumi-e-transparent`, all 46 pieces), so **the album build (10.3) is next**. 10.4b (Idioms with parts) is only a future idea now, not planned (2026-12-19). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
+- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done; 10.4c (Idioms' harder keys and timer, from the first playtest) merged 2026-12-19 (PR #43); next is 10.3, the album: its concept changed to a picture scroll on 2026-12-19, its prototype (10.3p, `review/album.html`, PR #44) is done, and the scenery art (10.3b) merged 2026-12-20 (PR #45: the prompts, the cutter, the Art switch and the first set, `sumi-e-transparent`, all 46 pieces), and the album build (10.3) merged 2026-12-20 (PR #46; docs/DESIGN.md, "Built — The album"), so step 10 is done but for 10.4b, a future idea. 10.4b (Idioms with parts) is only a future idea now, not planned (2026-12-19). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
 - **Waiting: step 9, the audit follow-ups (agreed 2026-11-11).** Four PRs, planned in full below. 9.1 (tests before every deploy) is small and worth doing before step 10; 9.4 comes before kanji fonts.
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
 - **Words:** 448 answers from 598 Keep words (2026-12-18, after 10 came in with the added JLPT levels: 自分's 分, 無理's 無 …) are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
@@ -403,6 +404,8 @@ Like 10.3a's Daruma: prompts for an image tool's ink-wash sprite sheet (each pic
 3. **The album's shop:** a catalogue, `js/config/album.js`, with the looks' unlock shape, bought through `js/shop.js`: seasons, scenery sets and the Daruma's clothes.
 4. **The mascot**, the Daruma from 10.3a: on top of the scroll with the newest win's kanji, its face, hats, outfits and held items from the album's shop, and a reaction on the result card.
 5. Album items join the omikuji's prizes, if the user agrees.
+
+**Merged 2026-12-20 (PR #46), after the user's playtest:** all five. The user's answers at the start: the image set as painted (other sets addable later), the full shop list, album looks as omikuji prizes, and a card on the play page. What was built and the calls made are in docs/DESIGN.md, "Built — The album". Tests: `tests/album.test.js`, `tests/strokes.test.js`, `tools/test_build_strokes.py`.
 
 ```
 Kanjiru step 10.<n>: <title from docs/ROADMAP.md, step 10>.

@@ -7,12 +7,14 @@
  * board draws) over every guess, part by part, in its colours, split by
  * kanji where the board showed the split (Guided, or the Layout hint).
  *
- *   const card = historyCard({ save, data, engine, glyph, shown, onMore, onDelete });   // or null
+ *   const card = historyCard({ save, data, engine, glyph, shown, more, onMore, onDelete });   // or null
  *
  * Every game opens; at its foot, Delete (onDelete(game), app.js asks
  * first).
  *
- * shown: how many games to list (PAGE more each time Show more is tapped).
+ * shown: how many games to list. With more (a link: the album, '#album'),
+ * the rest are there, and the card's foot links to it; else Show more lists
+ * PAGE more each time it's tapped (onMore).
  * The guesses are scored again from the saved parts (score.js scoreOrder),
  * so they follow the parts data: a game whose guesses no longer fit the
  * answer's parts (the data changed, or a game from the retired Easy level,
@@ -100,7 +102,7 @@ export function knownAtEnd(entry, data, scored) {
 
 // 'YYYY-MM-DD' → "10 Nov" in the interface language, with the year when
 // it isn't this year's.
-function dayText(ymd) {
+export function dayText(ymd) {
   const [y, m, d] = String(ymd).split('-').map(Number);
   if (!y || !m || !d) return '';
   const date = new Date(y, m - 1, d);
@@ -150,7 +152,9 @@ function finalBoard(g, data, glyph, scored) {
     el('ol', { class: 'history-rows', 'aria-label': t('game.board') }, rows));
 }
 
-function item(g, data, engine, glyph, onDelete) {
+// One game: its summary, opening to its final board and Delete. The
+// album's word cards list a word's games with it too (js/album/card.js).
+export function gameItem(g, data, engine, glyph, onDelete) {
   let info = null;
   try { info = engine.answerInfo(g.answer); } catch (e) { info = null; }
   const reading = info && typeof info.reading === 'string' ? info.reading : '';
@@ -167,7 +171,7 @@ function item(g, data, engine, glyph, onDelete) {
   const modeName = MODE[g.modeId] ? t(`mode.${g.modeId}.short`) : '';
   const board = !!(scored && glyph);
   const summary = el('summary', { class: 'history-summary' },
-    el('span', { class: 'history-word kanji', lang: 'ja' }, g.answer),
+    el('span', { class: `history-word kanji${[...g.answer].length > 2 ? ' is-long' : ''}`, lang: 'ja' }, g.answer),
     el('div', { class: 'history-info' },
       el('p', { class: 'history-gloss' },
         reading ? el('span', { class: 'history-reading', lang: 'ja' }, reading) : null,
@@ -177,7 +181,7 @@ function item(g, data, engine, glyph, onDelete) {
         el('span', { class: `history-result${g.won ? ' is-won' : ''}` }, resultText(g)),
         [modeName, level, dayText(g.date)].filter(Boolean).map((x) => [sep, x]))),
     marks ? el('span', {
-      class: 'history-grid', 'aria-hidden': 'true', style: { '--cols': marks[0].length }
+      class: 'history-grid', 'aria-hidden': 'true', style: { '--cols': marks[0].length, '--rows': marks.length }
     }, marks.flat().map((mark) => el('span', { class: `history-sq is-${mark}-bg` }))) : el('span'),
     el('span', { class: 'fold-chevron', 'aria-hidden': 'true' }));
   // Opens to the final board (where its guesses can be scored again) and
@@ -207,7 +211,9 @@ function item(g, data, engine, glyph, onDelete) {
   return el('li', { class: `history-item${g.won ? ' is-won' : ''}`, 'data-game': id }, fold);
 }
 
-export function historyCard({ save, data, engine, glyph = null, shown = PAGE, onMore, onDelete = null }) {
+// `footer`, when given, ends the list in place of More: the play page's
+// album card, where the rest of the games are (step 10.3).
+export function historyCard({ save, data, engine, glyph = null, shown = PAGE, footer = null, onMore, onDelete = null }) {
   const all = playedGames(save.history).filter((g) => g.answer);
   if (!all.length || !data || !engine) return null;
   const won = all.filter((g) => g.won).length;
@@ -216,8 +222,9 @@ export function historyCard({ save, data, engine, glyph = null, shown = PAGE, on
     el('header', { class: 'history-head' },
       el('h2', { class: 'history-title', id: 'history-title' }, t('history.title')),
       el('span', { class: 'history-count' }, t('history.count', { n: all.length, won }))),
-    el('ol', { class: 'history-list' }, all.slice(0, shown).map((g) => item(g, data, engine, glyph, onDelete))),
-    left > 0 ? el('div', { class: 'btn-row' },
+    el('ol', { class: 'history-list' }, all.slice(0, shown).map((g) => gameItem(g, data, engine, glyph, onDelete))),
+    footer,
+    left > 0 && !footer ? el('div', { class: 'btn-row' },
       el('button', { class: 'btn btn-secondary', type: 'button', 'data-id': 'history-more', onclick: onMore },
         t('history.more', { n: Math.min(PAGE, left) }))) : null);
 }

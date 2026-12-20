@@ -324,10 +324,12 @@ export default {
     note: '好きに組み合わせよう',
     lockPoints: '{cost}pt',
     lockAchievement: '{name}',
+    lockOwns: '帽子4つで',
     locked: 'ロック中',
     inUse: '使用中',
     new: 'NEW',
-    season: '期間限定・{from}〜{to}'
+    season: '期間限定・{from}〜{to}',
+    albumShop: 'だるまの衣装と巻物の錦は、アルバムショップにあります。'
   },
 
   powers: {
@@ -539,7 +541,7 @@ export default {
     source: {
       jmdict: { name: 'JMdict', by: 'EDRDG。JSON化：Dmitry Shpika（jmdict-simplified）', use: 'ことばの表記・読み・英語の意味' },
       kanjidic: { name: 'KANJIDIC2', by: 'EDRDG', use: '各漢字の意味・読み・画数・使用頻度' },
-      kanjivg: { name: 'KanjiVG', by: 'Ulrich Apelと協力者のみなさん', use: '各漢字のパーツと位置・書き順、一部のフォントにないパーツの字形' },
+      kanjivg: { name: 'KanjiVG', by: 'Ulrich Apelと協力者のみなさん', use: '各漢字のパーツと位置・書き順、一部のフォントにないパーツの字形、アルバムのカードの書き順' },
       waller: { name: 'JLPTリスト', by: 'Jonathan Waller（JLPT Resources）。JMdictとの対応：Stephen Kraus（yomitan-jlpt-vocab）', use: 'N5〜N3の漢字とことば。答えを学びやすい範囲にするため' },
       noto: { name: 'Noto Sans JP・Noto Serif JP', by: 'Google', use: 'フォントと、ポイントのコインの「金」の字形' }
     },
@@ -643,7 +645,14 @@ export default {
     icons: 'ヒントのアイコン',
     paper: '盤の紙',
     keys: 'キーの形',
-    coin: 'コインの柄'
+    coin: 'コインの柄',
+    hat: '帽子',
+    outfit: '衣装',
+    held: '持ち物',
+    face: '顔',
+    pose: 'ポーズ',
+    brocade: '巻物の錦',
+    scenery: '景色'
   },
 
   skin: {
@@ -700,6 +709,123 @@ export default {
       silver: '銀',
       mon: '文銭',
       jade: '翡翠'
+    },
+    hat: {
+      none: '帽子なし',
+      sprout: '新芽',
+      kasa: '笠',
+      knit: 'ニット帽',
+      kabuto: '紙の兜',
+      kagami: '鏡餅',
+      season: '季節ごと'
+    },
+    outfit: {
+      none: 'なし',
+      scarf: 'マフラー',
+      obi: '帯',
+      cape: 'マント',
+      crest: '金の眉とひげ'
+    },
+    held: {
+      none: 'なし',
+      brush: '筆',
+      dango: '団子',
+      onigiri: 'おにぎり',
+      uchiwa: 'うちわ',
+      ema: '絵馬',
+      mallet: '打ち出の小槌'
+    },
+    face: {
+      happy: 'にっこり',
+      joy: '大喜び',
+      wow: 'びっくり',
+      wish: '願いがかなった'
+    },
+    pose: {
+      wave: '手を振る',
+      rest: 'ひと休み',
+      cheer: 'ばんざい'
+    },
+    brocade: {
+      green: '緑',
+      ai: '藍',
+      shu: '朱',
+      sumi: '墨'
+    },
+    scenery: {
+      'sumi-e': '墨絵'
+    }
+  },
+
+  // アルバム（ステップ10.3、js/album/）
+  album: {
+    title: 'アルバム',
+    list: '遊んだことば（新しい順）',
+    top: '上へ',
+    open: 'アルバムを開く',
+    chapter: '第{n}章',
+    ofChapter: '{n}/{of}',
+    wins: '解いたことば {n}',
+    newest: '最新',
+    noWins: 'まだ勝ちはありません',
+    empty: 'ゲームに勝つと、ここから巻物が始まります。',
+    daruma: 'お腹に「{kanji}」のだるま',
+    chapterBegins: '第{n}章・{season}のはじまり',
+    cardLine: '{n}語・第{chapter}章 {season}',
+    cardEmpty: '初めて勝つと、巻物が始まります。',
+    cardNew: '、ショップに新しい見た目',
+    season: {
+      spring: '春',
+      summer: '夏',
+      autumn: '秋',
+      winter: '冬'
+    },
+    piece: {
+      mountain: '山々',
+      reeds: '川辺の葦',
+      pine: '松',
+      forest: '森',
+      birds: '鳥',
+      moon: '月',
+      sun: '日',
+      blossom: '花',
+      boat: '舟',
+      hut: '庵',
+      rain: '雨',
+      snowpine: '雪の松',
+      'spring-cherry': '桜',
+      'spring-hut': '花の中の庵',
+      'spring-lantern': '石灯籠',
+      'spring-willow': '柳',
+      'summer-bamboo': '竹',
+      'summer-rice': '田んぼ',
+      'summer-lotus': '蓮',
+      'summer-hydrangea': '紫陽花',
+      'autumn-maple': '紅葉',
+      'autumn-hut': '紅葉の中の庵',
+      'autumn-susuki': 'すすき',
+      'autumn-persimmon': '柿の木',
+      'winter-pine': '雪の松',
+      'winter-hut': '雪の中の庵',
+      'winter-lantern': '雪見灯籠',
+      'winter-camellia': '椿'
+    },
+    card: {
+      kanji: '漢字',
+      games: '遊んだゲーム（{n}）',
+      strokes: '{n}画',
+      jlpt: 'JLPT N{n}',
+      replay: '「{kanji}」の書き順。もう一度書く',
+      pictureBy: '絵：{name}、この字から：',
+      pictureSeason: '絵：{name}・{season}、第{n}章'
+    },
+    shop: {
+      title: 'アルバムショップ',
+      open: 'ショップ',
+      openNew: 'ショップ（新しい見た目あり）',
+      note: 'だるまと巻物を着せ替え',
+      owns: 'これを全部持つと無料：',
+      free: '無料'
     }
   },
 
@@ -765,6 +891,7 @@ export default {
       list: '当たり：{prizes}',
       look: '新しいきせかえ：{name}（{slot}）',
       view: 'ポイント画面で見る',
+      viewAlbum: 'アルバムショップで見る',
       turnedLook: 'きせかえは全部持っているので、代わりに+{n}pt',
       turnedHint: '{name}はいっぱいなので、代わりに+{n}pt'
     },

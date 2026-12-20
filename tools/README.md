@@ -169,3 +169,25 @@ python -I -X utf8 tools/make_images.py [--serif PATH] [--sans PATH]
 ```
 
 It needs Pillow and the Noto Serif JP and Noto Sans JP variable fonts (Windows has both in `C:/Windows/Fonts`). Run it after changing the favicon, the brand colour or the share text, and commit the PNGs. The site keeps images for 30 days, so a changed image needs a new file name, in `manifest.webmanifest` and `index.html` too.
+
+## ship_art.py
+
+Copies the album's art from `review/` (dev-only, never deployed) into `art/`, which deploys (step 10.3):
+
+- the scenery set the album ships, `review/album-art/sumi-e-transparent/parts/` → `art/scenery/sumi-e/`, with `set.json` (the pieces' anchors, and `v`, a hash the page adds to each image's URL, since the server keeps images 30 days);
+- the scroll's four brocades, recoloured from the set's brocade tile (its green ground takes each brocade's colour, its gold flowers stay): `art/scenery/brocade-<id>.webp`;
+- the Daruma's layers from `review/mascot-art/parts/` as WebP, with their sizes and anchors and the Tune editor's placing (`tuning.json`): `art/daruma/`, `daruma.json`.
+
+Run it after a set is cut again or the Daruma is tuned again. Needs Pillow (where it's a user install, leave out `-I`):
+
+```
+python3 -X utf8 tools/ship_art.py
+```
+
+## build_strokes.py
+
+Writes `data/strokes/<code point in hex>.json`: every answer kanji's strokes from the pinned KanjiVG release (in `tools/sources/`), in order, with KanjiVG's stroke numbers, for the stroke order on the album's word cards. Run it after `compile_game.py` adds answers (`tests/strokes.test.js` fails until it has). Standard library only:
+
+```
+python3 -I -X utf8 tools/build_strokes.py
+```

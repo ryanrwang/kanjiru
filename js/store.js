@@ -6,8 +6,13 @@
  * Shape (v3: v2's shape, every save started afresh at the launch)
  *   v             schema version
  *   settings      { theme, tiles, effect, scheme, lang, level, levels, timed, mode, debug,
+ *                 hat, outfit, held, face, pose, brocade, scenery,
  *                 installLater, confirmHintBuy, confirmOmikuji, langAsked,
  *                 langTipSeen, hintTipSeen }
+ *                 the looks: the skins' (js/config/skins.js) and the
+ *                 album's (js/config/album.js, step 10.3: the Daruma's
+ *                 hat, outfit, held item, face and pose, the scroll's
+ *                 brocade and scenery), each the id of the look worn;
  *                 scheme and lang null = follow the device; levels: each
  *                 mode's level for its new games, { [modeId]: levelId }, set
  *                 by its card's switches (js/config/levels.js, step 10.2);
@@ -28,8 +33,9 @@
  *                 change to points and hints held (js/ledger.js); points()
  *                 and held() sum it. v1 kept wallet { points } and
  *                 inventory { [powerId]: count } instead
- *   unlocked      { [slotId]: [skinId, …] }           skins bought; free skins
- *                 and those an achievement unlocks aren't listed
+ *   unlocked      { [slotId]: [skinId, …] }           looks bought or won, the
+ *                 album's too; free looks and those an achievement unlocks
+ *                 aren't listed
  *   tried         { [slotId]: [skinId, …] }   looks put on at least once, so
  *                 the Points page can mark the rest New (js/shop.js isNew).
  *                 A save from before it (2026-12-18) counts every look it
@@ -61,6 +67,7 @@
  * missing keys are filled in from fresh() on every load.
  */
 import { DEFAULT_LOOK, SKINS } from './config/skins.js';
+import { DEFAULT_ALBUM_LOOK } from './config/album.js';
 import { ECONOMY } from './config/economy.js';
 import { DEFAULT_LEVEL } from './config/levels.js';
 import { POWERS } from './config/powers.js';
@@ -103,7 +110,7 @@ export function fresh() {
     // the gear tapped. hintTipSeen: the first game's welcome bonus card,
     // pointing at the hints button, has been used or closed (app.js,
     // js/play/screen.js).
-    settings: { ...DEFAULT_LOOK, scheme: null, lang: null, level: DEFAULT_LEVEL, levels: {}, timed: {}, mode: null, debug: false, installLater: null, confirmHintBuy: true, confirmOmikuji: true, langAsked: false, langTipSeen: false, hintTipSeen: false },
+    settings: { ...DEFAULT_LOOK, ...DEFAULT_ALBUM_LOOK, scheme: null, lang: null, level: DEFAULT_LEVEL, levels: {}, timed: {}, mode: null, debug: false, installLater: null, confirmHintBuy: true, confirmOmikuji: true, langAsked: false, langTipSeen: false, hintTipSeen: false },
     ledger: start,
     unlocked: {},
     tried: {},
@@ -116,6 +123,9 @@ export function fresh() {
 }
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
+
+// Every look's default, the skins' and the album's.
+const LOOK_DEFAULTS = { ...DEFAULT_LOOK, ...DEFAULT_ALBUM_LOOK };
 
 // Adds keys that are missing; never overwrites what the save has. Only the
 // settings are filled inside: the other keys hold the player's own records
@@ -372,7 +382,7 @@ export function resetAchievements(lockedNow = () => [], now = Date.now()) {
   return update((s) => {
     s.resets = { ...(isObject(s.resets) ? s.resets : {}), achievements: now };
     s.achievements = {};
-    lockedNow(s).forEach((slot) => { s.settings[slot] = DEFAULT_LOOK[slot]; });
+    lockedNow(s).forEach((slot) => { s.settings[slot] = LOOK_DEFAULTS[slot]; });
   });
 }
 
@@ -389,7 +399,7 @@ export function clearLooksAndHints(lockedNow = () => []) {
     if (Object.keys(back).length) enter(s, 'debug', { hints: back });
     s.unlocked = {};
     s.tried = {};
-    lockedNow(s).forEach((slot) => { s.settings[slot] = DEFAULT_LOOK[slot]; });
+    lockedNow(s).forEach((slot) => { s.settings[slot] = LOOK_DEFAULTS[slot]; });
   });
 }
 

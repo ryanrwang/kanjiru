@@ -10,7 +10,7 @@
  *   earnAchievements(save, { date })    // at start-up and after a merge
  *   describe(entry)                     // { icon, title, body } for a toast
  */
-import { ACHIEVEMENT, SKINS, POWER, POWERS, ECONOMY } from '../registry.js';
+import { ACHIEVEMENT, LOOKS, POWER, POWERS, ECONOMY } from '../registry.js';
 import { t } from '../i18n.js';
 import { stats, newAchievements, streakRewards } from '../engine/stats.js';
 import * as ledger from '../ledger.js';
@@ -75,7 +75,7 @@ export function amounts(entry) {
 
 // The skins an achievement unlocks, as [{ slot, item }].
 export function skinsFor(achievementId) {
-  return Object.entries(SKINS).flatMap(([slot, list]) => list
+  return Object.entries(LOOKS).flatMap(([slot, list]) => list
     .filter((item) => item.unlock.type === 'achievement' && item.unlock.id === achievementId)
     .map((item) => ({ slot, item })));
 }

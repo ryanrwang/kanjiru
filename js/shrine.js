@@ -22,7 +22,7 @@
  *   onView(key)   View in Points, under a look won: the Points page
  *                 opens with its card in view ('skin:<slot>:<id>')
  */
-import { OMIKUJI, POWER, SLOTS } from './registry.js';
+import { OMIKUJI, POWER, LOOK_SLOTS, slotPage } from './registry.js';
 import { t } from './i18n.js';
 import { el, motion, scrollToCentre } from './dom.js';
 import * as store from './store.js';
@@ -340,14 +340,16 @@ export function openShrine(root, ctx) {
   // Under the prizes, when a look was won (the one prize to pick): to the
   // Points page, where its card comes into view, New, to try on (the user
   // asked, 2026-12-18). Points and hints need nothing picked, so no button.
+  // An album look (step 10.3) goes to the album's shop instead.
   function viewButton(draw) {
     if (!draw.look) return null;
     const [slot, id] = String(draw.look).split('/');
+    const album = slotPage(slot) === 'album';
     return el('div', { class: 'btn-row' },
       el('a', {
-        class: 'btn btn-secondary btn-small', href: '#points',
-        onclick: () => ctx.onView(`skin:${slot}:${id}`)
-      }, t('omikuji.won.view')));
+        class: 'btn btn-secondary btn-small', href: album ? '#album/shop' : '#points',
+        onclick: () => ctx.onView(album ? `album:${slot}:${id}` : `skin:${slot}:${id}`)
+      }, t(album ? 'omikuji.won.viewAlbum' : 'omikuji.won.view')));
   }
 
   // One box: its heading (a kanji, as on a paper slip), icon, what it is,
@@ -366,7 +368,7 @@ export function openShrine(root, ctx) {
     if (draw.look) {
       const [slot, id] = String(draw.look).split('/');
       // A coin shows itself; any other look, its slot's icon.
-      const icon = slot === 'coin' ? coin(id) : (SLOTS.find((x) => x.id === slot) || {}).icon || '';
+      const icon = slot === 'coin' ? coin(id) : (LOOK_SLOTS.find((x) => x.id === slot) || {}).icon || '';
       cells.push(cell('look', icon, lookName(slot, id),
         el('span', { class: 'slip-cell-detail' }, t(`slot.${slot}`))));
     }

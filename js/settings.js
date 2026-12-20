@@ -41,7 +41,7 @@
  * redraws itself, in the language now set.
  */
 import { t, has, lang, LANGUAGES } from './i18n.js';
-import { ECONOMY, SKINS, ACHIEVEMENTS, RULES, OMIKUJI } from './registry.js';
+import { ECONOMY, LOOKS, ACHIEVEMENTS, RULES, OMIKUJI } from './registry.js';
 import { toast } from './toast.js';
 import { el, switchRow, segmented, smoothFold, crossfade } from './dom.js';
 import * as store from './store.js';
@@ -267,8 +267,8 @@ function renderReset() {
 }
 
 // The slots whose look in use is locked in a save (after a reset).
-const lockedLooks = (save) => Object.keys(SKINS).filter((slot) => {
-  const item = SKINS[slot].find((x) => x.id === save.settings[slot]);
+const lockedLooks = (save) => Object.keys(LOOKS).filter((slot) => {
+  const item = LOOKS[slot].find((x) => x.id === save.settings[slot]);
   return item && !isUnlocked(slot, item, save);
 });
 

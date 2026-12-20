@@ -1133,6 +1133,12 @@ summary.history-summary::-webkit-details-marker { display: none; }
   font-size: var(--font-size-xl);
   line-height: var(--font-lineHeight-tight);
 }
+/* Three or four kanji (an idiom): a size down and set close, so the
+   meaning beside it keeps its room (step 10.3, the user asked). */
+.history-word.is-long {
+  font-size: var(--font-size-lg);
+  letter-spacing: var(--font-tracking-tight);
+}
 
 .history-info {
   display: flex;
@@ -1159,15 +1165,28 @@ summary.history-summary::-webkit-details-marker { display: none; }
 
 .history-result.is-won { color: var(--color-text-accent); }
 
+/* Every game's squares fit the same box, the size a full 6 × 6 board
+   takes: each square as big as its columns and rows let it be, the
+   grid centred in the box, so the column of grids lines up. */
 .history-grid {
+  --box: calc(6 * var(--spacing-sm) + 5 * var(--stroke-thick));
+  --sq: min(
+    calc((var(--box) - (var(--cols) - 1) * var(--stroke-thick)) / var(--cols)),
+    calc((var(--box) - (var(--rows) - 1) * var(--stroke-thick)) / var(--rows)));
   display: grid;
-  grid-template-columns: repeat(var(--cols), var(--spacing-sm));
+  grid-template-columns: repeat(var(--cols), var(--sq));
+  grid-auto-rows: var(--sq);
   gap: var(--stroke-thick);
+  align-content: center;
+  justify-content: center;
+  width: var(--box);
+  height: var(--box);
+  flex-shrink: 0;
 }
 
 .history-sq {
-  width: var(--spacing-sm);
-  height: var(--spacing-sm);
+  width: var(--sq);
+  height: var(--sq);
   border-radius: var(--stroke-thick);
 }
 
@@ -1260,12 +1279,16 @@ summary.history-summary::-webkit-details-marker { display: none; }
   .btn-primary:hover:not(:disabled) { background: var(--color-action-primary-hover); }
 }
 
+/* Outlined in the skin's accent (2026-12-20, playtest: the grey fill all
+   but vanished on sunken panels and light skins). The accent keeps AA
+   contrast in every skin, on a surface or a sunken panel. */
 .btn-secondary {
-  background: var(--color-action-secondary-bg);
-  color: var(--color-action-secondary-text);
+  background: transparent;
+  color: var(--color-text-accent);
+  box-shadow: inset 0 0 0 var(--stroke-thick) currentColor;
 }
 @media (hover: hover) {
-  .btn-secondary:hover:not(:disabled) { background: var(--color-action-secondary-hover); }
+  .btn-secondary:hover:not(:disabled) { background: var(--color-interactive-hover); }
 }
 
 /* Forced colours drop a button's fill, which is all that showed it was
@@ -1279,7 +1302,7 @@ summary.history-summary::-webkit-details-marker { display: none; }
 /* A link drawn as a button (About in Settings) keeps the button's look. */
 a.btn { text-decoration: none; }
 @media (hover: hover) {
-  a.btn-secondary:hover { color: var(--color-action-secondary-text); }
+  a.btn-secondary:hover { color: var(--color-text-accent); }
 }
 
 .btn-ghost { color: var(--color-text-secondary); }
@@ -1287,14 +1310,14 @@ a.btn { text-decoration: none; }
   .btn-ghost:hover:not(:disabled) { background: var(--color-interactive-hover); }
 }
 
-/* Something that can't be undone (Delete all data): outlined in the accent,
-   which keeps AA contrast in every skin. */
+/* Something that can't be undone (Delete all data): filled red, the same in
+   every skin and scheme (white on it keeps AA). */
 .btn-danger {
-  color: var(--color-text-accent);
-  box-shadow: inset 0 0 0 var(--stroke-thick) currentColor;
+  background: var(--color-action-danger-bg);
+  color: var(--color-action-danger-text);
 }
 @media (hover: hover) {
-  .btn-danger:hover:not(:disabled) { background: var(--color-interactive-hover); }
+  .btn-danger:hover:not(:disabled) { background: var(--color-action-danger-hover); }
 }
 
 .btn-row {
@@ -2686,6 +2709,16 @@ button.frame-slot:focus-visible .kanji-frame {
   height: var(--key-height);
   padding: 0 var(--spacing-sm);
   border-radius: var(--radius-md);
+}
+
+.picker .key-delete {
+  /* A key like the rest: filled, not outlined like a secondary button. */
+  background: var(--color-action-secondary-bg);
+  color: var(--color-action-secondary-text);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .picker .key-delete:hover:not(:disabled) { background: var(--color-action-secondary-hover); }
 }
 
 .key-delete svg {
@@ -5001,6 +5034,14 @@ button.clue-chip {
   font-weight: var(--font-weight-bold);
 }
 
+/* With Buy on the right, the name centres on the button. */
+.offer-name.has-action {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.offer-name .btn { flex-shrink: 0; }
+
 .offer-price {
   font-size: var(--font-size-xs);
   color: var(--color-text-accent);
@@ -6073,3 +6114,506 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 }
 
 .credit-sep { color: var(--color-text-muted); }
+
+/* ── Album (js/album/, step 10.3) ──────────────────────────────────────
+   The picture scroll: hung by its cord from a roller, mounted on brocade
+   with gilt bands, ink-wash paper washed in each season's colour, a river
+   winding down through every item (js/album/draw.js). Its colours are the
+   scroll's tokens (tokens.js color.scroll), set here as --sc-*; an item
+   sets --sc-paper to its season's wash. The word is in a brush font
+   (album.js font), loaded when the album opens. */
+
+.album-page { align-items: center; }
+
+.scroll {
+  --sc-paper-base: var(--color-scroll-paper);
+  --sc-paper: var(--sc-paper-base);
+  --sc-ink: var(--color-scroll-ink);
+  --sc-ink-soft: var(--color-scroll-inkSoft);
+  --sc-ink-faded: var(--color-scroll-inkFaded);
+  --sc-river: var(--color-scroll-river);
+  --sc-wash: var(--color-scroll-wash);
+  --sc-spring: var(--color-scroll-spring);
+  --sc-summer: var(--color-scroll-summer);
+  --sc-autumn: var(--color-scroll-autumn);
+  --sc-winter: var(--color-scroll-winter);
+  --sc-font: "Yuji Syuku", var(--font-family-kanji);
+  position: relative;
+  width: 100%;
+  max-width: var(--layout-scroll);
+  padding: 0 var(--spacing-sm) var(--spacing-3xl);
+}
+
+.scroll-cord { display: block; width: var(--layout-swatch); height: var(--spacing-2xl); margin: 0 auto calc(var(--spacing-sm) * -1); }
+.scroll-cord svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.scroll-cord path { fill: none; stroke: var(--color-scroll-cord); stroke-width: 2.5; stroke-linecap: round; }
+
+/* The roller: the image tool's, its knobs keeping their shape while the rod
+   between them stretches (js/album/page.js sets the slices); a plain wooden
+   one until it loads. */
+.scroll-roller {
+  position: relative;
+  z-index: 1;
+  height: calc(var(--spacing-lg) + var(--spacing-xs));
+  margin: 0 calc(var(--spacing-sm) * -1);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--color-shrine-boxLight), var(--color-shrine-box) 45%, var(--color-shrine-boxDeep));
+  box-shadow: var(--shadow-sm);
+}
+.scroll.has-roller .scroll-roller {
+  background: none;
+  box-shadow: none;
+  margin: 0 calc(var(--roller-l) * -0.5);
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 var(--roller-r) 0 var(--roller-l);
+  border-image-source: var(--roller-img);
+  border-image-slice: 0 var(--roller-rs) 0 var(--roller-ls) fill;
+  border-image-repeat: stretch;
+}
+
+.scroll-mount {
+  padding: 0 var(--spacing-sm);
+  background: var(--color-shrine-boxDeep) var(--brocade) repeat;
+  background-size: var(--layout-swatch) var(--layout-swatch);
+}
+.scroll-band { height: var(--spacing-sm); background: var(--color-scroll-band); }
+
+.scroll-paper {
+  position: relative;
+  overflow: hidden;
+  contain: layout paint;
+  background: var(--sc-paper-base);
+  color: var(--sc-ink);
+}
+
+.scroll-defs { position: absolute; width: 0; height: 0; }
+.water-fill { fill: var(--sc-river); }
+
+.scroll-paper .item { position: absolute; left: 0; right: 0; }
+.scroll-paper .layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* The river: opaque mixes, not opacity, so its pieces' 2 px overlaps don't
+   show; the image tool's water on top. */
+.river-wide { fill: none; stroke: color-mix(in srgb, var(--sc-river) 24%, var(--sc-paper-base)); stroke-linecap: butt; }
+.river-core { fill: none; stroke: color-mix(in srgb, var(--sc-river) 42%, var(--sc-paper-base)); stroke-linecap: butt; }
+.river-tex { fill: none; stroke-linecap: butt; opacity: var(--opacity-soft); }
+.scroll-paper .hill { fill: var(--sc-ink); fill-opacity: var(--opacity-tint); }
+
+/* A piece of scenery: the image tool's picture at its anchor. A piece
+   with ink and colour layers paints its ink in the scroll's ink, its
+   colour as painted (js/album/draw.js). */
+.pic { position: absolute; pointer-events: none; }
+.pic > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pic-ink { background: var(--sc-ink); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+[data-scheme="dark"] .pic-l, html:not([data-scheme="dark"]) .pic-d { display: none; }
+.pic.is-back { opacity: var(--opacity-soft); }
+/* White mist glows on dark paper. */
+[data-scheme="dark"] .pic.is-back { opacity: var(--opacity-faint); }
+/* All sumi (album.js scenery ink). */
+.scroll.is-ink .pic img { filter: grayscale(1); }
+
+/* A segment: the whole of it is one button, opening the word's card. */
+.seg {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.seg:focus-visible {
+  outline: var(--stroke-thick) solid var(--color-border-focus);
+  outline-offset: calc(var(--spacing-xs) * -1);
+  border-radius: var(--radius-md);
+}
+.seg .tint { position: absolute; inset: 0; pointer-events: none; }
+
+/* The word, written down the middle in brush, its mode's seal under it. */
+.seg .word {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.seg .word .v {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  margin-bottom: -0.22em;
+  font-family: var(--sc-font);
+  font-weight: var(--font-weight-black);
+  line-height: 1;
+  letter-spacing: 0.22em;
+  color: var(--sc-ink);
+  text-shadow: 0 0 var(--spacing-sm) var(--sc-paper), 0 0 var(--spacing-md) var(--sc-paper);
+  transition: color var(--transition-hover) var(--transition-ease);
+}
+.seg .seal {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-lg);
+  height: var(--spacing-lg);
+  border-radius: var(--radius-sm);
+  background: var(--color-scroll-seal);
+  color: var(--color-scroll-sealText);
+  font-family: var(--font-family-kanji);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-black);
+  line-height: 1;
+  transform: rotate(-4deg);
+}
+@media (hover: hover) { .seg:hover .word .v { color: var(--color-scroll-seal); } }
+.seg:active .word .v { color: var(--color-scroll-seal); }
+
+/* A lost game: rain, its picture faded and grey, its seal only outlined. */
+.is-loss .pic { opacity: var(--opacity-disabled); }
+.is-loss .pic img { filter: grayscale(1); }
+.is-loss .seg .word .v { color: var(--sc-ink-faded); }
+.is-loss .seg .seal { background: none; color: var(--sc-ink-soft); box-shadow: inset 0 0 0 var(--stroke-thick) var(--sc-ink-soft); }
+.scroll-paper .rain { stroke: var(--sc-ink); stroke-opacity: var(--opacity-faint); stroke-width: 1.1; stroke-linecap: round; }
+
+/* A chapter's mark: the season's emblem on a brush stroke. */
+.mark-stroke { position: absolute; left: 4%; width: 92%; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.mark-emblem { position: absolute; top: 50%; left: 50%; width: var(--layout-swatch); height: var(--layout-swatch); margin: calc(var(--spacing-3xl) * -1) 0 0 calc(var(--layout-swatch) / -2); }
+.mark-emblem img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mark-emblem.is-plain {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--color-scroll-seal);
+  color: var(--color-scroll-sealText);
+  font-family: var(--font-family-kanji);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+}
+.em-text { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); line-height: 1; }
+.mark-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin-top: var(--spacing-2xl);
+  padding: 0 var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: var(--sc-paper);
+  color: var(--sc-ink-soft);
+  font-size: var(--font-size-xs);
+  letter-spacing: var(--font-tracking-caps);
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* The head: the Daruma, the far hills and the pool its river starts from. */
+.head-daruma {
+  position: absolute;
+  top: var(--spacing-md);
+  left: 50%;
+  width: var(--layout-darumaHead);
+  height: var(--layout-darumaHead);
+  transform: translateX(-50%);
+}
+.head-daruma .daruma { width: 100%; height: 100%; }
+.head-cap {
+  position: absolute;
+  top: calc(var(--layout-darumaHead) + var(--spacing-lg) - var(--spacing-xs));
+  left: 50%;
+  padding: 0 var(--spacing-md);
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.head-cap .c1 { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); color: var(--sc-ink); }
+.head-cap .c2 { font-size: var(--font-size-xs); color: var(--sc-ink-soft); }
+.album-empty {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 0 var(--spacing-lg);
+  text-align: center;
+  color: var(--sc-ink-soft);
+}
+
+/* The shop's button, on the scroll's head. */
+.album-shop-link {
+  position: absolute;
+  top: calc(var(--spacing-3xl) + var(--spacing-lg));
+  right: calc(var(--spacing-sm) + var(--spacing-md));
+  z-index: 2;
+  /* Over the scroll's art: a surface under its outline. */
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 var(--stroke-thick) currentColor, var(--shadow-sm);
+}
+.album-shop-link .head-dot { transform: translate(var(--spacing-xs), calc(var(--spacing-xs) * -1)); }
+
+/* Back to the top, once the scroll is a screen down. */
+.album-top[hidden] { display: none; }
+.album-top {
+  position: fixed;
+  right: calc(var(--spacing-md) + env(safe-area-inset-right));
+  bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom));
+  z-index: 5;
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 var(--stroke-thick) currentColor, var(--shadow-md);
+}
+
+/* The Daruma (js/album/daruma.js): its kanji in gold with a deep red edge;
+   a plain drawn one until the layers load. */
+.daruma { display: block; overflow: visible; }
+.daruma-kanji {
+  font-family: var(--font-family-kanji);
+  font-weight: var(--font-weight-black);
+  fill: var(--color-scroll-kanji);
+  stroke: var(--color-scroll-kanjiLine);
+  stroke-width: 7;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+.daruma-shadow { fill: var(--color-scroll-ink); opacity: var(--opacity-tint); }
+.daruma-body { fill: var(--color-seal-shu-bg); }
+.daruma-face { fill: var(--color-scroll-paper); }
+.daruma-eye { fill: var(--color-scroll-ink); }
+/* On the scroll it sways gently, rooted at its feet. */
+.head-daruma .daruma-bob {
+  transform-origin: 50% 90%;
+  animation: daruma-sway var(--transition-sway) ease-in-out infinite;
+}
+@keyframes daruma-sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+/* ── The album's card, at the end of the play page's games list ── */
+.album-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs) var(--spacing-md) var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-sunken);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color var(--transition-hover) var(--transition-ease),
+    box-shadow var(--transition-hover) var(--transition-ease),
+    transform var(--transition-press) var(--transition-ease);
+}
+@media (hover: hover) {
+  .album-card:hover { box-shadow: var(--shadow-md); transform: translateY(calc(var(--stroke-thick) * -1)); }
+}
+.album-card:active { transform: scale(0.99); }
+.album-card-daruma {
+  /* The Daruma on the card itself, no circle behind, a size down so the
+     card is compact (playtest 2026-12-20). */
+  flex: 0 0 auto;
+  width: var(--layout-daruma);
+  height: var(--layout-daruma);
+}
+.album-card-daruma .daruma { width: 100%; height: 100%; }
+.album-card-text { display: flex; flex-direction: column; gap: var(--stroke-thick); min-width: 0; flex: 1; }
+.album-card-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+.album-card-kanji {
+  font-family: var(--font-family-kanji);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-accent);
+}
+.album-card-line { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.album-card-go { color: var(--color-text-muted); font-size: var(--font-size-xl); line-height: 1; }
+.album-card .head-dot { top: var(--spacing-sm); right: var(--spacing-sm); }
+
+/* ── A word's card (js/album/card.js) ── */
+.word-card-body { position: relative; display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.card-close { position: absolute; top: var(--spacing-sm); right: var(--spacing-sm); }
+.card-mode { display: flex; align-items: center; gap: var(--spacing-sm); padding-right: var(--spacing-2xl); color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.card-badge {
+  display: inline-grid;
+  place-items: center;
+  width: var(--spacing-lg);
+  height: var(--spacing-lg);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-family-kanji);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-black);
+}
+.card-badge.is-shu { background: var(--color-seal-shu-bg); color: var(--color-seal-shu-text); }
+.card-badge.is-ai { background: var(--color-seal-ai-bg); color: var(--color-seal-ai-text); }
+.card-badge.is-matcha { background: var(--color-seal-matcha-bg); color: var(--color-seal-matcha-text); }
+.card-badge.is-sumi { background: var(--color-seal-sumi-bg); color: var(--color-seal-sumi-text); }
+.card-word { font-size: var(--font-size-display); font-weight: var(--font-weight-black); line-height: var(--font-lineHeight-tight); }
+.card-word.is-long { font-size: var(--font-size-2xl); }
+.card-form { font-size: var(--font-size-lg); }
+.card-read { display: flex; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-md); color: var(--color-text-secondary); }
+.card-mean { line-height: var(--font-lineHeight-snug); }
+.card-mean.is-second { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.card-picture { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.card-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+  padding-top: var(--spacing-md);
+  border-top: var(--stroke-thin) solid var(--color-border-subtle);
+}
+.card-section-title {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--font-tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.card-kanji-list { display: flex; flex-direction: column; gap: var(--spacing-md); margin: 0; padding: 0; list-style: none; }
+.card-kanji { display: flex; align-items: flex-start; gap: var(--spacing-md); }
+.card-kanji-info { display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; font-size: var(--font-size-xs); line-height: var(--font-lineHeight-snug); }
+.card-kanji-head { display: flex; align-items: baseline; gap: var(--spacing-sm); }
+.card-kanji-char { font-size: var(--font-size-xl); font-weight: var(--font-weight-black); line-height: 1; }
+.card-kanji-facts { color: var(--color-text-muted); }
+.card-kanji-read { display: flex; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-md); color: var(--color-text-secondary); }
+.card-kanji-mean { color: var(--color-text-secondary); }
+.card-games { margin-top: calc(var(--spacing-xs) * -1); }
+
+/* The stroke order: a practice square, the strokes drawn in turn. */
+.stroke-box {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--layout-strokeBox);
+  height: var(--layout-strokeBox);
+  padding: var(--spacing-xs);
+  border: var(--stroke-thin) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.stroke-box:focus-visible { outline: var(--stroke-thick) solid var(--color-border-focus); outline-offset: var(--stroke-thick); }
+.stroke-plain { font-size: var(--font-size-2xl); }
+.strokes { width: 100%; height: 100%; overflow: visible; }
+.strokes-guide { fill: none; stroke: var(--color-border-subtle); stroke-width: 0.8; stroke-dasharray: 2 2; }
+.strokes .stroke { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.strokes .stroke-n { fill: var(--color-text-accent); font-family: var(--font-family-ui); font-size: 10px; font-weight: var(--font-weight-bold); }
+.strokes.is-playing .stroke {
+  stroke-dasharray: 1 1;
+  animation: stroke-draw var(--transition-stroke) var(--transition-ink) both;
+  animation-delay: calc(var(--i) * var(--transition-stroke));
+}
+.strokes.is-playing .stroke-n {
+  animation: motion-fade-in var(--transition-stroke) var(--transition-ease) both;
+  animation-delay: calc(var(--i) * var(--transition-stroke));
+}
+@keyframes stroke-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* ── The album's shop (js/album/shop.js) ── */
+/* The Daruma on the scroll's mounting, sticky under the header. */
+.shop-preview {
+  position: sticky;
+  top: var(--head-h, var(--layout-headBtn));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-sm) 0;
+  background: var(--color-bg-page);
+}
+.shop-stage {
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-shrine-boxDeep) var(--brocade) repeat;
+  background-size: var(--layout-swatch) var(--layout-swatch);
+  box-shadow: var(--shadow-md);
+}
+.shop-paper {
+  width: var(--layout-darumaShop);
+  height: var(--layout-darumaShop);
+  padding: var(--spacing-sm);
+  border-top: var(--spacing-xs) solid var(--color-scroll-band);
+  border-bottom: var(--spacing-xs) solid var(--color-scroll-band);
+  background: var(--color-scroll-paper);
+}
+.shop-paper .daruma { width: 100%; height: 100%; }
+.shop-wallet { display: flex; align-items: center; gap: var(--spacing-xs); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); }
+.shop-wallet .wallet-icon { display: inline-flex; width: var(--font-size-xl); height: var(--font-size-xl); }
+.shop-side { display: flex; flex-direction: column; gap: var(--spacing-xs); max-width: calc(var(--layout-darumaShop) + var(--spacing-3xl)); }
+.shop-side .shop-note { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.daruma-stage { height: var(--layout-darumaCard); padding: 0; }
+.daruma-stage .daruma { width: var(--layout-darumaCard); height: var(--layout-darumaCard); }
+.brocade-stage {
+  height: var(--layout-darumaCard);
+  padding: var(--spacing-sm);
+  background: var(--color-shrine-boxDeep) var(--brocade) repeat;
+  background-size: var(--layout-swatch) var(--layout-swatch);
+}
+.brocade-paper { width: 60%; height: 100%; background: var(--color-scroll-paper); border-block: var(--spacing-xs) solid var(--color-scroll-band); }
+.offer-owns { display: flex; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-md); }
+.offer-own { display: inline-flex; align-items: center; gap: var(--spacing-xs); color: var(--color-text-secondary); }
+.offer-own.is-owned { color: var(--color-text-primary); font-weight: var(--font-weight-bold); }
+.offer-own-tick { display: inline-flex; color: var(--color-text-accent); }
+.offer-own-tick svg { width: var(--font-size-xs); height: var(--font-size-xs); }
+
+/* The Points page's way to the album's shop, under its looks. */
+.album-shop-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+/* ── The Daruma on the result card (js/play/result.js) ── */
+.result-daruma {
+  flex: 0 0 auto;
+  width: var(--layout-darumaCard);
+  height: var(--layout-darumaCard);
+  margin: calc(var(--spacing-md) * -1) 0;
+}
+.result-daruma .daruma { width: 100%; height: 100%; }
+.result-head .result-title { flex: 1; }
+.result-daruma.is-new.is-won .daruma-bob {
+  transform-origin: 50% 90%;
+  animation: daruma-hop var(--transition-react) var(--transition-bounce) both;
+  animation-delay: var(--gift-wait, 0ms);
+}
+.result-daruma.is-new.is-lost .daruma-bob {
+  transform-origin: 50% 90%;
+  animation: daruma-droop var(--transition-react) var(--transition-ease) both;
+  animation-delay: var(--gift-wait, 0ms);
+}
+@keyframes daruma-hop {
+  0% { transform: translateY(0); }
+  25% { transform: translateY(-14%) rotate(-4deg); }
+  50% { transform: translateY(0); }
+  75% { transform: translateY(-8%) rotate(4deg); }
+  100% { transform: translateY(0); }
+}
+@keyframes daruma-droop {
+  from { transform: rotate(0); }
+  to { transform: rotate(-8deg) translateY(4%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .head-daruma .daruma-bob,
+  .result-daruma .daruma-bob,
+  .strokes.is-playing .stroke,
+  .strokes.is-playing .stroke-n { animation: none; }
+  .album-card:hover, .album-card:active { transform: none; }
+}

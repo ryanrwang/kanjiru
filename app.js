@@ -16,12 +16,18 @@
  *   (none)            the play page: How to play (js/howto.js, open for a
  *                     new player, folded after a game), the mode picker (a
  *                     card per listed mode, one open, with its switches),
- *                     every game played (js/history.js), then on a phone a
- *                     folded tip to add it to the home screen
+ *                     the album's card, the last games played
+ *                     (js/history.js; the rest are in the album), then on a
+ *                     phone a folded tip to add it to the home screen
  *   #points           the Points page (js/points.js): the wallet, looks,
  *                     hints and achievements, and buying
  *   #shrine           the shrine (js/shrine.js): draw an omikuji fortune;
  *                     opened from the header's ⛩️
+ *   #album            the album (js/album/page.js, step 10.3): every game as
+ *                     a picture scroll under the Daruma; opened from its
+ *                     card on the play page
+ *   #album/shop       the album's shop (js/album/shop.js): the Daruma's
+ *                     clothes and the scroll's brocade
  *   #settings         Settings (js/settings.js): language, light or dark,
  *                     moving devices, starting over, debug
  *   #about            the About page (js/about.js): the game, your progress
@@ -34,7 +40,7 @@
  * (history.state.depth), so 漢 goes back to the play page's own entry and
  * Close goes back one, and the phone's Back does the same.
  */
-import { MODES, MODE, LEVEL, ECONOMY, RULES, settingsLevel, validate, OMIKUJI } from './js/registry.js';
+import { MODES, MODE, LEVEL, ECONOMY, RULES, ALBUM, settingsLevel, validate, OMIKUJI, slotPage } from './js/registry.js';
 import { t, tIn, setLang, lang, detect, LANGUAGES } from './js/i18n.js';
 import { el, switchRow, motion, smoothFold, growIn, shrinkOut, crossfade } from './js/dom.js';
 import * as store from './js/store.js';
@@ -55,8 +61,12 @@ import { openGame, askEnd, forgetEnded } from './js/play/screen.js';
 import { dailyStatus, practiceStatus, currentLevel, setLevel, currentTimed, setTimed, openPractice, skipPractice, finish } from './js/play/session.js';
 import { earnAchievements, describe } from './js/play/rewards.js';
 import { howTo } from './js/howto.js';
-import { historyCard, PAGE } from './js/history.js';
+import { historyCard } from './js/history.js';
 import { games, streaks, modeStreak } from './js/engine/stats.js';
+import { openAlbum } from './js/album/page.js';
+import { openAlbumShop } from './js/album/shop.js';
+import { albumGames, chapterNow, darumaKanji } from './js/album/scroll.js';
+import { darumaSvg, loadDaruma, albumLook } from './js/album/daruma.js';
 
 const TOKENS = window.TOKENS;
 // Reassigned when a save arrives from another device (js/settings.js).
@@ -96,9 +106,9 @@ function applyLook() {
 
 let shownPoints = null;   // the points the header last showed on screen
 // Pages other than home, and their names in the breadcrumb.
-const CRUMBS = { points: 'points.title', shrine: 'omikuji.title', settings: 'settings.title', about: 'about.title', game: 'header.game' };
+const CRUMBS = { points: 'points.title', shrine: 'omikuji.title', settings: 'settings.title', about: 'about.title', album: 'album.title', albumShop: 'album.shop.title', game: 'header.game' };
 // Pages of their own: the header has Close in place of its controls.
-const PAGES = new Set(['points', 'shrine', 'settings', 'about']);
+const PAGES = new Set(['points', 'shrine', 'settings', 'about', 'album', 'albumShop']);
 
 const byId = (id) => document.getElementById(id);
 // The tab's title on the play page (index.html's); a page of its own puts
@@ -730,10 +740,11 @@ function replay(seal) {
   seal.addEventListener('animationend', () => seal.classList.remove('is-moving'), { once: true });
 }
 
-// Every game played, under the card (js/history.js), PAGE more at a time.
-// (Not named history: that's window.history, which the routes use.)
+// The last games played, under the album's card (js/history.js): album.js
+// recent of them, and a link to the album, which has them all (the user
+// asked, 2026-12-19). (Not named history: that's window.history, which the
+// routes use.)
 let played = null;
-let playedShown = PAGE;
 
 // Deleting a game from history (2026-11-10, the user asked for any game):
 // one ask, then it's gone from the list and the stats (store.deleteGame);
@@ -754,7 +765,8 @@ async function deleteFromHistory(g) {
   toast({ icon: '🗑️', title: t('history.deleted', { answer: g.answer }) });
   if (page().name !== 'play') return;
   renderHistory();
-  // The streaks on the cards and in the header follow history.
+  // The streaks on the cards and in the header follow history, and so does
+  // the album's card.
   renderCards();
   renderHeader();
   const left = played ? [...played.querySelectorAll('.history-summary')] : [];
@@ -764,18 +776,10 @@ async function deleteFromHistory(g) {
 
 function renderHistory() {
   const fresh = historyCard({
-    save: store.get(), data: game.data, engine: game.engine, glyph: game.glyph, shown: playedShown,
+    save: store.get(), data: game.data, engine: game.engine, glyph: game.glyph, shown: ALBUM.recent,
     onDelete: deleteFromHistory,
-    onMore: () => {
-      const from = playedShown;
-      playedShown += PAGE;
-      renderHistory();
-      // The games just listed fade in; the first takes the focus, so the
-      // keyboard carries on there.
-      if (played) [...played.querySelectorAll('.history-item')].slice(from).forEach((node) => node.classList.add('is-new'));
-      const next = played && played.querySelectorAll('.history-item')[from];
-      if (next) { next.setAttribute('tabindex', '-1'); next.focus(); }
-    }
+    // The album's card ends the list: the rest of the games are there.
+    footer: (albumNode = albumCard())
   });
   if (played && played.isConnected) {
     if (fresh) played.replaceWith(fresh);
@@ -838,6 +842,43 @@ onInstallChange(() => { if (page().name === 'play') renderTip(); });
 let cards = null;
 let playTimer = 0;
 
+// The album's card, at the end of the games list (step 10.3, the user's
+// pick, 2026-12-20; under the mode picker until the playtest moved it
+// there): the Daruma with the newest win's kanji, how many words and
+// the season, and a dot when a look from the album's shop is New. The
+// whole card opens the album. With no games played there's no list, and
+// no card.
+let albumNode = null;
+function albumCard() {
+  const s = store.get();
+  const played = albumGames(s.history);
+  const now = chapterNow(played);
+  const kanji = darumaKanji(played);
+  const figure = el('span', { class: 'album-card-daruma', 'aria-hidden': 'true' });
+  figure.innerHTML = darumaSvg(kanji, albumLook(s), { season: now.season, tight: true });
+  const fresh = anyNew(s, true);
+  const line = now.wins
+    ? t('album.cardLine', { n: now.wins, chapter: now.chapter, season: t(`album.season.${now.season.id}`) })
+    : t('album.cardEmpty');
+  return el('a', { class: `album-card is-${now.season.id}`, href: '#album', 'data-id': 'album-card' },
+    figure,
+    el('span', { class: 'album-card-text' },
+      el('span', { class: 'album-card-title' }, t('album.title'),
+        el('span', { class: 'album-card-kanji', lang: 'ja', 'aria-hidden': 'true' }, now.season.kanji)),
+      el('span', { class: 'album-card-line' }, line),
+      fresh ? el('span', { class: 'visually-hidden' }, t('album.cardNew')) : null),
+    fresh ? el('span', { class: 'head-dot', 'aria-hidden': 'true' }) : null,
+    el('span', { class: 'album-card-go', 'aria-hidden': 'true' }, '›'));
+}
+function renderAlbumCard() {
+  const fresh = albumCard();
+  if (albumNode && albumNode.isConnected) albumNode.replaceWith(fresh);
+  albumNode = fresh;
+  return fresh;
+}
+// The Daruma's layers arrive: its card draws it again.
+loadDaruma().then(() => { if (page().name === 'play' && albumNode && albumNode.isConnected) renderAlbumCard(); });
+
 // The cards again (the data arrived, or a switch moved), keeping the focus
 // on the switch that moved.
 function renderCards(focusId = null) {
@@ -866,9 +907,9 @@ function renderPlay() {
   if (guide) guide.stop();
   guide = howTo({ open: newcomer, tiles: save.settings.tiles });
   played = null;
-  playedShown = PAGE;
   tip = null;
   cards = null;
+  albumNode = null;
   app.replaceChildren(guide.node, renderCards());
   renderHistory();
   renderTip();
@@ -889,6 +930,7 @@ let routed = null;        // the hash last drawn, so one move draws once
 
 function page() {
   const [first, kind] = location.hash.replace(/^#/, '').split('/');
+  if (first === 'album' && kind === 'shop') return { name: 'albumShop' };
   if (PAGES.has(first)) return { name: first };
   const mode = MODE[first];
   // A mode without dailies plays a random puzzle at #<mode> too.
@@ -969,8 +1011,10 @@ function slide(way, draw, native = false) {
 // points, the gear). With a mouse or a finger nothing takes the focus, so
 // no ring shows; and in a game it stays where the game's keys expect it.
 const routeStatus = byId('route-status');
-// The look the Points page opens on, from the shrine's View in Points.
+// The look the Points page opens on, from the shrine's View in Points, and
+// the album's shop, for one of its looks.
 let pointsFocus = null;
+let albumFocus = null;
 const OPENERS = { points: walletBtn, shrine: shrineBtn, settings: settingsBtn };
 let keyed = false;   // the last move came from the keyboard
 document.addEventListener('keydown', (event) => { if (!event.metaKey && !event.ctrlKey && !event.altKey) keyed = true; }, true);
@@ -1058,9 +1102,21 @@ function renderAll() {
   } else if (p.name === 'shrine') {
     view = openShrine(app, {
       onWallet: renderHeader,
-      // View in Points: the link goes there; this says which card.
-      onView: (key) => { pointsFocus = key; }
+      // View in Points (or the album's shop, for its looks): the link goes
+      // there; this says which card.
+      onView: (key) => {
+        if (key.startsWith('album:')) albumFocus = key;
+        else pointsFocus = key;
+      }
     });
+  } else if (p.name === 'album') {
+    view = openAlbum(app, {
+      ready, game: () => game, listReady,
+      onDeleted: renderHeader
+    });
+  } else if (p.name === 'albumShop') {
+    view = openAlbumShop(app, { onWallet: renderHeader, focus: albumFocus });
+    albumFocus = null;
   } else if (p.name === 'settings') view = openSettings(app, { onChange: settingsChanged });
   else if (p.name === 'about') view = openAbout(app);
   else renderPlay();
