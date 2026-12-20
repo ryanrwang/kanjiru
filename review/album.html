@@ -77,8 +77,8 @@
   .or  { fill: var(--sc-orange); }
   .grs { fill: none; stroke: var(--sc-green-d); stroke-width: 1.6; stroke-linecap: round; }
   /* Opaque mixes, not opacity, so the pieces' 2px overlaps don't show. */
-  .river-wide { fill: none; stroke: color-mix(in srgb, var(--sc-river) 24%, var(--sc-paper)); stroke-linecap: butt; }
-  .river-core { fill: none; stroke: color-mix(in srgb, var(--sc-river) 42%, var(--sc-paper)); stroke-linecap: butt; }
+  .river-wide { fill: none; stroke: color-mix(in srgb, var(--sc-river) 24%, var(--sc-paper-base)); stroke-linecap: butt; }
+  .river-core { fill: none; stroke: color-mix(in srgb, var(--sc-river) 42%, var(--sc-paper-base)); stroke-linecap: butt; }
   .river-ripple { fill: none; stroke: var(--sc-river); stroke-opacity: 0.5; stroke-width: 1.3; stroke-linecap: round; }
   .is-ink-edge .scene { filter: url(#ink-edge); }
 
@@ -87,7 +87,7 @@
   .seg:focus-visible { outline: var(--stroke-thick) solid var(--color-border-focus); outline-offset: calc(-1 * var(--spacing-xs)); border-radius: var(--radius-md); }
   .tint { position: absolute; inset: 0; pointer-events: none; }
   .word { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: var(--spacing-sm); pointer-events: none; }
-  .word .v { writing-mode: vertical-rl; text-orientation: upright; font-family: var(--sc-font); font-weight: var(--font-weight-black); color: var(--sc-ink); line-height: 1; letter-spacing: 0.04em; }
+  .word .v { writing-mode: vertical-rl; text-orientation: upright; font-family: var(--sc-font); font-weight: var(--font-weight-black); color: var(--sc-ink); line-height: 1; letter-spacing: 0.22em; margin-bottom: -0.22em; }
   .is-centred .word .v { text-shadow: 0 0 8px var(--sc-paper), 0 0 16px var(--sc-paper); }
   .seal { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--sc-red); color: var(--sc-seal-text); font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); font-size: 14px; line-height: 1; transform: rotate(-4deg); }
   @media (hover: hover) { .seg:hover .word .v { color: var(--sc-red); } }
@@ -100,13 +100,17 @@
   .rain { stroke: currentColor; stroke-opacity: 0.28; stroke-width: 1.1; stroke-linecap: round; }
 
   /* The chapter marker. */
-  .mark-seal { position: absolute; top: 50%; width: 56px; height: 56px; margin-top: -40px; border-radius: var(--radius-md); background: var(--sc-red); color: var(--sc-seal-text); display: grid; place-items: center; font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); font-size: 32px; transform: translateX(-50%) rotate(3deg); box-shadow: inset 0 0 0 3px var(--sc-red), inset 0 0 0 4px var(--sc-seal-text); }
-  .mark-text { position: absolute; top: 50%; margin-top: 24px; transform: translateX(-50%); white-space: nowrap; font-size: var(--font-size-xs); letter-spacing: var(--font-tracking-caps); text-transform: uppercase; color: var(--sc-ink-soft); background: var(--sc-paper); padding: 0 var(--spacing-sm); border-radius: var(--radius-full); }
+  /* The season's emblem (a blossom, a fan, a maple leaf, a snowflake) on a brush stroke. */
+  .mark-emblem { position: absolute; top: 50%; left: 50%; width: 96px; height: 96px; margin: -60px 0 0 -48px; }
+  .mark-emblem svg { width: 100%; height: 100%; overflow: visible; }
+  .em-kan { font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); text-anchor: middle; dominant-baseline: central; }
+  .em-dry { fill: none; stroke: var(--sc-paper); stroke-width: 0.9; stroke-linecap: round; stroke-opacity: 0.8; }
+  .mark-text { position: absolute; top: 50%; left: 50%; margin-top: 44px; transform: translateX(-50%); white-space: nowrap; font-size: var(--font-size-xs); letter-spacing: var(--font-tracking-caps); text-transform: uppercase; color: var(--sc-ink-soft); background: var(--sc-paper); padding: 0 var(--spacing-sm); border-radius: var(--radius-full); }
 
   /* The head: the Daruma on top. */
   .head-daruma { position: absolute; left: 50%; top: var(--spacing-md); transform: translateX(-50%); width: 216px; height: 216px; }
   .head-daruma svg { width: 100%; height: 100%; overflow: visible; }
-  .head-cap { position: absolute; left: 50%; top: 236px; transform: translateX(-50%); text-align: center; background: var(--sc-paper); padding: var(--spacing-xs) var(--spacing-md); border-radius: var(--radius-lg); white-space: nowrap; }
+  .head-cap { position: absolute; left: 50%; top: 236px; transform: translateX(-50%); text-align: center; padding: var(--spacing-xs) var(--spacing-md); border-radius: var(--radius-lg); white-space: nowrap; }
   .head-cap .c1 { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); color: var(--sc-ink); }
   .head-cap .c2 { font-size: var(--font-size-xs); color: var(--sc-ink-soft); }
   .art-kan { font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); fill: var(--sc-gilt-l); stroke: var(--sc-art-line); stroke-width: 7; paint-order: stroke; stroke-linejoin: round; }
@@ -229,15 +233,26 @@
       green: C.matcha[300], 'green-d': C.matcha[500], gold: C.kin[300], orange: 'color-mix(in srgb, ' + C.vermilion[400] + ' 60%, ' + C.kin[500] + ')',
       mount: 'color-mix(in srgb, ' + C.matcha[700] + ' 45%, ' + C.sumi[700] + ')', gilt: C.kin[300], 'gilt-l': C.kin[300], 'art-line': C.vermilion[900],
       wood: C.wood[500], 'wood-l': C.wood[300], 'wood-d': C.wood[700], knob: C.sumi[700], 'knob-d': C.sumi[950], cord: C.vermilion[700],
-      spring: C.sakura[300], summer: C.matcha[300], autumn: C.vermilion[300], winter: C.ai[300]
+      spring: C.sakura[300], summer: C.matcha[300], autumn: C.vermilion[300], winter: C.ai[300],
+      // How much of the season's colour washes the paper.
+      tint: '18%',
+      // Each season's emblem: its colour and a deep one for its kanji.
+      'e-spring': C.sakura[300], 'e-spring-d': C.sakura[700], 'e-summer': C.ai[500], 'e-summer-d': C.ai[800],
+      'e-autumn': 'color-mix(in srgb, ' + C.vermilion[400] + ' 70%, ' + C.kin[500] + ')', 'e-autumn-d': C.vermilion[700],
+      'e-winter': C.ai[300], 'e-winter-d': C.ai[700], 'e-handle': C.wood[500]
     };
     var dark = Object.assign({}, light, {
       paper: 'color-mix(in srgb, ' + C.sumi[900] + ' 88%, ' + C.kin[700] + ')', ink: C.ivory[100], 'ink-soft': C.sumi[300], 'ink-faint': C.sumi[500],
       river: C.ai[300], red: C.vermilion[500], green: C.matcha[500], 'green-d': C.matcha[300],
       mount: 'color-mix(in srgb, ' + C.matcha[900] + ' 50%, ' + C.sumi[950] + ')', gilt: C.kin[700],
       wood: C.wood[700], 'wood-l': C.wood[500], 'wood-d': C.wood[900], knob: C.sumi[500], 'knob-d': C.sumi[900],
-      spring: C.sakura[700], summer: C.matcha[700], autumn: C.vermilion[700], winter: C.ai[700]
+      spring: C.sakura[700], summer: C.matcha[700], autumn: C.vermilion[700], winter: C.ai[700], tint: '22%',
+      'e-spring': C.sakura[500], 'e-spring-d': C.sakura[300], 'e-summer': C.ai[500], 'e-summer-d': C.ai[300],
+      'e-autumn': C.vermilion[500], 'e-autumn-d': C.vermilion[300], 'e-winter': C.ai[300], 'e-winter-d': C.ai[100], 'e-handle': C.wood[700]
     });
+    // The paper is the base, washed per season item by item (--sc-paper is set on each).
+    light['paper-base'] = light.paper; dark['paper-base'] = dark.paper;
+    light.paper = dark.paper = 'var(--sc-paper-base)';
     var block = function (sel, o) { return sel + ' {' + Object.keys(o).map(function (k) { return '--sc-' + k + ': ' + o[k] + ';'; }).join(' ') + ' --sc-font: var(--font-family-kanji); }'; };
     var st = document.createElement('style');
     st.textContent = block(':root', light) + '\n' + block('[data-scheme="dark"]', dark)
@@ -325,7 +340,7 @@
   var DATA = null;        // { answers, idioms, kanji }
   var GAMES = [];         // oldest first: { mode, key, word, won, gaveUp, date, guesses, level, powers }
   var STORE = 'kanjiru-album-proto';
-  var picks = { source: 'device', sample: 60, chapter: 6, losses: 'out', layout: 'alt', font: 'serif', edge: 'on', scheme: null, windowing: 'on', pasted: null };
+  var picks = { source: 'device', sample: 60, chapter: 6, losses: 'rain', layout: 'centred', font: 'brush', edge: 'on', scheme: null, windowing: 'on', pasted: null };
   try { Object.assign(picks, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* fresh */ }
   function keep() { try { localStorage.setItem(STORE, JSON.stringify(picks)); } catch (e) { /* full or private */ } showPicks(); }
 
@@ -421,7 +436,7 @@
   }
 
   // ── Layout: a list of items with fixed heights, newest first ──
-  var H = { head: 324, seg: 184, mark: 136 };
+  var H = { head: 324, seg: 184, mark: 176 };
   var ITEMS = [], TOTAL = 0, PAPER_W = 360;
   function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
 
@@ -443,7 +458,8 @@
       ITEMS.push({ type: 'seg', h: H.seg, g: g, side: segIdx % 2 ? 'L' : 'R', season: SEASONS[(g.chapter - 1) % 4], n: segIdx });
       segIdx++;
       var next = shown[j - 1];
-      if (!next || next.chapter !== g.chapter) ITEMS.push({ type: 'mark', h: H.mark, chapter: g.chapter, season: SEASONS[(g.chapter - 1) % 4] });
+      if (!next || next.chapter !== g.chapter) ITEMS.push({ type: 'mark', h: H.mark, chapter: g.chapter, season: SEASONS[(g.chapter - 1) % 4],
+        below: next ? SEASONS[(next.chapter - 1) % 4] : null });
     }
     var top = 0;
     ITEMS.forEach(function (it, k) { it.top = top; top += it.h; it.k = k; });
@@ -497,7 +513,7 @@
     var tintSide = L === 'centred' ? '50%' : (artX < 0.5 ? '15%' : '85%');
     var mode = MODES[g.mode] || MODES.main, len = Array.from(g.word).length;
     var label = g.word + ', ' + mode.name + ', ' + (g.won ? 'won' : 'lost') + (g.date ? ', ' + g.date : '');
-    return '<div class="item' + (g.won ? '' : ' is-loss') + '" role="listitem" style="top:' + it.top + 'px;height:' + h + 'px">'
+    return '<div class="item' + (g.won ? '' : ' is-loss') + '" role="listitem" style="top:' + it.top + 'px;height:' + h + 'px;--sc-paper:' + wash(it.season) + ';background:var(--sc-paper)">'
       + '<button class="seg" type="button" data-k="' + it.k + '" style="height:' + h + 'px" aria-label="' + esc(label) + '">'
       + '<span class="tint" style="background:radial-gradient(ellipse 42% 40% at ' + tintSide + ' 50%, color-mix(in srgb, var(--sc-' + it.season.id + ') 28%, transparent), transparent)"></span>'
       + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + svg + sceneSvg + rain + '</svg>'
@@ -505,14 +521,74 @@
       + '<span class="seal" lang="ja">' + esc(mode.badge) + '</span></span>'
       + '</button></div>';
   }
+  // The paper washed with a season's colour (or plain, with none).
+  function wash(season) { return season ? 'color-mix(in srgb, var(--sc-' + season.id + ') var(--sc-tint), var(--sc-paper-base))' : 'var(--sc-paper-base)'; }
+
+  // A painted stroke across the paper: swells and tapers, with dry-brush streaks.
+  function brush(W, y, seed, maxT, cls, extra) {
+    var r = rng(seed), n = 28, x0 = W * (0.04 + r() * 0.04), x1 = W * (0.92 + r() * 0.05), ph = r() * 6, top = [], bot = [], mid = [];
+    for (var i = 0; i <= n; i++) {
+      var u = i / n, x = x0 + (x1 - x0) * u;
+      var t = maxT * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.65)), 0.7) * (0.85 + r() * 0.3) + 0.6;
+      var yc = y + 3 * Math.sin(u * Math.PI * 1.4 + ph) - 4 * u;
+      top.push(f(x) + ' ' + f(yc - t / 2)); bot.unshift(f(x) + ' ' + f(yc + t / 2 + r() * 0.8)); mid.push([x, yc, t]);
+    }
+    var dry = '';
+    if (maxT > 6) [-0.25, 0.1, 0.3].forEach(function (o, j) {
+      var from = Math.floor(n * (0.45 + j * 0.12)), pts = mid.slice(from, n - 1);
+      dry += '<path class="em-dry" d="M' + pts.map(function (p) { return f(p[0]) + ' ' + f(p[1] + o * p[2]); }).join(' L') + '"/>';
+    });
+    return '<path class="' + cls + '" d="M' + top.join(' L') + ' L' + bot.join(' L') + 'Z"' + (extra || '') + '/>' + dry;
+  }
+
+  // Each season's emblem, in a 72 box round (0, 0), with its kanji.
+  function emblem(season) {
+    var id = season.id, k = season.ja, e = 'var(--sc-e-' + id + ')', d = 'var(--sc-e-' + id + '-d)', P = 'var(--sc-paper)';
+    var kan = function (y, size, fill) { return '<text class="em-kan" x="0" y="' + y + '" font-size="' + size + '" fill="' + fill + '" lang="ja">' + k + '</text>'; };
+    var shape = '', text = '';
+    if (id === 'spring') {
+      // a cherry blossom, five notched petals
+      for (var i = 0; i < 5; i++) shape += '<path transform="rotate(' + (i * 72) + ')" d="M0 -6 C-11 -11 -15 -27 -6 -33 L0 -29 L6 -33 C15 -27 11 -11 0 -6Z" fill="' + e + '"/>';
+      for (var j = 0; j < 5; j++) shape += '<path transform="rotate(' + (j * 72 + 36) + ')" d="M0 -13 V-18" stroke="' + d + '" stroke-width="1.4" stroke-linecap="round" opacity="0.6"/>';
+      shape += '<circle r="13.5" fill="' + P + '"/>';
+      text = kan(1, 18, d);
+    } else if (id === 'summer') {
+      // an uchiwa fan with waves
+      shape = '<rect x="-2.5" y="18" width="5" height="17" rx="2" fill="var(--sc-e-handle)"/><circle cy="-4" r="27" fill="' + e + '"/>'
+        + '<path d="M-23 9 q5.75 -5 11.5 0 t11.5 0 t11.5 0 t11.5 0 M-18 16 q4.5 -4 9 0 t9 0 t9 0 t9 0" fill="none" stroke="' + P + '" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>';
+      text = kan(-9, 24, P);
+    } else if (id === 'autumn') {
+      // a maple leaf: seven pointed lobes and a stem
+      var lobes = [[-180, 25], [-135, 31], [-90, 36], [-45, 31], [0, 25], [35, 16], [145, 16]], pts = [];
+      lobes.forEach(function (L, i) {
+        var a = L[0] * Math.PI / 180, nx = lobes[(i + 1) % lobes.length], b = (L[0] + ((nx[0] - L[0] + 360) % 360) / 2) * Math.PI / 180;
+        pts.push(f(Math.cos(a) * L[1]) + ' ' + f(Math.sin(a) * L[1] + 4));
+        var deep = nx[0] === 145 ? 0 : 16;   // the gap at the bottom (35° to 145°) closes on the stem
+        pts.push(f(Math.cos(b) * deep) + ' ' + f(Math.sin(b) * deep + 4 + (deep ? 0 : 6)));
+      });
+      shape = '<path d="M0 10 Q2 24 7 33" fill="none" stroke="' + d + '" stroke-width="2.4" stroke-linecap="round"/><path d="M' + pts.join(' L') + 'Z" fill="' + e + '" stroke="' + e + '" stroke-width="2" stroke-linejoin="round"/>';
+      text = kan(-2, 20, P);
+    } else {
+      // a snowflake ring (yukiwa)
+      for (var m = 0; m < 6; m++) shape += '<g transform="rotate(' + (m * 60) + ')" stroke="' + e + '" stroke-width="3.2" stroke-linecap="round" fill="none"><path d="M0 -15 V-33 M0 -24 L-7 -30 M0 -24 L7 -30 M0 -18 L-4 -22 M0 -18 L4 -22"/></g>';
+      shape += '<circle r="15" fill="' + P + '" stroke="' + e + '" stroke-width="2.2"/>';
+      text = kan(1, 18, d);
+    }
+    return '<svg viewBox="-40 -40 80 80" aria-hidden="true"><g class="scene">' + shape + '</g>' + text + '</svg>';
+  }
+
   function drawMark(it) {
-    // The seal sits over the river, in the middle, like a stamp on a painting.
-    var W = PAPER_W, h = it.h, x = 0.5;
-    var mist = '<ellipse class="wa" cx="' + f(W / 2) + '" cy="' + f(h / 2 + 4) + '" rx="' + f(W * 0.5) + '" ry="16"/>';
-    return '<div class="item" role="listitem" style="top:' + it.top + 'px;height:' + h + 'px">'
-      + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + riverPiece(it.tx, (it.tx + it.bx) / 2, it.bx, h, W) + mist + '</svg>'
-      + '<span class="mark-seal" lang="ja" style="left:' + f(x * 100) + '%">' + it.season.ja + '</span>'
-      + '<span class="mark-text" style="left:' + f(x * 100) + '%">Chapter ' + it.chapter + ' · ' + it.season.en + ' begins</span></div>';
+    var W = PAPER_W, h = it.h, s = it.season, y = h / 2 + 4;
+    // the season above (newer) washes into the one below
+    var bg = 'linear-gradient(to bottom, ' + wash(s) + ', ' + wash(it.below) + ')';
+    var textPaper = 'color-mix(in srgb, ' + wash(s) + ' 25%, ' + wash(it.below) + ')';
+    var strokes = brush(W, y, it.chapter * 131 + 7, 14, '', ' fill="var(--sc-' + s.id + ')" fill-opacity="0.9"')
+      + brush(W, y + 4, it.chapter * 977 + 3, 4.5, 'wc');
+    return '<div class="item" role="listitem" style="top:' + it.top + 'px;height:' + h + 'px;background:' + bg + ';--sc-paper:' + textPaper + '" aria-label="Chapter ' + it.chapter + ', ' + s.en + ' begins">'
+      + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + riverPiece(it.tx, (it.tx + it.bx) / 2, it.bx, h, W)
+      + '<g class="scene">' + strokes + '</g></svg>'
+      + '<span class="mark-emblem">' + emblem(s) + '</span>'
+      + '<span class="mark-text">Chapter ' + it.chapter + ' · ' + s.en + ' begins</span></div>';
   }
   function drawHead(it) {
     var W = PAPER_W, h = it.h, feet = 214, k = it.newest ? Array.from(it.newest.word)[0] : '字';
@@ -527,7 +603,8 @@
       ? '<div class="c1">Chapter ' + it.chapter + ' · <span lang="ja">' + season.ja + '</span> ' + season.en + ' · ' + it.inChapter + ' of ' + picks.chapter + '</div>'
         + '<div class="c2">' + it.wins + ' words won' + (it.newest ? ' · newest <span lang="ja">' + esc(it.newest.word) + '</span>' : '') + '</div>'
       : '<div class="c1">No wins yet</div>';
-    return '<div class="item" role="listitem" style="top:0;height:' + h + 'px">'
+    var first = ITEMS[1] && ITEMS[1].season;
+    return '<div class="item" role="listitem" style="top:0;height:' + h + 'px;background:linear-gradient(to bottom, var(--sc-paper-base) 55%, ' + wash(first) + ')">'
       + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + hill + river + '</svg>'
       + '<div class="head-daruma ink">' + daruma(k, season.id) + '</div>'
       + '<div class="head-cap">' + cap + '</div>'
