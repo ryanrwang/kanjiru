@@ -1,6 +1,7 @@
 /*
  * Buying with points: hints and locked looks. The Points page (js/points.js)
- * sells both; in a game, the sheet of a hint you don't hold sells one too
+ * sells both; the album's shop (js/album/shop.js) sells the album's looks
+ * (js/config/album.js), which work as the Points page's do; in a game, the sheet of a hint you don't hold sells one too
  * (js/play/hints.js). Every purchase there takes two taps: Buy, then the
  * confirm that names the price and what's left.
  *
@@ -18,17 +19,22 @@
  *   skinOffer(slot, item), buySkin(slot, id)
  *   omikujiOffer(), drawOmikuji()
  */
-import { POWER, OFFERED_POWERS, SKINS, OMIKUJI } from './registry.js';
+import { POWER, OFFERED_POWERS, SKINS, LOOKS, OMIKUJI, ALBUM_LOOKS } from './registry.js';
 import * as store from './store.js';
 import { today } from './ledger.js';
 import * as omikuji from './omikuji.js';
 
-// Free, bought, or unlocked by an achievement the save has.
+// Free, bought, unlocked by an achievement the save has, or (owns) by
+// owning every look it names (the album's By season hat).
 export function isUnlocked(slot, item, save = store.get()) {
   const u = item.unlock;
   return u.type === 'free'
     || (save.unlocked[slot] || []).includes(item.id)
-    || (u.type === 'achievement' && !!save.achievements[u.id]);
+    || (u.type === 'achievement' && !!save.achievements[u.id])
+    || (u.type === 'owns' && u.ids.every((id) => {
+      const other = (LOOKS[u.slot] || []).find((x) => x.id === id);
+      return !!other && other.unlock.type !== 'owns' && isUnlocked(u.slot, other, save);
+    }));
 }
 
 // Whether a seasonal look (skins.js available) is in season on a day
@@ -62,12 +68,14 @@ export function powerOffer(id, save = store.get()) {
 }
 
 // Whether a skin can be bought now: { cost, owned, have, why, need }.
-//   why   null, 'owned', 'achievement' (earned, not bought), 'soon' (not
-//         built yet), 'season' (out of season, and debug mode off) or 'short'
+//   why   null, 'owned', 'achievement' (earned, not bought), 'owns' (comes
+//         with other looks), 'soon' (not built yet), 'season' (out of
+//         season, and debug mode off) or 'short'
 export function skinOffer(slot, item, save = store.get(), date = today()) {
   const have = store.points(save);
   const out = { cost: item.unlock.cost || 0, owned: isUnlocked(slot, item, save), have, why: null, need: 0 };
   if (out.owned) out.why = 'owned';
+  else if (item.unlock.type === 'owns') out.why = 'owns';
   else if (item.unlock.type !== 'points') out.why = 'achievement';
   else if (item.soon) out.why = 'soon';
   else if (!inSeason(item, date) && !save.settings.debug) out.why = 'season';
@@ -84,7 +92,7 @@ export function buyPower(id) {
 }
 
 export function buySkin(slot, id) {
-  const item = (SKINS[slot] || []).find((x) => x.id === id);
+  const item = (LOOKS[slot] || []).find((x) => x.id === id);
   if (!item || skinOffer(slot, item).why) return null;
   let entry = null;
   store.update((s) => {
@@ -113,18 +121,20 @@ export function isNew(slot, item, save = store.get()) {
   return !((save.tried || {})[slot] || []).includes(item.id);
 }
 
-// Whether any look is New (the header's points show a dot).
-export function anyNew(save = store.get()) {
-  return Object.entries(SKINS).some(([slot, list]) => list.some((item) => isNew(slot, item, save)));
+// Whether any look is New: the Points page's (the header's points show a
+// dot), or with album, the album shop's (a dot on the album's card).
+export function anyNew(save = store.get(), album = false) {
+  return Object.entries(album ? ALBUM_LOOKS : SKINS).some(([slot, list]) => list.some((item) => isNew(slot, item, save)));
 }
 
 // ── Omikuji ──────────────────────────────────────────────────────────
 
-// The looks a draw may give: those the shop sells now (points to buy,
-// built, in season) that the save doesn't own. Debug mode doesn't widen
-// it, so a test draw gives what a player's would.
+// The looks a draw may give: those the shops sell now (points to buy,
+// built, in season) that the save doesn't own, the album's too (the user
+// agreed, 2026-12-20). Debug mode doesn't widen it, so a test draw gives
+// what a player's would.
 export function omikujiLooks(save = store.get(), date = today()) {
-  return Object.entries(SKINS).flatMap(([slot, list]) => list
+  return Object.entries(LOOKS).flatMap(([slot, list]) => list
     .filter((item) => item.unlock.type === 'points' && !item.soon && inSeason(item, date) && !isUnlocked(slot, item, save))
     .map((item) => ({ slot, id: item.id, cost: item.unlock.cost })));
 }

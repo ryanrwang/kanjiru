@@ -61,7 +61,7 @@
  * in its place; with a mouse each key shows its letter, labelKeys()). Once
  * the result card has arrived, Enter is New game and Escape is Done.
  */
-import { MODES, POWER, LEVEL, ECONOMY, RULES } from '../registry.js';
+import { MODES, POWER, LEVEL, ECONOMY, RULES, ALBUM } from '../registry.js';
 import { t } from '../i18n.js';
 import { el } from '../dom.js';
 import * as store from '../store.js';
@@ -81,6 +81,8 @@ import { toast } from '../toast.js';
 import { ask, closeAsk } from '../confirm.js';
 import { celebrate, effectTime } from './effects.js';
 import { startClock } from './clock.js';
+import { albumGames, darumaKanji, chapterNow } from '../album/scroll.js';
+import { darumaSvg, albumLook } from '../album/daruma.js';
 
 // The ask before ending a game early: End game under the keyboard
 // (endGame below) and the flag beside Continue on the play page (app.js).
@@ -1641,6 +1643,18 @@ export function openGame(root, ctx) {
     return stats(store.get().history, { today: localDate(), dailyModes }).currentStreak;
   }
 
+  // The album's Daruma on the result card (step 10.3): in the player's
+  // looks, with a win's first kanji (or, at a loss, the newest win's); a win
+  // cheers, a loss droops (album.js reaction).
+  function resultDaruma() {
+    const s = store.get();
+    const played = albumGames(s.history);
+    const won = state().status === 'won';
+    const kanji = won ? ([...state().answer].find((ch) => ch !== '々') || ALBUM.firstKanji) : darumaKanji(played);
+    const look = { ...albumLook(s), ...ALBUM.reaction[won ? 'won' : 'lost'] };
+    return darumaSvg(kanji, look, { season: chapterNow(played).season, tight: true });
+  }
+
   // arriving: just finished, so the card rises in (styles.css .is-arriving).
   function renderResultCard({ arriving = false } = {}) {
     clearInterval(timer);
@@ -1669,6 +1683,7 @@ export function openGame(root, ctx) {
       // it as the card arrives.
       tiles: store.get().settings.tiles,
       reveal: arriving,
+      daruma: resultDaruma(),
       onPractice: () => (kind === 'practice' ? playAgain() : ctx.onPractice()),
       onHome: ctx.onHome
     });

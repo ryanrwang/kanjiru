@@ -65,20 +65,20 @@ const ICON_EXAMPLES = 2;
 const KEYS = [['日', null], ['土', 'hit'], ['寸', 'miss']];
 
 // A seasonal window's days ('MM-DD') in the interface's language: 20 Dec.
-function day(md) {
+export function day(md) {
   const [m, d] = md.split('-').map(Number);
   return new Intl.DateTimeFormat(lang(), { month: 'short', day: 'numeric' }).format(new Date(2000, m - 1, d));
 }
-const seasonText = (w) => t('looks.season', { from: day(w.from), to: day(w.to) });
+export const seasonText = (w) => t('looks.season', { from: day(w.from), to: day(w.to) });
 
 const hoverable = () => window.matchMedia && window.matchMedia('(hover: hover)').matches;
 
 // A look's corner: a lock (locked) or a tick (in use), 2026-11-11, the
 // user asked.
-const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+export const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+export const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 
-function icon(svg, cls) {
+export function icon(svg, cls) {
   const node = el('span', { class: cls, 'aria-hidden': 'true' });
   node.innerHTML = svg;
   return node;
@@ -89,14 +89,15 @@ function whenText(when) {
   return when.includes('before') ? t('powers.whenBefore') : t('powers.whenDuring');
 }
 
-function lockText(unlock) {
+export function lockText(unlock) {
   if (unlock.type === 'points') return t('looks.lockPoints', { cost: unlock.cost });
+  if (unlock.type === 'owns') return t('looks.lockOwns');
   if (unlock.type === 'achievement') return t('looks.lockAchievement', { name: t(`achievement.${unlock.id}.name`) });
   return '';
 }
 
 // A bar for how far along an achievement is.
-function meter(now) {
+export function meter(now) {
   const share = now.goal ? Math.min(1, (Number(now.value) || 0) / now.goal) : 0;
   return el('span', { class: 'meter', 'aria-hidden': 'true' },
     el('span', { class: 'meter-fill', style: { width: `${Math.round(share * 100)}%` } }));
@@ -118,7 +119,7 @@ const miniTiles = (tiles) => tiles.map(([part, mark], i) => {
 // The confirm before buying, in a modal: the price, and what's left after.
 // never: offer Don't ask again (hints); onYes(ticked) gets whether it was.
 let confirmSheet = null;
-function confirmBuy({ icon, name, cost, have, onYes, never = false }) {
+export function confirmBuy({ icon, name, cost, have, onYes, never = false }) {
   if (!confirmSheet) {
     confirmSheet = dismissable(el('dialog', { class: 'sheet confirm-sheet', 'aria-labelledby': 'confirm-title' }));
     document.body.append(confirmSheet);
@@ -138,6 +139,51 @@ function confirmBuy({ icon, name, cost, have, onYes, never = false }) {
       el('button', { class: 'btn btn-ghost', type: 'button', onclick: () => closeSheet(confirmSheet) }, t('shop.cancel')))));
   openSheet(confirmSheet);
   yes.focus();
+}
+
+// A look's card in the spotlight (the shrine's View in Points, or in the
+// album's shop): after the page's slide, a smooth scroll brings it to the
+// middle, then the rest of the page dims round it for a while and comes
+// back as slowly (.is-spotlight, tokens.js transition.spotlight; the user
+// asked, 2026-12-18). Under reduced motion it's there at once, ringed.
+// find() → the card, found again each time (the page may redraw). Returns
+// a function that stops it.
+export function spotlight(find) {
+  let timer = setTimeout(() => {
+    if (!find()) return;
+    scrollToCentre(find()).then(() => {
+      const card = find();
+      if (!card) return;
+      card.classList.add('is-spotlight');
+      // Any touch, click, key or wheel ends it at once, with a quick
+      // fade (.is-leaving; the user asked, 2026-12-18). Not scroll
+      // itself: the glide that brought the card here may still send
+      // some, and a player's own scroll starts with one of these.
+      const NUDGES = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+      const leave = () => {
+        NUDGES.forEach((n) => window.removeEventListener(n, leave, true));
+        if (card.classList.contains('is-spotlight')) card.classList.add('is-leaving');
+        if (!motion('look')) done();
+      };
+      // Its own fade's end only: a tile reveal or effect example in the
+      // card ends its animations sooner, and their ends bubble up here.
+      const done = (event) => {
+        if (event && !['swatch-dim-out', 'swatch-dim-quick'].includes(event.animationName)) return;
+        card.classList.remove('is-spotlight', 'is-leaving');
+        card.removeEventListener('animationend', done);
+        NUDGES.forEach((n) => window.removeEventListener(n, leave, true));
+      };
+      card.addEventListener('animationend', done);
+      NUDGES.forEach((n) => window.addEventListener(n, leave, { capture: true, passive: true }));
+      // Under reduced motion nothing plays, so the ring goes after the
+      // same time.
+      if (!motion('spotlight')) {
+        const tr = window.TOKENS.active().transition;
+        timer = setTimeout(done, parseFloat(tr.spotlightIn) + parseFloat(tr.spotlight) * 2);
+      }
+    });
+  }, motion('page'));
+  return () => clearTimeout(timer);
 }
 
 export function openPoints(root, ctx) {
@@ -559,7 +605,11 @@ export function openPoints(root, ctx) {
         // The preview sticks through the slots up to the win effects', its
         // last subject, then scrolls away with them.
         el('div', { class: 'look-sticky' }, preview(save), SLOTS.slice(0, stickyEnd + 1).map(slot => lookSlot(slot, save, values))),
-        SLOTS.slice(stickyEnd + 1).map((slot) => lookSlot(slot, save, values))));
+        SLOTS.slice(stickyEnd + 1).map((slot) => lookSlot(slot, save, values))),
+      // The album's looks are sold in its own shop (step 10.3).
+      el('p', { class: 'album-shop-row' },
+        el('span', {}, t('looks.albumShop')),
+        el('a', { class: 'btn btn-secondary btn-small', href: '#album/shop' }, t('album.shop.title'))));
   }
 
   // One slot of looks: its name, a card per look, a locked look's details.
@@ -676,7 +726,7 @@ export function openPoints(root, ctx) {
   // 2026-12-18). Under reduced motion it's there at once, ringed.
   let target = ctx.focus;
   ctx.focus = null;
-  let spotTimer = 0;
+  let stopSpot = () => {};
   return {
     reveal() {
       const key = target;
@@ -684,45 +734,11 @@ export function openPoints(root, ctx) {
       if (!key) return;
       // The page may draw again meanwhile, so the card is found by its key
       // each time.
-      const find = () => page.querySelector(`.swatch[data-key="${key}"]`);
-      spotTimer = setTimeout(() => {
-        if (!find()) return;
-        scrollToCentre(find()).then(() => {
-          const card = find();
-          if (!card) return;
-          card.classList.add('is-spotlight');
-          // Any touch, click, key or wheel ends it at once, with a quick
-          // fade (.is-leaving; the user asked, 2026-12-18). Not scroll
-          // itself: the glide that brought the card here may still send
-          // some, and a player's own scroll starts with one of these.
-          const NUDGES = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
-          const leave = () => {
-            NUDGES.forEach((n) => window.removeEventListener(n, leave, true));
-            if (card.classList.contains('is-spotlight')) card.classList.add('is-leaving');
-            if (!motion('look')) done();
-          };
-          // Its own fade's end only: a tile reveal or effect example in the
-          // card ends its animations sooner, and their ends bubble up here.
-          const done = (event) => {
-            if (event && !['swatch-dim-out', 'swatch-dim-quick'].includes(event.animationName)) return;
-            card.classList.remove('is-spotlight', 'is-leaving');
-            card.removeEventListener('animationend', done);
-            NUDGES.forEach((n) => window.removeEventListener(n, leave, true));
-          };
-          card.addEventListener('animationend', done);
-          NUDGES.forEach((n) => window.addEventListener(n, leave, { capture: true, passive: true }));
-          // Under reduced motion nothing plays, so the ring goes after the
-          // same time.
-          if (!motion('spotlight')) {
-            const tr = window.TOKENS.active().transition;
-            spotTimer = setTimeout(done, parseFloat(tr.spotlightIn) + parseFloat(tr.spotlight) * 2);
-          }
-        });
-      }, motion('page'));
+      stopSpot = spotlight(() => page.querySelector(`.swatch[data-key="${key}"]`));
     },
     refresh: () => render(),
     destroy() {
-      clearTimeout(spotTimer);
+      stopSpot();
       clearTimeout(previewTimer);
       if (watcher) watcher.disconnect();
       if (confirmSheet && confirmSheet.open) closeSheet(confirmSheet);

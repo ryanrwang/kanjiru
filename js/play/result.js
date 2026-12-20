@@ -9,6 +9,8 @@
  * dictionary credit sits under the card. Just finished (fresh), the points
  * rise in. A bonus hint (gifts) has a panel of its own under the title:
  * just won, a gift wiggles and bursts open into the hint, with sparks.
+ * Beside the title, the album's Daruma (daruma: its SVG) reacts: it cheers
+ * a win and droops at a loss, and opens the album (step 10.3).
  *
  *   const card = renderResult({ ... });   // card.node (the card and its credit), card.tick()
  */
@@ -99,7 +101,15 @@ function solutionRow(answer, data, glyph, tiles, reveal, whole = false) {
         data.kanji[ch].parts.map((p) => tile(glyph(p.form || p.el))))));
 }
 
-export function renderResult({ engine, data, mode, game, points, streak, modeStreak = 0, glyph, rewards = [], gifts = [], quick = 0, balance = null, fresh = false, tiles = null, reveal = false, onPractice, onHome }) {
+// The Daruma beside the result's title: just finished, it hops on a win
+// or droops at a loss (styles.css .result-daruma); a tap opens the album.
+function darumaLink(svg, won, fresh) {
+  const link = el('a', { class: `result-daruma is-${won ? 'won' : 'lost'}${fresh ? ' is-new' : ''}`, href: '#album', 'aria-label': t('album.open') });
+  link.innerHTML = svg;
+  return link;
+}
+
+export function renderResult({ engine, data, mode, game, points, streak, modeStreak = 0, glyph, rewards = [], gifts = [], quick = 0, balance = null, fresh = false, tiles = null, reveal = false, daruma = null, onPractice, onHome }) {
   const { state } = game;
   const won = state.status === 'won';
   const info = engine.answerInfo(state.answer);
@@ -147,6 +157,7 @@ export function renderResult({ engine, data, mode, game, points, streak, modeStr
   const card = el('section', { class: 'card result', 'aria-labelledby': 'result-title' },
     won ? null : solutionRow(state.answer, data, glyph, tiles, reveal, !!(level && level.kanjiKeys)),
     el('header', { class: 'result-head' },
+      daruma ? darumaLink(daruma, won, fresh) : null,
       el('h2', { class: `result-title${won ? ' is-won' : ''}`, id: 'result-title' },
         won ? t('result.won', { n: state.guesses.length }) : state.gaveUp ? t('result.gaveUp') : t('result.lost')),
       el('span', { class: 'pill' }, t(`level.${state.level}.name`))),

@@ -61,6 +61,8 @@ export default {
     lost: 'Not solved',
     gaveUp: 'Gave up',
     more: 'Show {n} more',
+    // The rest are in the album (step 10.3).
+    inAlbum: 'All {n} games are in the album',
     delete: 'Delete',
     deleteLabel: 'Delete {answer}',
     deleteTitle: 'Delete this game?',
@@ -352,12 +354,15 @@ export default {
     note: 'Mix and match every slot',
     lockPoints: '{cost} pts',
     lockAchievement: '{name}',
+    // The By season hat: free with the four seasons' hats.
+    lockOwns: 'With 4 hats',
     locked: 'Locked',
     inUse: 'In use',
     // A look owned but never put on (bought, won or earned).
     new: 'New',
     // A seasonal look's window (skins.js available), under its name.
-    season: 'Seasonal · {from}–{to}'
+    season: 'Seasonal · {from}–{to}',
+    albumShop: 'The Daruma’s clothes and the scroll’s brocade are in the album’s shop.'
   },
 
   powers: {
@@ -576,7 +581,7 @@ export default {
     source: {
       jmdict: { name: 'JMdict', by: 'EDRDG. JSON by Dmitry Shpika (jmdict-simplified)', use: 'The words: spelling, reading and English meanings.' },
       kanjidic: { name: 'KANJIDIC2', by: 'EDRDG', use: 'Each kanji’s meanings, readings, stroke count and frequency.' },
-      kanjivg: { name: 'KanjiVG', by: 'Ulrich Apel and contributors', use: 'Each kanji’s parts, their places and writing order, and drawings of parts some fonts lack.' },
+      kanjivg: { name: 'KanjiVG', by: 'Ulrich Apel and contributors', use: 'Each kanji’s parts, their places and writing order, drawings of parts some fonts lack, and the stroke order on the album’s cards.' },
       waller: { name: 'JLPT lists', by: 'Jonathan Waller (JLPT Resources). JMdict links by Stephen Kraus (yomitan-jlpt-vocab)', use: 'Which kanji and words are N5 to N3, so answers stay learnable.' },
       noto: { name: 'Noto Sans JP and Noto Serif JP', by: 'Google', use: 'The fonts, and the 金 on the points’ coin.' }
     },
@@ -682,7 +687,15 @@ export default {
     icons: 'Hint icons',
     paper: 'Board paper',
     keys: 'Key style',
-    coin: 'Coin design'
+    coin: 'Coin design',
+    // The album's shop (js/config/album.js).
+    hat: 'Hat',
+    outfit: 'Outfit',
+    held: 'Held item',
+    face: 'Face',
+    pose: 'Pose',
+    brocade: 'Scroll brocade',
+    scenery: 'Scenery'
   },
 
   skin: {
@@ -739,6 +752,130 @@ export default {
       silver: 'Silver 銀',
       mon: 'Mon 文',
       jade: 'Jade 翡翠'
+    },
+    // The album's shop (js/config/album.js): the Daruma's clothes and the
+    // scroll's brocade.
+    hat: {
+      none: 'No hat',
+      sprout: 'Sprout',
+      kasa: 'Straw kasa',
+      knit: 'Knit cap',
+      kabuto: 'Paper kabuto',
+      kagami: 'Kagami mochi',
+      season: 'By season'
+    },
+    outfit: {
+      none: 'Nothing',
+      scarf: 'Scarf',
+      obi: 'Obi sash',
+      cape: 'Cape',
+      crest: 'Gold crest'
+    },
+    held: {
+      none: 'Nothing',
+      brush: 'Brush',
+      dango: 'Dango',
+      onigiri: 'Onigiri',
+      uchiwa: 'Uchiwa fan',
+      ema: 'Ema',
+      mallet: 'Lucky mallet'
+    },
+    face: {
+      happy: 'Happy',
+      joy: 'Joy',
+      wow: 'Wow',
+      wish: 'Wish come true'
+    },
+    pose: {
+      wave: 'Wave',
+      rest: 'At rest',
+      cheer: 'Cheer'
+    },
+    brocade: {
+      green: 'Green 緑',
+      ai: 'Ai 藍',
+      shu: 'Shu 朱',
+      sumi: 'Sumi 墨'
+    },
+    scenery: {
+      'sumi-e': 'Sumi-e 墨絵'
+    }
+  },
+
+  // The album (step 10.3, js/album/): every game as a picture scroll, its
+  // word cards and its shop.
+  album: {
+    title: 'Album',
+    list: 'Your games, newest first',
+    top: 'Top',
+    open: 'Open the album',
+    chapter: 'Chapter {n}',
+    ofChapter: '{n} of {of}',
+    wins: 'Words won: {n}',
+    newest: 'newest',
+    noWins: 'No wins yet',
+    empty: 'Win a game and your scroll begins here.',
+    daruma: 'The Daruma, with {kanji} on its belly',
+    chapterBegins: 'Chapter {n} · {season} begins',
+    // Its card on the play page.
+    cardLine: '{n} words · Chapter {chapter}, {season}',
+    cardEmpty: 'Your scroll starts with your first win.',
+    cardNew: ', a new look in its shop',
+    season: {
+      spring: 'Spring',
+      summer: 'Summer',
+      autumn: 'Autumn',
+      winter: 'Winter'
+    },
+    // What a segment's picture is (the word card says).
+    piece: {
+      mountain: 'mountains',
+      reeds: 'reeds by the river',
+      pine: 'a pine',
+      forest: 'a forest',
+      birds: 'birds',
+      moon: 'the moon',
+      sun: 'the sun',
+      blossom: 'blossom',
+      boat: 'a boat',
+      hut: 'a hut',
+      rain: 'rain',
+      snowpine: 'a snowy pine',
+      'spring-cherry': 'cherry trees',
+      'spring-hut': 'a hut in blossom',
+      'spring-lantern': 'a stone lantern',
+      'spring-willow': 'a willow',
+      'summer-bamboo': 'bamboo',
+      'summer-rice': 'rice fields',
+      'summer-lotus': 'lotus',
+      'summer-hydrangea': 'hydrangeas',
+      'autumn-maple': 'a maple',
+      'autumn-hut': 'a hut among maples',
+      'autumn-susuki': 'pampas grass',
+      'autumn-persimmon': 'a persimmon tree',
+      'winter-pine': 'a snowy pine',
+      'winter-hut': 'a hut in snow',
+      'winter-lantern': 'a snowy lantern',
+      'winter-camellia': 'camellias'
+    },
+    // A word's card.
+    card: {
+      kanji: 'Its kanji',
+      games: 'Games played ({n})',
+      strokes: '{n} strokes',
+      jlpt: 'JLPT N{n}',
+      replay: 'Stroke order of {kanji}. Draw it again',
+      pictureBy: 'Painted: {name}, for',
+      pictureSeason: 'Painted: {name} · {season}, chapter {n}'
+    },
+    // The album's shop (#album/shop).
+    shop: {
+      title: 'Album shop',
+      open: 'Shop',
+      openNew: 'Shop, with a new look',
+      note: 'Dress the Daruma and the scroll',
+      owns: 'Free once you own these:',
+      free: 'Free'
     }
   },
 
@@ -810,6 +947,7 @@ export default {
       list: 'You won {prizes}.',
       look: 'New look: {name} ({slot})',
       view: 'View in Points',
+      viewAlbum: 'View in the album shop',
       turnedLook: 'Every look is yours: +{n} pts instead',
       turnedHint: '{name} is full: +{n} pts instead'
     },

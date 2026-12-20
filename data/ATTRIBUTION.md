@@ -18,7 +18,7 @@ Because they adapt CC BY-SA material, both files are shared under **CC BY-SA 4.0
 - **URL:** <https://github.com/KanjiVG/kanjivg/releases/download/r20260714/kanjivg-20260714-main.zip> (project: <https://kanjivg.tagaini.net>)
 - **Version:** release r20260714 (14 July 2026), the `main` zip (non-variant SVG files only)
 - **Licence:** Creative Commons Attribution-ShareAlike 3.0: <https://creativecommons.org/licenses/by-sa/3.0/>
-- **Used for:** each kanji's component tree (`kvg:element`, `kvg:position`, `kvg:part`, `kvg:number`) and its strokes (`kvg:type` and the paths), which give the `parts` and their positions. The stroke paths are also copied into `data/parts.json` as `svg`, to draw the parts that fonts may lack.
+- **Used for:** each kanji's component tree (`kvg:element`, `kvg:position`, `kvg:part`, `kvg:number`) and its strokes (`kvg:type` and the paths), which give the `parts` and their positions. The stroke paths are also copied into `data/parts.json` as `svg`, to draw the parts that fonts may lack, and, for every answer kanji, into `data/strokes/` with KanjiVG's stroke numbers (`tools/build_strokes.py`, step 10.3), for the stroke order on the album's word cards. `data/strokes/` is shared under CC BY-SA 4.0 too.
 
 ## JMdict (via jmdict-simplified)
 

@@ -167,7 +167,7 @@
     letterSpacing: { '-2': '-0.02em', 0: '0', 2: '0.02em', 8: '0.08em' },
 
     // Larger fixed sizes (layout widths), still on the 4px grid.
-    size: { 120: '120px', 240: '240px', 280: '280px', 400: '400px', 560: '560px' },
+    size: { 120: '120px', 160: '160px', 216: '216px', 240: '240px', 280: '280px', 400: '400px', 480: '480px', 560: '560px' },
 
     radius: {
       0: '0px', 4: '4px', 8: '8px', 12: '12px', 16: '16px', 24: '24px', full: '9999px'
@@ -349,6 +349,40 @@
         slipText:  c.gray[900],
         slipMuted: c.gray[600]
       },
+      // The album's scroll (js/album/, step 10.3): ink-wash paper, its
+      // river, the seal under each word, the gilt bands, the cord, and each
+      // season's wash. wash: how much of the season's colour tints the
+      // paper. The Daruma's kanji is gold with a deep red edge. Each
+      // season's emblem carries its kanji in its deep colour on a light
+      // middle, else in white (the emblems are pictures, the same in both
+      // schemes). The text, on the paper washed in any season: ink 11:1 or
+      // more, inkSoft 4.9:1 or more, inkFaded (a lost game's word, 32 px
+      // or larger, black) 3.4:1 or more, past AA's 3:1 for large text.
+      scroll: {
+        paper:    c.ivory[50],
+        ink:      c.sumi[900],
+        inkSoft:  c.sumi[700],
+        inkFaded: c.sumi[500],
+        river:    c.ai[500],
+        seal:     c.vermilion[600],
+        sealText: c.white,
+        band:     c.kin[300],
+        kanji:    c.kin[300],
+        kanjiLine: c.vermilion[900],
+        cord:     c.vermilion[700],
+        wash:     '18%',
+        spring:   c.sakura[300],
+        summer:   c.matcha[300],
+        autumn:   c.vermilion[300],
+        winter:   c.ai[300],
+        emblem: {
+          spring: c.sakura[700],
+          summer: c.ai[800],
+          autumn: c.vermilion[800],
+          winter: c.ai[700],
+          light:  c.white
+        }
+      },
       // Something new waiting (a look's New tag, the header's dot): the
       // same vermilion in every skin, deep on light pages, light on dark
       // ones, so it stands out where a skin's own accent would blend in
@@ -488,7 +522,17 @@
       stickW:    s[16],
       stickRise: s[48],
       slipCell:  s[96],
-      oddsBar:   s[48]     // the odds table's chance bar, at its longest
+      oddsBar:   s[48],    // the odds table's chance bar, at its longest
+      // The album (js/album/, step 10.3): the scroll at its widest (a
+      // desktop keeps it a phone's width, the user's pick), the Daruma on
+      // its head, in the album shop's preview, and on the play page's card
+      // and the result card; a kanji's stroke order on its word card.
+      scroll:       primitives.size[480],
+      darumaHead:   primitives.size[216],
+      darumaShop:   s[128],
+      daruma:       s[64],
+      darumaCard:   s[80],
+      strokeBox:    s[96]
     },
 
     // Board paper (styles.css "Board paper"): Genkō's squares and the gap
@@ -564,7 +608,13 @@
       // a step.
       sealPress: primitives.duration[500],
       sealFlip:  primitives.duration[800],
-      sealCount: primitives.duration[200]
+      sealCount: primitives.duration[200],
+      // The album (step 10.3): each stroke of a word card's stroke order,
+      // the Daruma's gentle sway on the scroll (a slow idle, not a move
+      // between states), and its hop or droop on the result card.
+      stroke:   primitives.duration[300],
+      sway:     primitives.duration[3000],
+      react:    primitives.duration[800]
     },
 
     // How far a move scales (styles.css): a press, a modal coming in, a
@@ -601,6 +651,21 @@
   var darkOverrides = {
     color: {
       notice: { bg: c.vermilion[400], text: c.gray[950] },
+      // The scroll on dark paper: ink turns ivory, the washes deepen.
+      scroll: {
+        paper:    'color-mix(in srgb, ' + c.sumi[900] + ' 88%, ' + c.kin[700] + ')',
+        ink:      c.ivory[100],
+        inkSoft:  c.sumi[300],
+        inkFaded: c.sumi[300],
+        river:    c.ai[300],
+        seal:     c.vermilion[500],
+        band:     c.kin[700],
+        wash:     '22%',
+        spring:   c.sakura[700],
+        summer:   c.matcha[700],
+        autumn:   c.vermilion[700],
+        winter:   c.ai[700]
+      },
       // On a dark page a mode's word takes its colour's light end.
       seal: {
         shu:    { ink: c.vermilion[300] },

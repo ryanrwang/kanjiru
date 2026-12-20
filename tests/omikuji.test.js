@@ -7,7 +7,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { OMIKUJI, SKINS, OFFERED_POWERS, POWER } from '../js/registry.js';
+import { OMIKUJI, SKINS, LOOKS, OFFERED_POWERS, POWER } from '../js/registry.js';
 import * as omikuji from '../js/omikuji.js';
 import * as ledger from '../js/ledger.js';
 import { fresh, mergeSaves, points, held, get, update, enter, readSave } from '../js/store.js';
@@ -26,8 +26,9 @@ function seeded(seed) {
   };
 }
 
-// Every look a draw could give (on sale for points), and every hint on sale.
-const ALL_LOOKS = Object.entries(SKINS).flatMap(([slot, list]) => list
+// Every look a draw could give (on sale for points: the Points page's and
+// the album's, step 10.3), and every hint on sale.
+const ALL_LOOKS = Object.entries(LOOKS).flatMap(([slot, list]) => list
   .filter((item) => item.unlock.type === 'points' && !item.soon)
   .map((item) => ({ slot, id: item.id, cost: item.unlock.cost })));
 const HINTS = OFFERED_POWERS.filter((p) => p.cost !== null).map((p) => ({ id: p.id, cost: p.cost, drop: p.drop, room: p.hold }));
