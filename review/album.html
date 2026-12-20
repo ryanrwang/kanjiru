@@ -181,13 +181,18 @@
       <div class="ctl"><span class="ctl-label">Layout</span><div class="seg-ctl" id="c-layout"></div></div>
       <div class="ctl"><span class="ctl-label">Word font</span><div class="seg-ctl" id="c-font"></div></div>
       <div class="ctl"><span class="ctl-label">Ink edge on the scenery</span><div class="seg-ctl" id="c-edge"></div></div>
+      <div class="ctl"><span class="ctl-label">Daruma: pose</span><div class="seg-ctl" id="c-dPose"></div></div>
+      <div class="ctl"><span class="ctl-label">Daruma: face</span><div class="seg-ctl" id="c-dFace"></div></div>
+      <div class="ctl"><span class="ctl-label">Daruma: hat</span><div class="seg-ctl" id="c-dHat"></div></div>
+      <div class="ctl"><span class="ctl-label">Daruma: outfit</span><div class="seg-ctl" id="c-dOutfit"></div></div>
+      <div class="ctl"><span class="ctl-label">Daruma: held item</span><div class="seg-ctl" id="c-dItem"></div></div>
       <div class="ctl"><span class="ctl-label">Scheme</span><div class="seg-ctl" id="c-scheme"></div></div>
       <div class="ctl"><span class="ctl-label">Draw</span><div class="seg-ctl" id="c-window"></div>
         <div class="hud" id="hud"></div>
       </div>
       <div class="ctl">
         <span class="ctl-label">Your picks, to paste to Claude</span>
-        <textarea class="paste picks" id="picks-text" readonly rows="11" aria-label="Your picks as text" spellcheck="false"></textarea>
+        <textarea class="paste picks" id="picks-text" readonly rows="12" aria-label="Your picks as text" spellcheck="false"></textarea>
         <button class="btn" id="picks-copy" type="button">Copy my picks</button>
         <div class="status" id="picks-status" aria-live="polite"></div>
       </div>
@@ -236,9 +241,12 @@
       spring: C.sakura[300], summer: C.matcha[300], autumn: C.vermilion[300], winter: C.ai[300],
       // How much of the season's colour washes the paper.
       tint: '18%',
-      // Each season's emblem: its colour and a deep one for its kanji.
+      // Each season's emblem: its colour and a deep one for its kanji. The
+      // blossom and snowflake carry their kanji on a paper disc in the deep
+      // colour; the fan and the leaf carry white kanji, so both are deep
+      // enough for white at 4.5:1 or more (ai 500, vermilion 600).
       'e-spring': C.sakura[300], 'e-spring-d': C.sakura[700], 'e-summer': C.ai[500], 'e-summer-d': C.ai[800],
-      'e-autumn': 'color-mix(in srgb, ' + C.vermilion[400] + ' 70%, ' + C.kin[500] + ')', 'e-autumn-d': C.vermilion[700],
+      'e-autumn': C.vermilion[600], 'e-autumn-d': C.vermilion[800], 'e-on': C.white,
       'e-winter': C.ai[300], 'e-winter-d': C.ai[700], 'e-handle': C.wood[500]
     };
     var dark = Object.assign({}, light, {
@@ -248,7 +256,7 @@
       wood: C.wood[700], 'wood-l': C.wood[500], 'wood-d': C.wood[900], knob: C.sumi[500], 'knob-d': C.sumi[900],
       spring: C.sakura[700], summer: C.matcha[700], autumn: C.vermilion[700], winter: C.ai[700], tint: '22%',
       'e-spring': C.sakura[500], 'e-spring-d': C.sakura[300], 'e-summer': C.ai[500], 'e-summer-d': C.ai[300],
-      'e-autumn': C.vermilion[500], 'e-autumn-d': C.vermilion[300], 'e-winter': C.ai[300], 'e-winter-d': C.ai[100], 'e-handle': C.wood[700]
+      'e-autumn': C.vermilion[600], 'e-autumn-d': C.vermilion[300], 'e-winter': C.ai[300], 'e-winter-d': C.ai[100], 'e-handle': C.wood[700]
     });
     // The paper is the base, washed per season item by item (--sc-paper is set on each).
     light['paper-base'] = light.paper; dark['paper-base'] = dark.paper;
@@ -340,7 +348,8 @@
   var DATA = null;        // { answers, idioms, kanji }
   var GAMES = [];         // oldest first: { mode, key, word, won, gaveUp, date, guesses, level, powers }
   var STORE = 'kanjiru-album-proto';
-  var picks = { source: 'device', sample: 60, chapter: 6, losses: 'rain', layout: 'centred', font: 'brush', edge: 'on', scheme: null, windowing: 'on', pasted: null };
+  var picks = { source: 'device', sample: 60, chapter: 6, losses: 'rain', layout: 'centred', font: 'brush', edge: 'on', scheme: null, windowing: 'on', pasted: null,
+    dPose: 'wave', dFace: 'happy', dHat: 'season', dOutfit: 'none', dItem: 'none' };
   try { Object.assign(picks, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* fresh */ }
   function keep() { try { localStorage.setItem(STORE, JSON.stringify(picks)); } catch (e) { /* full or private */ } showPicks(); }
 
@@ -555,8 +564,8 @@
     } else if (id === 'summer') {
       // an uchiwa fan with waves
       shape = '<rect x="-2.5" y="18" width="5" height="17" rx="2" fill="var(--sc-e-handle)"/><circle cy="-4" r="27" fill="' + e + '"/>'
-        + '<path d="M-23 9 q5.75 -5 11.5 0 t11.5 0 t11.5 0 t11.5 0 M-18 16 q4.5 -4 9 0 t9 0 t9 0 t9 0" fill="none" stroke="' + P + '" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>';
-      text = kan(-9, 24, P);
+        + '<path d="M-23 9 q5.75 -5 11.5 0 t11.5 0 t11.5 0 t11.5 0 M-18 16 q4.5 -4 9 0 t9 0 t9 0 t9 0" fill="none" stroke="var(--sc-e-on)" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>';
+      text = kan(-9, 24, 'var(--sc-e-on)');
     } else if (id === 'autumn') {
       // a maple leaf: seven pointed lobes and a stem
       var lobes = [[-180, 25], [-135, 31], [-90, 36], [-45, 31], [0, 25], [35, 16], [145, 16]], pts = [];
@@ -567,7 +576,7 @@
         pts.push(f(Math.cos(b) * deep) + ' ' + f(Math.sin(b) * deep + 4 + (deep ? 0 : 6)));
       });
       shape = '<path d="M0 10 Q2 24 7 33" fill="none" stroke="' + d + '" stroke-width="2.4" stroke-linecap="round"/><path d="M' + pts.join(' L') + 'Z" fill="' + e + '" stroke="' + e + '" stroke-width="2" stroke-linejoin="round"/>';
-      text = kan(-2, 20, P);
+      text = kan(-2, 20, 'var(--sc-e-on)');
     } else {
       // a snowflake ring (yukiwa)
       for (var m = 0; m < 6; m++) shape += '<g transform="rotate(' + (m * 60) + ')" stroke="' + e + '" stroke-width="3.2" stroke-linecap="round" fill="none"><path d="M0 -15 V-33 M0 -24 L-7 -30 M0 -24 L7 -30 M0 -18 L-4 -22 M0 -18 L4 -22"/></g>';
@@ -619,8 +628,28 @@
   var DEF = { face: { x: 0, y: 0, s: 1, r: 0, z: 40 }, kanji: { x: 0, y: 74, s: 38, r: 0, z: 20 } };
   var SINK = { kagami: 8, kasa: 26, kabuto: 24, knit: 32, sprout: 6 };
   var SEASON_HAT = { spring: 'sprout', summer: 'kasa', autumn: 'kabuto', winter: 'knit' };
+  // The parts, as on review/mascot.html; pieces: an outfit in more than one piece.
+  var DARUMA = {
+    pose: [['rest', 'At rest'], ['wave', 'Wave'], ['cheer', 'Cheer']],
+    face: [['happy', 'Happy'], ['joy', 'Joy'], ['wow', 'Wow'], ['sad', 'Sad'], ['wish', 'Wish']],
+    hat: [['season', 'By season'], ['none', 'None'], ['kagami', 'Kagami mochi'], ['kasa', 'Straw kasa'], ['kabuto', 'Paper kabuto'], ['knit', 'Knit cap'], ['sprout', 'Sprout']],
+    outfit: [['none', 'None'], ['crest', 'Gold crest'], ['scarf', 'Scarf'], ['obi', 'Obi sash'], ['cape', 'Cape']],
+    item: [['none', 'None'], ['mallet', 'Lucky mallet'], ['ema', 'Ema'], ['dango', 'Dango'], ['uchiwa', 'Uchiwa'], ['brush', 'Brush'], ['onigiri', 'Onigiri']]
+  };
+  var PIECES = { crest: ['brows', 'beard'] };
+  Object.assign(DEF, {
+    'outfit.crest.brows': { x: 0, y: -39, s: 0.62, r: 0, z: 30 }, 'outfit.crest.beard': { x: 0, y: 72, s: 0.74, r: 0, z: 30 },
+    'outfit.scarf': { x: 1, y: 82, s: 0.92, r: 0, z: 30 }, 'outfit.obi': { x: 0, y: 114, s: 0.8, r: 0, z: 30 }, 'outfit.cape': { x: 0, y: 66, s: 1.12, r: 0, z: 5 }
+  });
+  // A held item's grip (share of the picture), tilt, and whether it's held up over the hand.
+  var GRIP = { mallet: [0.15, -0.3, -10], ema: [0, -0.12, -6, true], dango: [-0.2, -0.05, -4], uchiwa: [-0.12, -0.05, -12], brush: [-0.3, -0.1, -14], onigiri: [0, -0.1, -6, true] };
   function tune(key) {
-    var d = DEF[key] || (key.indexOf('hat.') === 0 ? { x: 0, y: -70 + (SINK[key.slice(4)] || 0), s: 1, r: 0, z: ZD.hat } : { x: 0, y: 0, s: 1, r: 0, z: 30 });
+    var d = DEF[key], m = /^item\.([a-z]+)\.([a-z]+)$/.exec(key);
+    if (!d && m && GRIP[m[1]] && PARTS['item-' + m[1]]) {
+      var g = GRIP[m[1]], P = PARTS['item-' + m[1]], k = 0.55;
+      d = { x: f(-g[0] * P.w * k), y: f(-g[1] * P.h * k), s: k, r: g[2] + (m[2] === 'rest' ? -24 : 0), z: 60, over: !g[3] };
+    }
+    if (!d) d = key.indexOf('hat.') === 0 ? { x: 0, y: -70 + (SINK[key.slice(4)] || 0), s: 1, r: 0, z: ZD.hat } : { x: 0, y: 0, s: 1, r: 0, z: 30 };
     return Object.assign({}, d, TUNE[key] || {});
   }
   function img(name, x, y, s) {
@@ -637,7 +666,7 @@
         + '<ellipse cx="0" cy="-20" rx="62" ry="48" fill="' + C.ivory[50] + '"/><circle cx="-22" cy="-24" r="10" fill="' + C.sumi[900] + '"/><circle cx="22" cy="-24" r="10" fill="' + C.sumi[900] + '"/>'
         + '<text class="art-kan" x="0" y="74" font-size="38" text-anchor="middle" dominant-baseline="central" lang="ja">' + esc(k) + '</text></g></svg>';
     }
-    var pose = 'wave', face = 'happy', hat = SEASON_HAT[season];
+    var pose = picks.dPose, face = picks.dFace, hat = picks.dHat === 'season' ? SEASON_HAT[season] : picks.dHat;
     var B = PARTS['body-' + pose], layers = [];
     var add = function (z, svg) { layers.push({ z: z, i: layers.length, svg: svg }); };
     add(0, '<ellipse class="art-shadow" cx="0" cy="135" rx="72" ry="8"/>');
@@ -647,6 +676,16 @@
     var ft = tune('face');
     add(ft.z, placed(ft, img('face-' + face, 0, 0, ft.s * B.pw / PARTS['face-' + face].pw)));
     if (hat && PARTS['hat-' + hat]) { var ht = tune('hat.' + hat); add(ht.z, placed(ht, img('hat-' + hat, 0, 0, ht.s))); }
+    if (picks.dOutfit !== 'none') (PIECES[picks.dOutfit] || [null]).forEach(function (pc) {
+      var name = 'outfit-' + (pc || picks.dOutfit), ot = tune('outfit.' + picks.dOutfit + (pc ? '.' + pc : ''));
+      if (PARTS[name]) add(ot.z, placed(ot, img(name, 0, 0, ot.s)));
+    });
+    if (picks.dItem !== 'none' && PARTS['item-' + picks.dItem]) {
+      // the item turns about the hand; a handle goes under a copy of the hand
+      var it = tune('item.' + picks.dItem + '.' + pose), Hd = B.hand;
+      add(it.z, '<g transform="translate(' + Hd[0] + ' ' + Hd[1] + ') rotate(' + f(it.r) + ')">' + img('item-' + picks.dItem, it.x, it.y, it.s) + '</g>');
+      if (it.over) add(it.z + 0.5, img('hand-' + pose, Hd[0], Hd[1], 1));
+    }
     layers.sort(function (a, b) { return a.z - b.z || a.i - b.i; });
     return '<svg viewBox="' + vb + '" role="img" aria-label="Daruma with ' + esc(k) + ' on its belly"><g class="bob">' + layers.map(function (l) { return l.svg; }).join('') + '</g></svg>';
   }
@@ -708,6 +747,7 @@
       'Word font: ' + label('font'),
       'Ink edge: ' + label('edge'),
       'Scheme: ' + label('scheme'),
+      'Daruma: ' + ['dPose', 'dFace', 'dHat', 'dOutfit', 'dItem'].map(label).join(', '),
       'Draw: ' + label('windowing'),
       'Screen: ' + window.innerWidth + ' × ' + window.innerHeight + (window.matchMedia('(pointer: coarse)').matches ? ', touch' : ', mouse'),
       'Last scroll: ' + (fps ? fps.fps + ' fps, slowest frame ' + fps.worst + ' ms' : 'not measured yet')
@@ -798,6 +838,13 @@
   if (!picks.scheme) picks.scheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   seg('c-scheme', 'scheme', [['light', 'Light'], ['dark', 'Dark']], applyScheme);
   seg('c-window', 'windowing', [['on', 'Near the screen only'], ['off', 'Everything']], redraw);
+  // The Daruma redraws only the head.
+  var redrawHead = function () { if (mounted[0]) { mounted[0].remove(); delete mounted[0]; } render(); };
+  seg('c-dPose', 'dPose', DARUMA.pose, redrawHead);
+  seg('c-dFace', 'dFace', DARUMA.face, redrawHead);
+  seg('c-dHat', 'dHat', DARUMA.hat, redrawHead);
+  seg('c-dOutfit', 'dOutfit', DARUMA.outfit, redrawHead);
+  seg('c-dItem', 'dItem', DARUMA.item, redrawHead);
 
   $('paste-go').addEventListener('click', function () {
     var st = $('paste-status');
