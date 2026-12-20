@@ -52,7 +52,7 @@ import { createEngine } from './js/engine/game.js';
 import { localDate, msToNextDaily } from './js/engine/daily.js';
 import { glyphMaker } from './js/play/glyph.js';
 import { openGame, askEnd, forgetEnded } from './js/play/screen.js';
-import { dailyStatus, practiceStatus, currentLevel, setLevel, openPractice, skipPractice, finish } from './js/play/session.js';
+import { dailyStatus, practiceStatus, currentLevel, setLevel, currentTimed, setTimed, openPractice, skipPractice, finish } from './js/play/session.js';
 import { earnAchievements, describe } from './js/play/rewards.js';
 import { howTo } from './js/howto.js';
 import { historyCard, PAGE } from './js/history.js';
@@ -474,7 +474,17 @@ function levelSwitches(mode) {
       note: t(mode.guess === 'kanji' ? `play.${key}.bodyKanji` : `play.${key}.body`),
       on: level[key],
       onChange: (on) => set(key, on)
-    })));
+    })),
+    // A mode with a timer (step 10.4c): its Timed switch, on until turned
+    // off; off pays the mode's untimed multiplier.
+    mode.timer ? switchRow({
+      id: `timed-${mode.id}`,
+      name: t('play.timed.name'),
+      tag: t('play.timed.tag', { mult: mode.timer.untimed }),
+      note: t('play.timed.body', { first: mode.timer.first, step: mode.timer.step }),
+      on: currentTimed(mode),
+      onChange: (on) => { setTimed(mode, on); renderCards(`timed-${mode.id}`); }
+    }) : null);
 }
 
 // New game, under Continue (2026-12-19, the user's pick; it replaced the
@@ -637,7 +647,7 @@ function cardBody(mode, info) {
     actions = [button('btn-primary btn-large play-main', t(going ? 'play.continueMode' : 'play.startMode', { mode: name }), mode.id, info.row)];
   }
   return el('div', { class: 'play-body', id: `play-${mode.id}-body` },
-    can && !going && mode.switches.length ? levelSwitches(mode) : null,
+    can && !going && (mode.switches.length || mode.timer) ? levelSwitches(mode) : null,
     // Where the daily stands, once it's done: the time to the next.
     done ? el('p', { class: 'play-countdown' },
       el('span', {}, t('play.nextDaily')),

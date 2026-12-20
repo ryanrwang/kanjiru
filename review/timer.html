@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timer · Kanjiru</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<script src="../tokens.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Noto+Serif+JP:wght@700..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* Dev-only playground (step 10.4c): ways to show a guess's clock over the
+     row it times, and colour ramps for it, for the user to pick. Nothing
+     here ships; the pick goes into styles.css and the game screen. */
+  body { padding: var(--spacing-lg); background: var(--color-bg-page); color: var(--color-text-primary); }
+  h1 { font-size: var(--font-size-xl); margin: 0 0 var(--spacing-xs); }
+  .lead { color: var(--color-text-secondary); margin: 0 0 var(--spacing-md); max-width: 60em; }
+  .bar { display: flex; flex-wrap: wrap; gap: var(--spacing-sm) var(--spacing-md); align-items: center; margin-bottom: var(--spacing-md); font-size: var(--font-size-xs); }
+  .bar .label { color: var(--color-text-secondary); }
+  .seg { display: inline-flex; gap: var(--spacing-xs); flex-wrap: wrap; }
+  .bar button, .pick { font: inherit; font-size: var(--font-size-xs); padding: var(--spacing-xs) var(--spacing-sm); border-radius: var(--radius-sm); border: var(--stroke-thin) solid var(--color-border-default); background: var(--color-bg-surface); color: var(--color-text-primary); cursor: pointer; }
+  .bar button.on, .pick.on { background: var(--color-interactive-selected); border-color: var(--color-text-accent); font-weight: var(--font-weight-bold); }
+  .ramp-chip { display: inline-block; width: var(--spacing-2xl); height: var(--spacing-sm); border-radius: var(--radius-sm); vertical-align: middle; margin-left: var(--spacing-xs); }
+
+  /* A light and a dark column, each its own scheme. */
+  .schemes { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: var(--spacing-md); }
+  .scheme { padding: var(--spacing-md); border-radius: var(--radius-lg); background: var(--color-bg-page); color: var(--color-text-primary); border: var(--stroke-thin) solid var(--color-border-subtle); }
+  .scheme > h2 { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0 0 var(--spacing-md); }
+  .styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--demo-w, 300px), 1fr)); gap: var(--spacing-md); }
+  .demo { display: flex; flex-direction: column; gap: var(--spacing-sm); padding: var(--spacing-md); border-radius: var(--radius-md); background: var(--color-bg-surface); border: var(--stroke-thin) solid var(--color-border-subtle); }
+  .demo.is-picked { border-color: var(--color-border-focus); box-shadow: inset 0 0 0 var(--stroke-thin) var(--color-border-focus); }
+  .demo-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--spacing-sm); }
+  .demo-name { font-weight: var(--font-weight-bold); font-size: var(--font-size-sm); }
+  .demo-note { color: var(--color-text-secondary); font-size: var(--font-size-xs); margin: 0; }
+  .demo .board { align-self: center; gap: var(--spacing-sm); display: flex; flex-direction: column; }
+
+  /* Size: a phone's cell, or a desktop's. */
+  .size-phone .board { --board-cell: var(--layout-cell); --board-font: var(--font-size-lg); }
+  .size-desk .board { --board-cell: var(--layout-cellLg); --board-font: var(--font-size-2xl); }
+  .size-desk { --demo-w: 380px; }
+  .demo .tile.is-cell { width: var(--board-cell); height: var(--board-cell); font-size: var(--board-font); }
+
+  /* ── The timed row ──────────────────────────────────────────────────
+     --left: the share of the row's time left, 1 → 0 (set each frame).
+     --tc: the ramp's colour now. */
+  .demo .board-row.is-timed { position: relative; isolation: isolate; }
+  .timer { position: absolute; pointer-events: none; }
+  .timer-num { position: absolute; left: calc(100% + var(--spacing-sm)); top: 50%; transform: translateY(-50%); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; line-height: 1; color: var(--tc); min-width: var(--spacing-xl); text-align: center; }
+  .no-num .timer-num, .t-ring .timer-num, .t-chess .timer-num { display: none; }
+  .is-short .timer-num { color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .scheme > h3 { font-size: var(--font-size-xs); color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin: var(--spacing-lg) 0 var(--spacing-sm); }
+  .scheme > h3:first-of-type { margin-top: 0; }
+
+  /* 1 Fill (was Drain): a tint over the row, growing from the left as time
+     is used. */
+  .t-drain .timer { inset: calc(var(--spacing-xs) * -1); border-radius: var(--radius-md); background: color-mix(in srgb, var(--tc) 45%, transparent); clip-path: inset(0 calc(var(--left) * 100%) 0 0 round var(--radius-md)); z-index: 1; }
+
+  /* 1b Fill behind: the same tint, behind the tiles, a band round the row
+     that shows in the gaps and the empty cells. */
+  .t-behind .timer { inset: calc(var(--spacing-xs) * -1); border-radius: var(--radius-md); background: color-mix(in srgb, var(--tc) 45%, transparent); clip-path: inset(0 calc(var(--left) * 100%) 0 0 round var(--radius-md)); z-index: -1; }
+
+  /* 2 Underline: a bar under the row that shrinks to its middle. */
+  .t-under .timer { left: 0; right: 0; bottom: calc(var(--spacing-sm) * -1 - var(--spacing-xs)); height: var(--spacing-xs); border-radius: var(--radius-sm); background: var(--tc); transform: scaleX(var(--left)); transform-origin: center; }
+
+  /* 3 Outline: a line round the row, drawn away (SVG, set in JS). */
+  .t-outline .timer { inset: calc(var(--spacing-xs) * -1); overflow: visible; }
+  .t-outline .timer rect { fill: none; stroke: var(--tc); stroke-width: var(--spacing-xs); stroke-linecap: round; }
+
+  /* 4 Hourglass: each cell fills in turn, first cell first, its tint
+     rising (--f: that cell's own share of time used). */
+  .t-sand .is-timed .tile.is-cell { position: relative; overflow: hidden; }
+  .t-sand .is-timed .tile.is-cell::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--tc) 50%, transparent); clip-path: inset(calc((1 - var(--f, 0)) * 100%) 0 0 0); pointer-events: none; }
+
+  /* 5 Sweep: a clock hand's wedge over the row. */
+  .t-sweep .timer { inset: calc(var(--spacing-xs) * -1); border-radius: var(--radius-md); background: conic-gradient(from 0deg, color-mix(in srgb, var(--tc) 45%, transparent) calc(var(--left) * 360deg), transparent 0); z-index: 1; }
+
+  /* 6 Edge glow: the cells' edges take the colour, stronger as it runs out. */
+  .t-glow .is-timed .tile.is-cell { border-color: var(--tc); border-width: var(--stroke-thick); box-shadow: 0 0 calc((1 - var(--left)) * var(--spacing-md)) color-mix(in srgb, var(--tc) calc((1 - var(--left)) * 70%), transparent); }
+
+  /* 7 Frame bar: a thin bar along the cells' tops, one segment a cell,
+     the last cell's first to go. */
+  .t-ticks .is-timed .tile.is-cell { position: relative; }
+  .t-ticks .is-timed .tile.is-cell::before { content: ''; position: absolute; left: var(--spacing-xs); right: var(--spacing-xs); top: var(--spacing-xs); height: var(--spacing-xs); border-radius: var(--radius-sm); background: var(--tc); transform: scaleX(var(--c, 0)); transform-origin: left; }
+
+  /* 8 Ring: a round clock beside the row, its ring running down, the
+     seconds inside. */
+  .t-ring .timer { left: calc(100% + var(--spacing-sm)); top: 50%; transform: translateY(-50%); width: var(--board-cell); height: var(--board-cell); }
+  .t-ring .timer svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+  .t-ring .timer circle { fill: none; stroke-width: var(--spacing-xs); }
+  .t-ring .timer .ring-track { stroke: var(--color-border-subtle); }
+  .t-ring .timer .ring-run { stroke: var(--tc); stroke-linecap: round; }
+  .t-ring .timer b { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--font-size-md); font-variant-numeric: tabular-nums; color: var(--tc); }
+
+  /* 9 Chess clock: a pill above the row, the time as 0:14, its fill
+     running down. */
+  .t-chess .board-row.is-timed { margin-top: calc(var(--spacing-xl) + var(--spacing-xs)); }
+  .t-chess .timer { left: 50%; bottom: calc(100% + var(--spacing-xs)); transform: translateX(-50%); min-width: var(--spacing-2xl); padding: var(--spacing-xs) var(--spacing-md); border-radius: var(--radius-full); border: var(--stroke-thick) solid var(--tc); background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 35%, transparent) calc(var(--left) * 100%), transparent 0); color: var(--color-text-primary); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; text-align: center; line-height: 1.2; }
+
+  /* The last seconds: a slow pulse (optional). */
+  .pulse.is-late .board-row.is-timed { animation: timer-late var(--transition-long) var(--transition-ease) infinite alternate; }
+  @keyframes timer-late { to { opacity: var(--opacity-muted, 0.7); } }
+
+  /* Time's up: the row shakes once and greys. */
+  .is-up .board-row.is-timed .tile.is-cell { opacity: 0.45; }
+  .is-up .board-row.is-timed { animation: timer-up var(--transition-base) var(--transition-ease) 2; }
+  @keyframes timer-up { 25% { transform: translateX(calc(var(--spacing-xs) * -1)); } 75% { transform: translateX(var(--spacing-xs)); } }
+
+  .out { margin-top: var(--spacing-lg); max-width: 60em; }
+  textarea { width: 100%; min-height: 80px; font: var(--font-size-xs)/1.4 ui-monospace, monospace; border-radius: var(--radius-sm); border: var(--stroke-thin) solid var(--color-border-default); background: var(--color-bg-surface); color: var(--color-text-primary); padding: var(--spacing-sm); }
+  @media (prefers-reduced-motion: reduce) { .pulse.is-late .board-row.is-timed, .is-up .board-row.is-timed { animation: none; } }
+</style>
+</head>
+<body>
+<h1>Timer</h1>
+<p class="lead">Ways to show a guess's clock over the row it times (step 10.4c). Each row's time is 20 seconds, 2 fewer each row, 10 at least. Pick a style and a ramp; your pick is saved in this browser and copied out below. Speed runs the clock faster to see it whole.</p>
+
+<div class="bar">
+  <span class="label">Ramp</span><span class="seg" id="ramps"></span>
+</div>
+<div class="bar">
+  <span class="label">Row</span><span class="seg" id="rows"></span>
+  <span class="label">Speed</span><span class="seg" id="speeds"></span>
+  <span class="label">Size</span><span class="seg" id="sizes"></span>
+  <span class="label">Seconds shown</span><span class="seg" id="nums"></span>
+  <span class="label">Pulse at 5 s</span><span class="seg" id="pulses"></span>
+  <span class="label">Skin</span><span class="seg" id="skins"></span>
+</div>
+
+<pre id="err" hidden style="color: var(--color-status-danger); white-space: pre-wrap;"></pre>
+<div class="schemes" id="schemes"></div>
+
+<div class="out">
+  <p class="demo-note">Your pick (send it back, or just say which):</p>
+  <textarea id="out" readonly></textarea>
+</div>
+
+<script>
+(function () {
+  // The rows' times: 20, 18 … 10 (docs/DESIGN.md, "Idioms: harder keys and the timer").
+  var ROW_TIME = function (row) { return Math.max(10, 20 - 2 * row); };
+  var STYLES = [
+    { id: 'drain',   name: 'Fill',      note: 'A tint over the row, growing from the left as time is used.', short: true },
+    { id: 'under',   name: 'Underline', note: 'A bar under the row, shrinking to its middle.' },
+    { id: 'outline', name: 'Outline',   note: 'A line round the row, drawn away clockwise.' },
+    { id: 'behind',  name: 'Fill behind', note: 'Fill\u2019s tint behind the tiles: a thin band round the row, growing from the left.', short: true },
+    { id: 'sand',    name: 'Hourglass', note: 'Each cell fills in turn from the bottom, first cell first.', short: true },
+    { id: 'sweep',   name: 'Sweep',     note: 'A clock hand’s wedge over the row.' },
+    { id: 'glow',    name: 'Edge glow', note: 'The cells’ edges take the colour, glowing more as time runs out.' },
+    { id: 'ticks',   name: 'Cell bars', note: 'A bar on each cell’s top, the last cell’s going first.' },
+    { id: 'ring',    name: 'Ring',      note: 'A round clock beside the row, the seconds inside.' },
+    { id: 'chess',   name: 'Chess clock', note: 'A pill over the row, 0:14 counting down, its fill running out.' }
+  ];
+  // A ramp: colour stops from full time (first) to none (last), as token
+  // names, read in each scheme's column.
+  var RAMPS = [
+    { id: 'mode',   name: 'Mode → amber → red', stops: ['--color-seal-matcha-bg', '--color-status-warning', '--color-status-danger'] },
+    { id: 'calm',   name: 'Calm → warm',       stops: ['--color-text-muted', '--color-status-warning', '--color-status-danger'] },
+    { id: 'single', name: 'Mode only',          stops: ['--color-seal-matcha-bg', '--color-seal-matcha-bg'] },
+    { id: 'feedback', name: 'Green → yellow → red', stops: ['--color-feedback-hit', '--color-feedback-near', '--color-status-danger'] },
+    { id: 'accent', name: 'Skin accent → red',  stops: ['--color-border-focus', '--color-border-focus', '--color-status-danger'] },
+    { id: 'ink',    name: 'Ink (grey → text)',  stops: ['--color-border-default', '--color-text-secondary', '--color-text-primary'] }
+  ];
+  var SKINS = ['default', 'ai', 'sakura', 'sumi', 'urushi'];
+  var STORE = 'kanjiru-timer-playground';
+  var state;
+  try { state = JSON.parse(localStorage.getItem(STORE)); } catch (e) { state = null; }
+  var DEFAULTS = { style: 'drain', ramp: 'mode', row: 0, speed: 3, size: 'phone', num: true, pulse: true, skin: 'default' };
+  state = Object.assign({}, DEFAULTS, state || {});
+  // A pick saved by an older draft of this page: back to the default.
+  if (!STYLES.some(function (x) { return x.id === state.style; })) state.style = DEFAULTS.style;
+  if (!RAMPS.some(function (x) { return x.id === state.ramp; })) state.ramp = DEFAULTS.ramp;
+  if (SKINS.indexOf(state.skin) < 0) state.skin = DEFAULTS.skin;
+  if (!(state.row >= 0 && state.row <= 5)) state.row = DEFAULTS.row;
+  if ([1, 3, 6].indexOf(state.speed) < 0) state.speed = DEFAULTS.speed;
+  if (state.size !== 'phone' && state.size !== 'desk') state.size = DEFAULTS.size;
+  function save() {
+    localStorage.setItem(STORE, JSON.stringify(state));
+    document.getElementById('out').value = JSON.stringify({ style: state.style, ramp: state.ramp, seconds: state.num, pulse: state.pulse }, null, 0);
+  }
+
+  function seg(id, items, key, label) {
+    var box = document.getElementById(id);
+    box.replaceChildren();
+    items.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = state[key] === it.v ? 'on' : '';
+      b.textContent = label ? label(it) : it.n;
+      if (it.chip) { var c = document.createElement('span'); c.className = 'ramp-chip'; c.dataset.ramp = it.v; b.append(c); }
+      b.onclick = function () { state[key] = it.v; save(); build(); };
+      box.append(b);
+    });
+  }
+
+  function hex(c) {
+    c = c.trim();
+    var m = /^#([0-9a-f]{6})$/i.exec(c);
+    if (m) return [0, 2, 4].map(function (i) { return parseInt(m[1].substr(i, 2), 16); });
+    m = /rgba?\(([^)]+)\)/.exec(c);
+    if (m) return m[1].split(',').slice(0, 3).map(function (x) { return parseFloat(x); });
+    return [128, 128, 128];
+  }
+  // The ramp's colour at time used u (0 → 1), in a column's scheme.
+  function rampAt(col, ramp, u) {
+    var cs = getComputedStyle(col);
+    var stops = ramp.stops.map(function (n) { return hex(cs.getPropertyValue(n)); });
+    u = Math.max(0, Math.min(1, u));
+    var seg = (stops.length - 1) * u;
+    var i = Math.min(stops.length - 2, Math.floor(seg));
+    var f = seg - i;
+    var a = stops[i], b = stops[i + 1];
+    return 'rgb(' + a.map(function (v, k) { return Math.round(v + (b[k] - v) * f); }).join(',') + ')';
+  }
+
+  var KANJI = ['白', '行', '', ''];
+  function tile(cls, text) {
+    var t = document.createElement('span');
+    t.className = 'tile is-cell ' + cls;
+    t.lang = 'ja';
+    t.textContent = text || '';
+    return t;
+  }
+  function row(cls, tiles) {
+    var r = document.createElement('div');
+    r.className = 'board-row ' + cls;
+    var rt = document.createElement('span'); rt.className = 'row-tiles';
+    var slot = document.createElement('span'); slot.className = 'row-slot';
+    slot.append.apply(slot, tiles);
+    rt.append(slot); r.append(rt);
+    return r;
+  }
+
+  var demos = [];
+  function build() {
+    seg('ramps', RAMPS.map(function (r) { return { v: r.id, n: r.name, chip: true }; }), 'ramp');
+    seg('rows', [0, 1, 2, 3, 4, 5].map(function (i) { return { v: i, n: (i + 1) + ' (' + ROW_TIME(i) + ' s)' }; }), 'row');
+    seg('speeds', [{ v: 1, n: '1×' }, { v: 3, n: '3×' }, { v: 6, n: '6×' }], 'speed');
+    seg('sizes', [{ v: 'phone', n: 'Phone' }, { v: 'desk', n: 'Desktop' }], 'size');
+    seg('nums', [{ v: true, n: 'On' }, { v: false, n: 'Off' }], 'num');
+    seg('pulses', [{ v: true, n: 'On' }, { v: false, n: 'Off' }], 'pulse');
+    seg('skins', SKINS.map(function (s) { return { v: s, n: s }; }), 'skin');
+
+    var host = document.getElementById('schemes');
+    host.replaceChildren();
+    demos = [];
+    ['light', 'dark'].forEach(function (scheme) {
+      var col = document.createElement('section');
+      col.className = 'scheme size-' + state.size + (state.num ? '' : ' no-num');
+      col.dataset.theme = state.skin;
+      col.dataset.scheme = scheme;
+      // Every colour token set on the column itself: the default skin's
+      // light colours live only on :root, so a light column in a dark page
+      // would otherwise stay dark.
+      (function flat(obj, name) {
+        Object.keys(obj).forEach(function (k) {
+          var v = obj[k];
+          if (v && typeof v === 'object') flat(v, name + '-' + k);
+          else col.style.setProperty(name + '-' + k, v);
+        });
+      })(window.TOKENS.resolve(state.skin, scheme).color, '--color');
+      col.style.colorScheme = scheme;
+      var h = document.createElement('h2'); h.textContent = scheme === 'light' ? 'Light' : 'Dark';
+      // The shortlist (the user's, 2026-12-19) on top, the rest under it.
+      var shortGrid = document.createElement('div'); shortGrid.className = 'styles';
+      var restGrid = document.createElement('div'); restGrid.className = 'styles';
+      STYLES.forEach(function (st) {
+        var grid = st.short ? shortGrid : restGrid;
+        var d = document.createElement('div');
+        d.className = 'demo t-' + st.id + (st.short ? ' is-short' : '') + (state.pulse ? ' pulse' : '') + (state.style === st.id ? ' is-picked' : '');
+        var head = document.createElement('div'); head.className = 'demo-head';
+        var name = document.createElement('span'); name.className = 'demo-name'; name.textContent = st.name;
+        var pick = document.createElement('button'); pick.type = 'button'; pick.className = 'pick' + (state.style === st.id ? ' on' : '');
+        pick.textContent = state.style === st.id ? 'Picked' : 'Pick';
+        pick.onclick = function () { state.style = st.id; save(); build(); };
+        head.append(name, pick);
+        var note = document.createElement('p'); note.className = 'demo-note'; note.textContent = st.note;
+        var board = document.createElement('div'); board.className = 'board is-kanji';
+        var scored = row('', [tile('is-hit', '一'), tile('is-miss', '期'), tile('is-near', '会'), tile('is-miss', '話')]);
+        var timedTiles = KANJI.map(function (k, i) { return tile(k ? 'is-pending is-filled' : 'is-pending' + (i === 2 ? ' is-active' : ''), k); });
+        var timed = row('is-next is-timed', timedTiles);
+        var t = document.createElement('span'); t.className = 'timer';
+        if (st.id === 'outline') {
+          t = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          t.setAttribute('class', 'timer');
+          var rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          t.append(rect);
+        }
+        if (st.id === 'ring') {
+          t.innerHTML = '<svg viewBox="0 0 40 40"><circle class="ring-track" cx="20" cy="20" r="17"/><circle class="ring-run" cx="20" cy="20" r="17"/></svg><b></b>';
+        }
+        var num = document.createElement('span'); num.className = 'timer-num';
+        timed.append(t, num);
+        board.append(scored, timed, row('is-blank', [tile('is-blank'), tile('is-blank'), tile('is-blank'), tile('is-blank')]));
+        d.append(head, note, board);
+        grid.append(d);
+        demos.push({ col: col, d: d, st: st, timed: timed, timer: t, num: num, tiles: timedTiles });
+      });
+      var h1 = document.createElement('h3'); h1.textContent = 'Shortlist';
+      var h2 = document.createElement('h3'); h2.textContent = 'Others';
+      col.append(h, h1, shortGrid, h2, restGrid);
+      host.append(col);
+    });
+    document.querySelectorAll('.ramp-chip').forEach(function (c) {
+      var ramp = RAMPS.find(function (r) { return r.id === c.dataset.ramp; });
+      var cols = [0, 0.5, 1].map(function (u) { return rampAt(document.documentElement, ramp, u); });
+      c.style.background = 'linear-gradient(90deg,' + cols.join(',') + ')';
+    });
+    start = performance.now();
+    save();
+  }
+
+  var start = performance.now();
+  // Any error shows on the page, so a browser that stops the clock says why.
+  function fail(e) {
+    var box = document.getElementById('err');
+    box.hidden = false;
+    box.textContent = 'Clock stopped: ' + (e && (e.stack || e.message) || e);
+  }
+  window.addEventListener('error', function (e) { fail(e.error || e.message); });
+  var last = 0;
+  function tick(now) { try { frame(now); } catch (e) { fail(e); } }
+  function loop(now) { last = now; tick(now); requestAnimationFrame(loop); }
+  // If the browser holds back animation frames, a plain timer keeps it going.
+  setInterval(function () { var now = performance.now(); if (now - last > 200) tick(now); }, 100);
+  function frame(now) {
+    var total = ROW_TIME(state.row) * 1000;
+    var shown = 1500; // time's up stays this long, then the clock starts again
+    // A frame's time can fall just before the clock's start (Chrome stamps
+    // a frame when it began), so never below 0.
+    var t = Math.max(0, now - start) * state.speed;
+    if (t > total + shown * state.speed) { start = now; t = 0; }
+    var used = Math.min(1, t / total);
+    var left = 1 - used;
+    var secs = Math.ceil(left * total / 1000);
+    var ramp = RAMPS.find(function (r) { return r.id === state.ramp; });
+    demos.forEach(function (x) {
+      var colour = rampAt(x.col, ramp, used);
+      x.d.style.setProperty('--left', left);
+      x.d.style.setProperty('--tc', colour);
+      x.d.classList.toggle('is-late', left > 0 && secs <= 5);
+      x.d.classList.toggle('is-up', left === 0);
+      x.num.textContent = left > 0 ? secs : '0';
+      if (x.st.id === 'ring') {
+        var per0 = 2 * Math.PI * 17;
+        var run = x.timer.querySelector('.ring-run');
+        run.setAttribute('stroke-dasharray', per0);
+        run.setAttribute('stroke-dashoffset', per0 * used);
+        x.timer.querySelector('b').textContent = left > 0 ? secs : '0';
+      }
+      if (x.st.id === 'chess') x.timer.textContent = '0:' + String(left > 0 ? secs : 0).padStart(2, '0');
+      // Per cell: the last cell's share goes first.
+      var n = x.tiles.length;
+      x.tiles.forEach(function (tl, i) {
+        tl.style.setProperty('--c', Math.max(0, Math.min(1, left * n - i)));
+        tl.style.setProperty('--f', Math.max(0, Math.min(1, used * n - i)));
+      });
+      if (x.st.id === 'outline') {
+        var w = x.timer.clientWidth, h = x.timer.clientHeight, s = 2, r = 8;
+        var rect = x.timer.firstChild;
+        rect.setAttribute('x', s / 2); rect.setAttribute('y', s / 2);
+        rect.setAttribute('width', Math.max(0, w - s)); rect.setAttribute('height', Math.max(0, h - s));
+        rect.setAttribute('rx', r);
+        var per = 2 * (w + h);
+        rect.setAttribute('stroke-dasharray', per);
+        rect.setAttribute('stroke-dashoffset', per * used);
+      }
+    });
+  }
+  try { build(); } catch (e) { fail(e); }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

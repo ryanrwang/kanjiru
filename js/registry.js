@@ -60,7 +60,8 @@ export const KNOWN_SEAL_MOVES = ['press', 'flip', 'count'];
 export const KNOWN_ART = ['tally', 'split', 'book', 'arrows', 'broom', 'part', 'plus-one', 'kanji'];
 export const ICON_STYLES = ['emoji', 'illustrated', 'seal', 'badge'];
 export const KNOWN_STATS = [
-  'wins', 'bestStreak', 'fastestWin', 'cleanWins', 'collected', 'hardWins', 'fullSetDays', 'modesWon'
+  'wins', 'bestStreak', 'fastestWin', 'cleanWins', 'collected', 'hardWins', 'fullSetDays', 'modesWon',
+  'timedWins', 'photoFinishes', 'quickStudies', 'timedRun'
 ];
 // Marks a part can get that pay points (js/engine/score.js).
 export const MARK_POINTS = ['hit', 'near', 'other'];

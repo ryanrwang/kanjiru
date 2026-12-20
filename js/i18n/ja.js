@@ -90,6 +90,11 @@ export default {
       name: 'ガイド',
       body: '漢字の切れ目と、どこに何が入るかを表示'
     },
+    timed: {
+      name: 'タイマー',
+      body: '1回ごとに制限時間。最初は{first}秒、1行ごとに{step}秒ずつ短く',
+      tag: 'オフでポイント×{mult}'
+    },
     start: 'プレイ',
     continue: '続ける',
     startMode: '{mode}をプレイ',
@@ -103,6 +108,12 @@ export default {
   },
 
   game: {
+    timer: {
+      left: '残り{n}秒',
+      out: '時間切れ',
+      rowOut: '{n}行目：時間切れ',
+      rowOutWith: '{n}行目：時間切れ、{parts}'
+    },
     home: 'トップに戻る',
     brief: { size: '漢字{kanji}字・パーツ{parts}個' },
     listSep: '、',
@@ -836,6 +847,10 @@ export default {
     'idiom-hard': { name: '四字熟語・難関突破', desc: '「むずかしい」をオンにして四字熟語を解く' },
     'idiom-quick': { name: '一目瞭然', desc: '四字熟語を2回以内で解く' },
     'idiom-run-5': { name: '四字熟語・連勝', desc: '四字熟語を5問続けて解く' },
+    'idiom-timed': { name: '時間との勝負', desc: 'タイマーありで四字熟語を解く' },
+    'idiom-photo': { name: '間一髪', desc: '残り3秒を切ってから四字熟語を解く' },
+    'idiom-quick-study': { name: '電光石火', desc: 'どの回答も5秒未満で四字熟語を解く' },
+    'idiom-unhurried': { name: '泰然自若', desc: 'タイマーありで、時間切れなしに5問続けて解く' },
     'all-modes': { name: 'オールラウンダー', desc: 'すべてのモードで1回ずつ解く' },
     'collector-50': { name: 'コレクター', desc: '50種類の漢字を解く' },
     'full-set': { name: '全制覇', desc: '1日ですべての長さのデイリーを解く' }

@@ -53,6 +53,17 @@
  *   listed       a card in the play page's mode picker, in this order
  *   switches     the level switches its card shows, from levels.js (hard,
  *                guided); each mode keeps its own level (settings.levels)
+ *   timer        optional: a clock per guess (step 10.4c), and a Timed
+ *                switch on its card, on until the player turns it off
+ *                (settings.timed). first, step, least: a row's seconds
+ *                (20, then 2 fewer a row, 10 at least); pool: seconds for
+ *                the whole game instead, unused ones carrying over (null:
+ *                off); timeout: what a row that runs out does, 'drop' (an
+ *                unfinished row is used up, nothing scored) or 'reveal' (the
+ *                kanji filled in are scored, an empty cell a miss; whole-
+ *                kanji modes only, else it drops); untimed: the points
+ *                multiplier with Timed off. A full row is guessed as it is
+ *                when time runs out
  *
  * k1–k4 were the first modes, one per answer length. They're retired (not
  * listed, not playable, no answer lists) but stay so old saves still read.
@@ -68,7 +79,10 @@ export const MODES = [
   // 24 kanji keys (々 one of them), each cell green, yellow or grey with
   // the part mark; Hard only (Wordle's hard mode), since Guided would show
   // nothing. 6 rows, ×1 points (the user agreed, 2026-12-19).
-  { id: 'idiom', length: 4, answers: 'idiom', numeral: '四', seal: 'matcha', sealMove: 'count', guesses: 6, daily: false, points: 1, palette: 24, guess: 'kanji', freeMeaning: null, playable: true, listed: true, switches: ['hard'] },
+  // Its timer (step 10.4c, the user agreed 2026-12-19): like speed chess,
+  // a clock per row, timed by default, ×0.75 with it off.
+  { id: 'idiom', length: 4, answers: 'idiom', numeral: '四', seal: 'matcha', sealMove: 'count', guesses: 6, daily: false, points: 1, palette: 24, guess: 'kanji', freeMeaning: null, playable: true, listed: true, switches: ['hard'],
+    timer: { first: 20, step: 2, least: 10, pool: null, timeout: 'drop', untimed: 0.75 } },
   { id: 'k1', length: 1, answers: '1', numeral: '一', seal: 'sumi', sealMove: 'press', guesses: 6, daily: true, points: 1,   palette: 40, freeMeaning: 3, playable: false, listed: false, switches: [] },
   { id: 'k2', length: 2, answers: '2', numeral: '二', seal: 'sumi', sealMove: 'press', guesses: 6, daily: true, points: 1.5, palette: 50, freeMeaning: 3, playable: false, listed: false, switches: [] },
   { id: 'k3', length: 3, answers: '3', numeral: '三', seal: 'sumi', sealMove: 'press', guesses: 7, daily: true, points: 2,   palette: 56, freeMeaning: 3, playable: false, listed: false, switches: [] },

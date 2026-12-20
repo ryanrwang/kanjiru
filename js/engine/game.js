@@ -11,6 +11,11 @@
  *   engine.points(r.state);                      // { parts, solve, multiplier, total }
  *   engine.giveUp(r.state);                      // { state } lost now, or { state, error: 'over' }
  *
+ * Timed (a mode with a timer, start.timed: step 10.4c): guess(state, input,
+ * seconds) keeps the row's time, timeOut(state, cells) ends a row that ran
+ * out, rowTime(state) is the row's seconds. The clock itself runs in the
+ * game screen (js/play/clock.js); the engine never reads one.
+ *
  * Every call returns a new state and leaves the old one alone. The state is
  * plain JSON, and `log` replays it: engine.replay(start, state.log).
  *
@@ -22,6 +27,7 @@ import { MODES, POWERS, ECONOMY, RULES, LEVELS, DEFAULT_LEVEL } from '../registr
 import { scoreGuess, scoreParts, scoreOrder, scoreKanji, layoutOf, nearWays, nearKanjiWays, MARKS } from './score.js';
 import { buildPalette, buildKeys, buildable, easiestFirst, kanjiInfo } from './palette.js';
 import { seeded, shuffle, weightedIndex } from './random.js';
+import { rowSeconds, usedSeconds } from './timer.js';
 
 export const DEFAULT_CONFIG = {
   modes: MODES, powers: POWERS, economy: ECONOMY, rules: RULES, levels: LEVELS, defaultLevel: DEFAULT_LEVEL
@@ -110,7 +116,9 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
   // ── Starting ───────────────────────────────────────────────────────
 
   // start: { modeId, answer, seed, daily, puzzle } (js/engine/daily.js makes
-  // these), plus level: a levels.js id (the config's default when missing).
+  // these), plus level: a levels.js id (the config's default when missing),
+  // and timed: true or false in a mode with a timer (its card's Timed
+  // switch). A game from before the timer has neither: untimed, at full pay.
   function newGame(start) {
     const mode = MODE[start.modeId];
     if (!mode) throw new Error(`unknown mode "${start.modeId}"`);
@@ -139,6 +147,9 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
       puzzle: start.daily ? start.puzzle : null,
       rows: mode.guesses,
       palette,
+      // Timed (a mode with a timer): each row has its seconds. Untimed by
+      // the player's choice: the mode's untimed multiplier.
+      ...(mode.timer ? { timed: start.timed === true, untimed: start.timed === false } : {}),
       status: 'playing',
       guesses: [],
       powers: [],
@@ -277,7 +288,8 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
     return chars.every(Boolean) ? chars.join('') : null;
   }
 
-  function guess(state, input) {
+  // seconds: how long the row took, kept in a timed game (screen's clock).
+  function guess(state, input, seconds = null) {
     const error = checkGuess(state, input);
     if (error) {
       const hint = ['keep-shown', 'keep-hit', 'use-near'].includes(error) ? hintProblem(state, input) : null;
@@ -294,13 +306,56 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
     scored.forEach((slot) => slot.tiles.forEach((tile) => {
       if (tile.of) markFound(next, tile.of, tile.mark, true);
     }));
-    next.guesses.push(parts ? { word, parts: picks, slots: scored } : { word, slots: scored });
+    const time = next.timed && typeof seconds === 'number' ? { time: seconds } : {};
+    next.guesses.push(parts ? { word, parts: picks, slots: scored, ...time } : { word, slots: scored, ...time });
     // At a countLeft level, each guess keeps how many kanji fit after it.
     if (parts && levelOf(next).countLeft) next.guesses[next.guesses.length - 1].left = fits(next).map((list) => list.length);
-    next.log.push({ guess: parts ? picks : input });
+    next.log.push({ guess: parts ? picks : input, ...time });
     if (scored.every((slot) => slot.solved)) next.status = 'won';
     else if (next.guesses.length >= next.rows) next.status = 'lost';
     return { state: next, scored };
+  }
+
+  // The seconds the row being entered has, or null when untimed.
+  function rowTime(state) {
+    if (!state.timed) return null;
+    return rowSeconds(modeOf(state).timer, state.guesses.length, usedSeconds(state.guesses));
+  }
+
+  // The row being entered ran out of time. cells: what's in it (a kanji, or
+  // tile ids per cell at a parts level; null for an empty cell). A full row
+  // is guessed as it is, if it can be. Otherwise it's used up, marked timed
+  // out: with the mode's timeout 'reveal' (whole kanji only), its kanji are
+  // scored and an empty cell is a miss (rules.js timer.blank); with 'drop',
+  // nothing is scored. Returns { state, scored } or { state, error }.
+  function timeOut(state, cells) {
+    if (state.status !== 'playing') return { state, error: 'over' };
+    if (!state.timed) return { state, error: 'untimed' };
+    const limit = rowTime(state);
+    const full = cells.every(Boolean);
+    if (full) {
+      const r = guess(state, kanjiKeys(state) ? cells.join('') : groupCells(state, cells), limit);
+      if (!r.error) return r;
+    }
+    const next = clone(state);
+    const { blank } = rules.timer;
+    const reveal = modeOf(next).timer.timeout === 'reveal' && kanjiKeys(next);
+    const word = kanjiKeys(next) ? cells.map((ch) => ch || blank).join('') : null;
+    const scored = reveal ? scoreKanji(slotsOf(word), answerSlots(next), ignored) : [];
+    scored.forEach((slot) => slot.tiles.forEach((tile) => {
+      if (tile.of) markFound(next, tile.of, tile.mark, true);
+    }));
+    next.guesses.push({ word, slots: scored, time: limit, timedOut: true });
+    next.log.push({ timeout: cells.slice() });
+    if (scored.length && scored.every((slot) => slot.solved)) next.status = 'won';
+    else if (next.guesses.length >= next.rows) next.status = 'lost';
+    return { state: next, scored };
+  }
+
+  // A parts level's cells, grouped as tile ids per kanji of the answer.
+  function groupCells(state, cells) {
+    let i = 0;
+    return answerSlots(state).map((slot) => { const out = cells.slice(i, i + slot.parts.length); i += slot.parts.length; return out; });
   }
 
   // Records a better mark for an answer part; pays the difference if `pay`.
@@ -635,9 +690,10 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
   function replay(start, log = []) {
     let state = newGame(start);
     log.forEach((step) => {
-      const r = 'guess' in step ? guess(state, step.guess)
-        : 'giveUp' in step ? giveUp(state)
-          : usePower(state, step.power);
+      const r = 'guess' in step ? guess(state, step.guess, step.time)
+        : 'timeout' in step ? timeOut(state, step.timeout)
+          : 'giveUp' in step ? giveUp(state)
+            : usePower(state, step.power);
       if (r.error) throw new Error(`replay failed at ${JSON.stringify(step)}: ${r.error}`);
       state = r.state;
     });
@@ -654,6 +710,7 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
       ? pay.base + perUnused * Math.max(0, mode.guesses - state.guesses.length)
       : 0;
     const multiplier = (mode.points || 1) * (levelOf(state).points || 1)
+      * (state.untimed && mode.timer ? mode.timer.untimed : 1)
       * (state.daily ? economy.dailyMultiplier : economy.practiceMultiplier);
     return { parts: state.partPoints, solve, multiplier, total: Math.round((state.partPoints + solve) * multiplier) };
   }
@@ -668,7 +725,15 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
       powers: state.powers.slice(),
       answer: state.answer,
       level: state.level,
-      ...(state.gaveUp ? { gaveUp: true } : {})
+      ...(state.gaveUp ? { gaveUp: true } : {}),
+      // Timed: each guess's seconds, and the rows that ran out (their
+      // guesses hold what was in them, an empty cell as timer.blank).
+      ...(state.timed ? {
+        timed: true,
+        times: state.guesses.map((g) => (typeof g.time === 'number' ? g.time : null)),
+        timedOut: state.guesses.map((g, i) => (g.timedOut ? i : -1)).filter((i) => i >= 0)
+      } : {}),
+      ...(state.untimed ? { untimed: true } : {})
     };
   }
 
@@ -694,7 +759,7 @@ export function createEngine(data, config = DEFAULT_CONFIG, options = {}) {
   }
 
   return {
-    newGame, guess, checkGuess, usePower, canUse, giveUp, clues, arrows, shownCells, answerInfo,
+    newGame, guess, checkGuess, timeOut, rowTime, usePower, canUse, giveUp, clues, arrows, shownCells, answerInfo,
     replay, points, record, rollDrop, quickSolve, fits, kanjiOf, effects: Object.keys(EFFECTS)
   };
 }

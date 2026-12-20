@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idioms keys · Kanjiru</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<script src="../tokens.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Noto+Serif+JP:wght@700..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* Dev-only (step 10.4c): sample Idioms keyboards, each key marked with why
+     it's there (js/engine/palette.js buildKeys(), rules.js kanjiKeys), so the
+     decoy mix can be judged on real idioms. Nothing here ships. */
+  body { padding: var(--spacing-lg); background: var(--color-bg-page); color: var(--color-text-primary); }
+  h1 { font-size: var(--font-size-xl); margin: 0 0 var(--spacing-xs); }
+  .lead { color: var(--color-text-secondary); margin: 0 0 var(--spacing-md); max-width: 60em; }
+  .bar { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); align-items: center; margin-bottom: var(--spacing-md); font-size: var(--font-size-xs); }
+  .bar button, .bar input { font: inherit; padding: var(--spacing-xs) var(--spacing-sm); border-radius: var(--radius-sm); border: var(--stroke-thin) solid var(--color-border-default); background: var(--color-bg-surface); color: var(--color-text-primary); }
+  .bar button { cursor: pointer; }
+  .bar button.on { background: var(--color-interactive-selected); border-color: var(--color-text-accent); font-weight: var(--font-weight-bold); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--spacing-sm) var(--spacing-md); font-size: var(--font-size-xs); margin-bottom: var(--spacing-md); }
+  .legend span::before { content: ''; display: inline-block; width: var(--spacing-sm); height: var(--spacing-sm); border-radius: var(--radius-sm); margin-right: var(--spacing-xs); background: var(--why); }
+  .samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--spacing-md); }
+  .sample { padding: var(--spacing-md); border-radius: var(--radius-md); background: var(--color-bg-surface); border: var(--stroke-thin) solid var(--color-border-subtle); display: flex; flex-direction: column; gap: var(--spacing-sm); }
+  .word { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); letter-spacing: 0.1em; }
+  .meaning { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+  .keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--spacing-xs); }
+  .key { aspect-ratio: 1; display: grid; place-items: center; font-size: var(--font-size-lg); border-radius: var(--radius-sm); border: var(--stroke-thick) solid var(--why, var(--color-border-default)); background: color-mix(in srgb, var(--why, transparent) 14%, var(--color-bg-surface)); }
+  .plain .key { --why: var(--color-border-default) !important; }
+  .counts, .traps { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  .traps b { color: var(--color-text-primary); letter-spacing: 0.05em; }
+  .why-answer    { --why: var(--color-feedback-hit); }
+  .why-numeral   { --why: var(--color-status-warning); }
+  .why-lookalike { --why: var(--color-hint-badge-fuji); }
+  .why-rival     { --why: var(--color-seal-matcha-bg); }
+  .why-shared    { --why: var(--color-seal-ai-bg); }
+  .why-other     { --why: var(--color-text-muted); }
+  .why-any       { --why: var(--color-border-subtle); }
+</style>
+</head>
+<body>
+<h1>Idioms keys</h1>
+<p class="lead">Sample keyboards for Kanjiru Idioms, built the way a game builds them, each key's edge saying why it's there (step 10.4c). The mix is in <code>js/config/rules.js</code> <code>kanjiKeys</code>. Traps: other idioms that can be typed whole from the keys.</p>
+<div class="bar">
+  <button type="button" id="shuffle">Shuffle</button>
+  <input id="word" placeholder="An idiom, e.g. 一石二鳥" size="16" lang="ja">
+  <button type="button" id="show">Show</button>
+  <button type="button" id="plain">Reasons on</button>
+</div>
+<div class="legend" id="legend"></div>
+<div class="samples" id="samples"></div>
+<script type="module">
+import { loadData, loadList } from '../js/engine/data.js';
+import { buildKeys } from '../js/engine/palette.js';
+import { seeded } from '../js/engine/random.js';
+import { RULES, MODE } from '../js/registry.js';
+
+const WHY = [
+  ['answer', 'Answer'], ['numeral', 'Numeral'], ['lookalike', 'Lookalike'], ['rival', 'Rival idiom'],
+  ['shared', 'Shares a part'], ['other', 'Another idiom’s'], ['any', 'Any familiar']
+];
+document.getElementById('legend').replaceChildren(...WHY.map(([id, name]) => {
+  const s = document.createElement('span'); s.className = `why-${id}`; s.textContent = name; return s;
+}));
+
+const data = await loadList(await loadData('../data/'), 'idiom', '../data/');
+const mode = MODE.idiom;
+const pool = data.answers[mode.answers] || [];
+const repeat = RULES.kanjiKeys.repeat.char;
+const meaningOf = (w) => ((data.words && data.words[w] && data.words[w].meanings) || []).slice(0, 2).join('; ');
+
+function sample(word, seed) {
+  const why = new Map();
+  const keys = buildKeys({ data, answerKanji: [...word], size: mode.palette, rules: RULES, rng: seeded(`${seed}:keys`), pool, why });
+  const box = document.createElement('div'); box.className = 'sample';
+  const w = document.createElement('div'); w.className = 'word kanji'; w.lang = 'ja'; w.textContent = word;
+  const m = document.createElement('div'); m.className = 'meaning'; m.textContent = meaningOf(word);
+  const grid = document.createElement('div'); grid.className = 'keys';
+  keys.forEach((ch) => {
+    const k = document.createElement('span');
+    k.className = `key kanji why-${ch === repeat ? 'answer' : why.get(ch)}`;
+    k.lang = 'ja'; k.textContent = ch; k.title = ch === repeat ? 'always there' : why.get(ch);
+    grid.append(k);
+  });
+  const tally = {};
+  why.forEach((r) => { tally[r] = (tally[r] || 0) + 1; });
+  const counts = document.createElement('div'); counts.className = 'counts';
+  counts.textContent = WHY.filter(([id]) => tally[id]).map(([id, name]) => `${name} ${tally[id]}`).join(' · ');
+  const set = new Set(keys);
+  const traps = pool.filter((o) => o !== word && [...o].every((ch) => set.has(ch)));
+  const t = document.createElement('div'); t.className = 'traps';
+  t.append('Traps: ');
+  if (traps.length) traps.forEach((x, i) => { const b = document.createElement('b'); b.lang = 'ja'; b.textContent = x; t.append(i ? ', ' : '', b); });
+  else t.append('none');
+  box.append(w, m, grid, counts, t);
+  return box;
+}
+
+const host = document.getElementById('samples');
+function shuffle() {
+  const rng = seeded(String(Math.random()));
+  const picks = pool.slice().sort(() => rng() - 0.5).slice(0, 12);
+  host.replaceChildren(...picks.map((w) => sample(w, w)));
+}
+document.getElementById('shuffle').onclick = shuffle;
+document.getElementById('show').onclick = () => {
+  const w = document.getElementById('word').value.trim();
+  if (w) host.prepend(sample(w, w));
+};
+document.getElementById('plain').onclick = (e) => {
+  const on = document.body.classList.toggle('plain');
+  e.target.textContent = on ? 'Reasons off' : 'Reasons on';
+};
+shuffle();
+</script>
+</body>
+</html>
