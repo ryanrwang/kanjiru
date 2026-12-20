@@ -37,6 +37,7 @@
   .seg-ctl button:focus-visible, .btn:focus-visible { outline: var(--stroke-thick) solid var(--color-border-focus); outline-offset: var(--spacing-xxs, 2px); }
   textarea.paste { width: 100%; box-sizing: border-box; min-height: 80px; font: inherit; font-size: var(--font-size-xs); padding: var(--spacing-sm); border-radius: var(--radius-md); border: var(--stroke-thin) solid var(--color-border-default); background: var(--color-bg-sunken); color: var(--color-text-primary); }
   .status { font-size: var(--font-size-xs); color: var(--color-text-secondary); margin-top: var(--spacing-xs); min-height: 1em; }
+  textarea.picks { min-height: 0; resize: none; font-family: ui-monospace, Consolas, monospace; }
   .hud { font-size: var(--font-size-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; margin-top: var(--spacing-sm); }
 
   /* ── The scroll ─────────────────────────────────────────────────── */
@@ -180,6 +181,12 @@
       <div class="ctl"><span class="ctl-label">Draw</span><div class="seg-ctl" id="c-window"></div>
         <div class="hud" id="hud"></div>
       </div>
+      <div class="ctl">
+        <span class="ctl-label">Your picks, to paste to Claude</span>
+        <textarea class="paste picks" id="picks-text" readonly rows="11" aria-label="Your picks as text" spellcheck="false"></textarea>
+        <button class="btn" id="picks-copy" type="button">Copy my picks</button>
+        <div class="status" id="picks-status" aria-live="polite"></div>
+      </div>
     </details>
   </aside>
 
@@ -320,7 +327,7 @@
   var STORE = 'kanjiru-album-proto';
   var picks = { source: 'device', sample: 60, chapter: 6, losses: 'out', layout: 'alt', font: 'serif', edge: 'on', scheme: null, windowing: 'on', pasted: null };
   try { Object.assign(picks, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* fresh */ }
-  function keep() { try { localStorage.setItem(STORE, JSON.stringify(picks)); } catch (e) { /* full or private */ } }
+  function keep() { try { localStorage.setItem(STORE, JSON.stringify(picks)); } catch (e) { /* full or private */ } showPicks(); }
 
   function keyTime(key) { var m = /^p([0-9a-z]+)$/.exec(String(key)); var ms = m ? parseInt(m[1], 36) : 0; return isFinite(ms) ? ms : 0; }
   function fromHistory(history) {
@@ -610,7 +617,29 @@
     if (secs > 0.3) fps = { fps: Math.round(frames / secs), worst: Math.round(worst) };
     frameStart = 0; hud();
   }
+  // Every pick as plain text, so the user can paste it into the chat.
+  function showPicks() {
+    var box = $('picks-text'); if (!box || !OPTS.source) return;
+    var label = function (key) { return (OPTS[key] && OPTS[key][picks[key]]) || String(picks[key]); };
+    var wins = GAMES.filter(function (g) { return g.won; }).length;
+    var lines = [
+      'Kanjiru album picks (' + ymd(new Date()) + ')',
+      'History: ' + label('source') + (picks.source === 'sample' ? ', ' + picks.sample + ' wins' : '') + ' (' + GAMES.length + ' games, ' + wins + ' wins)',
+      'Chapter length: ' + picks.chapter + ' wins',
+      'Losses: ' + label('losses'),
+      'Layout: ' + label('layout'),
+      'Word font: ' + label('font'),
+      'Ink edge: ' + label('edge'),
+      'Scheme: ' + label('scheme'),
+      'Draw: ' + label('windowing'),
+      'Screen: ' + window.innerWidth + ' × ' + window.innerHeight + (window.matchMedia('(pointer: coarse)').matches ? ', touch' : ', mouse'),
+      'Last scroll: ' + (fps ? fps.fps + ' fps, slowest frame ' + fps.worst + ' ms' : 'not measured yet')
+    ];
+    var text = lines.join('\n');
+    if (box.value !== text) box.value = text;
+  }
   function hud() {
+    showPicks();
     var segs = ITEMS.filter(function (i) { return i.type === 'seg'; }).length;
     $('hud').textContent = 'In the page: ' + Object.keys(mounted).length + ' of ' + ITEMS.length + ' pieces (' + segs + ' segments). '
       + (fps ? 'Last scroll: ' + fps.fps + ' fps, slowest frame ' + fps.worst + ' ms.' : 'Scroll to measure.');
@@ -653,8 +682,10 @@
   $('card').addEventListener('close', function () { if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true }); });
 
   // ── Controls ──
+  var OPTS = {};   // key → { value: label }, for the picks text
   function seg(id, key, options, after) {
     var box = $(id);
+    OPTS[key] = {}; options.forEach(function (o) { OPTS[key][o[0]] = o[1]; });
     box.innerHTML = options.map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (String(picks[key]) === String(o[0])) + '">' + o[1] + '</button>'; }).join('');
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -705,6 +736,20 @@
   $('to-top').addEventListener('click', function () { window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); });
   // On a phone the controls start folded, so the scroll is the first thing seen.
   if (window.innerWidth < 960) $('ctl-box').open = false;
+
+  // Copy: the clipboard API needs https or localhost; the phone's LAN link
+  // is plain http, so fall back to selecting the text and copying it.
+  $('picks-copy').addEventListener('click', function () {
+    showPicks();
+    var box = $('picks-text'), st = $('picks-status'), done = function () { st.textContent = 'Copied. Paste it into the chat.'; };
+    var fallback = function () {
+      box.focus(); box.select(); box.setSelectionRange(0, box.value.length);
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* not allowed */ }
+      if (ok) done(); else st.textContent = 'Couldn’t copy here. The text is selected: copy it by hand.';
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(box.value).then(done, fallback);
+    else fallback();
+  });
 
   // ── Start ──
   applyScheme(); applyClasses();
