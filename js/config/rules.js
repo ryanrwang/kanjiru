@@ -46,9 +46,27 @@ export const RULES = {
     // away), and a cell of its own (正々堂々). Not a kanji in the data, so
     // its stroke count is here (Stroke count shows it).
     repeat: { char: '々', strokes: 3 },
-    // The share of decoys that share a part with an answer kanji (the rest
-    // are kanji of other idioms), so parts still matter.
-    shared: 0.65,
+    // The decoys, in this order, until the keys are full (step 10.4c: a
+    // player who knows the idiom shouldn't just spot its four kanji).
+    // Numerals: when the answer has one, up to `extra` other numerals, so
+    // 一石二鳥 can't be told by its numbers.
+    numerals: { chars: '一二三四五六七八九十百千万', extra: 3 },
+    // Lookalikes: up to `each` per answer kanji. From `groups` (kanji that
+    // look alike whole), else a kanji with the same parts in the same places
+    // but one swapped, added or taken away, and no more than `strokes`
+    // strokes more or fewer (時: 持 待; 休: 体).
+    lookalikes: {
+      each: 1,
+      strokes: 1,
+      groups: ['未末朱', '土士', '人入八', '大犬太', '日目', '千干', '刀力', '牛午', '天夫', '右石', '王玉主', '鳥島', '白自百', '九丸', '失矢', '木本', '田由甲申', '見貝', '手毛', '夕多', '万方', '上止']
+    },
+    // Rivals: this share of the decoys are other idioms' kanji where that
+    // idiom shares a kanji with the answer, a whole idiom at a time, so a
+    // wrong idiom can be built from the keys.
+    rivals: 0.3,
+    // This share of the decoys share a part with an answer kanji, so parts
+    // still matter. The rest are kanji of other idioms.
+    shared: 0.3,
     // Decoys sharing a part are familiar kanji: with a JLPT level, or at
     // least this common (KANJIDIC frequency rank).
     maxFreq: 2500

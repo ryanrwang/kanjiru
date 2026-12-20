@@ -369,7 +369,7 @@ Data only (`tools/`, `data/`). The full JMdict (pinned, like the others) for 四
 **From the first playtest (2026-12-19):** Idioms is too easy for a player who knows the idiom, as its four kanji are easy to spot among the 24 keys. The user wants it both harder and more exciting. The decisions are in docs/DESIGN.md, "Idioms: harder keys and the timer". Built on `claude/idiom-timer`, in this order:
 
 1. **Timer playground** (`review/timer.html`): ways to show the clock over the row it times and colour ramps, light and dark, phone and desktop, for the user to pick.
-2. **Harder decoys, still 24 keys:** kanji of idioms sharing a kanji with the answer, lookalikes, more numerals when the answer has one; the mix in `rules.js` `kanjiKeys`. A dev page of sample keyboards to judge them.
+2. **Harder decoys, still 24 keys** (built 2026-12-19): kanji of idioms sharing a kanji with the answer, lookalikes, more numerals when the answer has one; the mix in `rules.js` `kanjiKeys`. A dev page of sample keyboards to judge them, `review/keys.html`.
 3. **The timer's logic:** catalogue settings, the game's start (`start.timed`), each guess's time in the record, the pool kept as an option, tests.
 4. **The clock on the board** (the user's pick), the Timed switch on the card, pauses, timing out, ×0.75 with Timed off.
 5. **Timed achievements.**

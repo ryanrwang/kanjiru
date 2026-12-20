@@ -93,6 +93,37 @@ test('the keys: the answer’s kanji, 々 last, decoys up to the size, the same 
   assert.ok(sharing.length >= Math.round(decoys.length * rules.kanjiKeys.shared), `${sharing.length} of ${decoys.length}`);
 });
 
+test('harder keys: other numerals when the answer has one', () => {
+  const data = fixtureData();
+  const rules = testConfig().rules;
+  const keys = buildKeys({ data, answerKanji: [...'一人口木'], size: 12, rules, rng: seeded('n'), pool: IDIOMS });
+  // The fixture's numerals are 一 五 十: both others come in.
+  assert.ok(keys.includes('五') && keys.includes('十'), keys.join(''));
+  const none = { ...rules, kanjiKeys: { ...rules.kanjiKeys, numerals: { ...rules.kanjiKeys.numerals, extra: 0 } } };
+  const without = buildKeys({ data, answerKanji: [...'林人口木'], size: 8, rules: none, rng: seeded('n'), pool: [] });
+  assert.ok(!without.includes('五') || !without.includes('十'), 'no numerals pulled in without one in the answer');
+});
+
+test('harder keys: a lookalike for each answer kanji', () => {
+  const data = fixtureData();
+  const rules = testConfig().rules;
+  // From the hand groups: 未 and 末, 右 and 石.
+  const hand = buildKeys({ data, answerKanji: [...'未右口人'], size: 10, rules, rng: seeded('l'), pool: [] });
+  assert.ok(hand.includes('末') && hand.includes('石'), hand.join(''));
+  // Worked out: 休 (人 left, 木 right) and 体 (人 left, 本 right) differ by one part.
+  const auto = buildKeys({ data, answerKanji: [...'休口日月'], size: 10, rules, rng: seeded('l'), pool: [] });
+  assert.ok(auto.includes('体'), auto.join(''));
+});
+
+test('harder keys: a rival idiom sharing a kanji comes in whole', () => {
+  const data = fixtureData();
+  const rules = testConfig().rules;
+  const pool = ['木々人口', '人生大学', '海水中国'];
+  const keys = buildKeys({ data, answerKanji: [...'木々人口'], size: 16, rules, rng: seeded('r'), pool });
+  // 人生大学 shares 人 with the answer: all of it is on the keys.
+  [...'人生大学'].forEach((ch) => assert.ok(keys.includes(ch), `${ch} in ${keys.join('')}`));
+});
+
 test('Idioms’ levels guess whole kanji; its card’s switches pick them', () => {
   assert.equal(settingsLevel(false, false, 'kanji'), 'kanji');
   assert.equal(settingsLevel(true, false, 'kanji'), 'kanji-hard');
