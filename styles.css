@@ -2264,6 +2264,19 @@ a.btn { text-decoration: none; }
 
 @keyframes timer-late { to { opacity: var(--opacity-strong); } }
 
+/* With a mouse (desktop) the cells are bigger and the band was too thin
+   to see (2026-12-19, the user asked): twice as thick, with room above and
+   below the row so it never covers the rows beside it. */
+@media (hover: hover) and (pointer: fine) {
+  .board-row.is-timed { margin-block: var(--spacing-xs); }
+  .row-clock {
+    inset: calc(var(--spacing-sm) * -1);
+    border-radius: var(--radius-lg);
+    clip-path: inset(0 calc(var(--left, 1) * 100%) 0 0 round var(--radius-lg));
+  }
+  .row-clock-num { left: calc(100% + var(--spacing-md)); }
+}
+
 /* A row that ran out of time with nothing scored: what was in it, faded,
    its cells dashed like a row not reached. */
 .tile.is-timeout {

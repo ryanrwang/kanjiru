@@ -4,9 +4,10 @@
  *   save.playing[modeId].daily     { start, log, done }   today's daily. It stays once done,
  *                                  so its result shows again until the next daily
  *   save.playing[modeId].practice  { start, log, clock }  the practice game on the go;
- *                                  clock: { row, used }, the seconds the row
- *                                  being entered has used (a timed game), so
- *                                  leaving or a reload doesn't restart it
+ *                                  clock: { row, used, at }, the seconds the
+ *                                  row being entered had used (a timed game)
+ *                                  at that moment (ms), so leaving or a reload
+ *                                  doesn't restart it and time away counts
  *
  * A game is saved as its start and log, and engine.replay() rebuilds it, so
  * a reload or a closed tab carries on where it left off. The start holds
@@ -126,8 +127,8 @@ function keep(modeId, kind, game) {
   });
 }
 
-// The clock of the row being entered in a timed game: { row, used }
-// seconds, or null.
+// The clock of the row being entered in a timed game: { row, used, at },
+// or null.
 export function savedClock(mode, kind) {
   const saved = (store.get().playing[mode.id] || {})[kind];
   return (saved && saved.clock) || null;

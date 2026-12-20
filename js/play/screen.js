@@ -1425,11 +1425,13 @@ export function openGame(root, ctx) {
   const timed = () => !!state().timed && playing();
   const tenths = (seconds) => Math.round(seconds * 10) / 10;
   // The clock stands still while a hint's card or any modal is open (the
-  // hints, End game, buying) and while the page is hidden.
-  const clockPaused = () => document.hidden || !!card || !!document.querySelector('dialog[open]');
+  // hints, End game, buying). Nothing else stops it.
+  const clockPaused = () => !!card || !!document.querySelector('dialog[open]');
 
   // Starts the row's clock after `wait` ms, from where it was if this row
-  // already had time used (left, or the page reloaded).
+  // already had time used. Time away from the game (the play page, another
+  // page, the tab closed) counts, like a chess clock (2026-12-19, the user
+  // asked): the saved clock has when it was saved (at).
   function startRow(wait = 0) {
     stopClock();
     if (!timed()) return;
@@ -1437,7 +1439,8 @@ export function openGame(root, ctx) {
     const go = () => {
       if (!timed() || state().guesses.length !== row) return;
       const saved = session.savedClock(mode, kind);
-      const used = saved && saved.row === row ? saved.used : 0;
+      const away = saved && saved.at ? Math.max(0, Date.now() - saved.at) / 1000 : 0;
+      const used = saved && saved.row === row ? saved.used + away : 0;
       clockSaid = null;
       clock = startClock({ seconds: engine.rowTime(state()), used, paused: clockPaused, onTick: drawClock, onOut: timeUp });
     };
@@ -1447,10 +1450,11 @@ export function openGame(root, ctx) {
     } else go();
   }
 
-  // Keeps the row's time used, so leaving or a reload doesn't restart it.
+  // Keeps the row's time used and when, so leaving or a reload doesn't
+  // restart it, and the time away counts.
   function saveClock() {
     if (!clock || !playing()) return;
-    session.keepClock(mode, kind, { row: state().guesses.length, used: tenths(clock.used()) });
+    session.keepClock(mode, kind, { row: state().guesses.length, used: tenths(clock.used()), at: Date.now() });
   }
 
   function stopClock() {
