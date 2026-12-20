@@ -370,9 +370,9 @@ Data only (`tools/`, `data/`). The full JMdict (pinned, like the others) for 四
 
 1. **Timer playground** (`review/timer.html`): ways to show the clock over the row it times and colour ramps, light and dark, phone and desktop, for the user to pick.
 2. **Harder decoys, still 24 keys** (built 2026-12-19): kanji of idioms sharing a kanji with the answer, lookalikes, more numerals when the answer has one; the mix in `rules.js` `kanjiKeys`. A dev page of sample keyboards to judge them, `review/keys.html`.
-3. **The timer's logic:** catalogue settings, the game's start (`start.timed`), each guess's time in the record, the pool kept as an option, tests.
-4. **The clock on the board** (the user's pick), the Timed switch on the card, pauses, timing out, ×0.75 with Timed off.
-5. **Timed achievements.**
+3. **The timer's logic** (built 2026-12-19): catalogue settings, the game's start (`start.timed`), each guess's time in the record, the pool kept as an option, tests (`tests/timer.test.js`).
+4. **The clock on the board** (built 2026-12-19; the user picked Fill behind with the accent ramp), the Timed switch on the card, pauses, timing out, ×0.75 with Timed off.
+5. **Timed achievements** (built 2026-12-19): Against the clock, Photo finish, Quick study, Unhurried.
 6. **Later:** a ⏱ on timed games in History and the share text, after the History thread merges (it may change `js/history.js`).
 
 ### 10.3a Mascot art (any time, in parallel)

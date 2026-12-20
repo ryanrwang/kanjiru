@@ -104,11 +104,18 @@ export function buildPalette({ data, answerKanji, size, rules, rng, always = rul
   return data.tiles.filter((t) => chosen.has(t.id)).map((t) => t.id);
 }
 
-// A kanji's data, or for the repeat mark (々, rules.js kanjiKeys.repeat),
-// which isn't in the data, a kanji of its own with no parts; else null.
+// A kanji's data, or for the repeat mark (々, rules.js kanjiKeys.repeat)
+// and a timed-out row's empty cell (rules.js timer.blank), which aren't in
+// the data, a kanji of its own with no parts; else null.
 const repeats = new WeakMap();
 export function kanjiInfo(data, ch, rules) {
   if (data.kanji[ch]) return data.kanji[ch];
+  // An empty cell of a row that ran out of time (rules.js timer.blank).
+  const blank = rules && rules.timer && rules.timer.blank;
+  if (blank && ch === blank) {
+    if (!repeats.has(rules.timer)) repeats.set(rules.timer, { strokes: 0, meanings: [], on: [], kun: [], parts: [] });
+    return repeats.get(rules.timer);
+  }
   const repeat = rules && rules.kanjiKeys && rules.kanjiKeys.repeat;
   if (!repeat || ch !== repeat.char) return null;
   if (!repeats.has(repeat)) repeats.set(repeat, { strokes: repeat.strokes, meanings: [], on: [], kun: [], parts: [] });

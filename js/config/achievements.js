@@ -13,6 +13,11 @@
  *   hardWins      wins with Hard on (a level with hard: true, levels.js)
  *   fullSetDays   days with every daily mode solved (no mode has one now)
  *   modesWon      modes with at least one win
+ *   timedWins     wins with Timed on (a mode with a timer, step 10.4c)
+ *   photoFinishes timed wins whose last guess had under rules.js
+ *                 timer.photoFinish seconds left
+ *   quickStudies  timed wins with every guess under timer.quick seconds
+ *   timedRun      most timed wins in a row with no row running out
  *
  * Fields
  *   id       stable key (never rename); skins.js unlocks refer to it
@@ -61,6 +66,11 @@ export const ACHIEVEMENTS = [
   { id: 'idiom-hard',    mode: 'idiom', test: { stat: 'hardWins', atLeast: 1 }, reward: { points: 200 } },
   { id: 'idiom-quick',   mode: 'idiom', test: { stat: 'fastestWin', atMost: 2 }, reward: { points: 100 } },
   { id: 'idiom-run-5',   mode: 'idiom', test: { stat: 'bestStreak', atLeast: 5 }, reward: { points: 100 } },
+  // Its timer's (step 10.4c, the user agreed 2026-12-19).
+  { id: 'idiom-timed',       mode: 'idiom', test: { stat: 'timedWins', atLeast: 1 }, reward: { points: 50 } },
+  { id: 'idiom-photo',       mode: 'idiom', test: { stat: 'photoFinishes', atLeast: 1 }, reward: { points: 100 } },
+  { id: 'idiom-quick-study', mode: 'idiom', test: { stat: 'quickStudies', atLeast: 1 }, reward: { points: 200 } },
+  { id: 'idiom-unhurried',   mode: 'idiom', test: { stat: 'timedRun', atLeast: 5 }, reward: { points: 150 } },
 
   // ── Retired ──
   // Days in a row with a daily won, until dailies went (2026-11-09): wins

@@ -102,6 +102,13 @@ export default {
       name: 'Guided',
       body: 'Shows where each kanji starts and what goes where.'
     },
+    // A mode with a timer (step 10.4c): its card's Timed switch. The tag
+    // is what turning it off pays.
+    timed: {
+      name: 'Timed',
+      body: 'A clock on each guess: {first} seconds, then {step} fewer each row.',
+      tag: 'Off ×{mult} pts'
+    },
     start: 'Play',
     continue: 'Continue',
     // The open card's main button names its mode (mode.<id>.short).
@@ -118,6 +125,13 @@ export default {
   },
 
   game: {
+    // The guess timer (step 10.4c).
+    timer: {
+      left: '{n} seconds left',
+      out: 'Time’s up',
+      rowOut: 'Row {n}: time ran out',
+      rowOutWith: 'Row {n}: time ran out, {parts}'
+    },
     home: 'Back to start',
     // Reverse: under the meaning over the board, the answer's size.
     brief: { size: '{kanji} kanji · {parts} parts' },
@@ -878,6 +892,10 @@ export default {
     'idiom-hard': { name: 'Idioms hard win', desc: 'Solve an idiom with Hard on.' },
     'idiom-quick': { name: 'At a glance', desc: 'Solve an idiom in 2 guesses.' },
     'idiom-run-5': { name: 'Idioms run', desc: 'Solve 5 idioms in a row.' },
+    'idiom-timed': { name: 'Against the clock', desc: 'Solve an idiom with Timed on.' },
+    'idiom-photo': { name: 'Photo finish', desc: 'Solve an idiom with under 3 seconds left.' },
+    'idiom-quick-study': { name: 'Quick study', desc: 'Solve an idiom with every guess under 5 seconds.' },
+    'idiom-unhurried': { name: 'Unhurried', desc: 'Solve 5 timed idioms in a row without running out of time.' },
     'all-modes': { name: 'All-rounder', desc: 'Win in every mode.' },
     'collector-50': { name: 'Collector', desc: 'Solve 50 different kanji.' },
     'full-set': { name: 'Full set', desc: 'Solve every daily length in one day.' }

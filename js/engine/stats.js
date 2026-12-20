@@ -21,6 +21,7 @@
  */
 import { ACHIEVEMENTS, ECONOMY, LEVELS, MODE, RULES } from '../registry.js';
 import { isDailyKey, keyTime, localDate } from './daily.js';
+import { rowSeconds } from './timer.js';
 
 const guessCount = (g) => (Array.isArray(g.guesses) ? g.guesses.length : Number(g.guesses) || 0);
 const powerCount = (g) => (Array.isArray(g.powers) ? g.powers.length : Number(g.powers) || 0);
@@ -53,6 +54,32 @@ export function winRuns(all) {
     best = Math.max(best, run);
   });
   return { best, current: run };
+}
+
+// A timed game's guesses' seconds (none: an empty list), and the seconds
+// its last guess had left.
+const timesOf = (g) => (Array.isArray(g.times) ? g.times : []);
+function lastLeft(g) {
+  const mode = MODE[g.modeId];
+  const times = timesOf(g);
+  if (!mode || !mode.timer || !times.length || times.some((x) => typeof x !== 'number')) return null;
+  const i = times.length - 1;
+  const used = times.slice(0, i).reduce((n, x) => n + x, 0);
+  return rowSeconds(mode.timer, i, used) - times[i];
+}
+const ranOut = (g) => Array.isArray(g.timedOut) && g.timedOut.length > 0;
+
+// Most timed wins in a row with no row running out, in the order played.
+function timedRuns(all) {
+  const ordered = all.slice().sort((a, b) =>
+    String(a.date).localeCompare(String(b.date)) || keyTime(a.key) - keyTime(b.key));
+  let best = 0;
+  let run = 0;
+  ordered.forEach((g) => {
+    run = g.timed && g.won && !ranOut(g) ? run + 1 : 0;
+    best = Math.max(best, run);
+  });
+  return best;
 }
 
 // Wins in a row overall and per mode: { current, best, modes: { [modeId]:
@@ -113,6 +140,7 @@ function fullSets(wins, dailyModes) {
 // The counts over a set of games.
 function counts(all, levels) {
   const wins = all.filter((g) => g.won);
+  const timed = wins.filter((g) => g.timed);
   const streak = winRuns(all);
   // Kanji collected: the repeat mark (々, an idiom's) isn't a kanji.
   const repeat = RULES.kanjiKeys && RULES.kanjiKeys.repeat ? RULES.kanjiKeys.repeat.char : null;
@@ -126,7 +154,12 @@ function counts(all, levels) {
     fastestWin: wins.length ? Math.min(...wins.map(guessCount)) : null,
     cleanWins: wins.filter((g) => powerCount(g) === 0).length,
     hardWins: wins.filter((g) => levels.some((l) => l.id === g.level && l.hard)).length,
-    collected: collected.size
+    collected: collected.size,
+    // The timer's (step 10.4c).
+    timedWins: timed.length,
+    photoFinishes: timed.filter((g) => { const left = lastLeft(g); return left !== null && left < RULES.timer.photoFinish; }).length,
+    quickStudies: timed.filter((g) => !ranOut(g) && timesOf(g).length && timesOf(g).every((x) => typeof x === 'number' && x < RULES.timer.quick)).length,
+    timedRun: timedRuns(all)
   };
 }
 

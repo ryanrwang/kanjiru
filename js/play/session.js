@@ -3,7 +3,10 @@
  *
  *   save.playing[modeId].daily     { start, log, done }   today's daily. It stays once done,
  *                                  so its result shows again until the next daily
- *   save.playing[modeId].practice  { start, log }         the practice game on the go
+ *   save.playing[modeId].practice  { start, log, clock }  the practice game on the go;
+ *                                  clock: { row, used }, the seconds the row
+ *                                  being entered has used (a timed game), so
+ *                                  leaving or a reload doesn't restart it
  *
  * A game is saved as its start and log, and engine.replay() rebuilds it, so
  * a reload or a closed tab carries on where it left off. The start holds
@@ -75,27 +78,66 @@ export function currentLevel(mode) {
   return levelFor(mode, LEVEL[own] && LEVEL[own].offered ? own : level);
 }
 
+// Whether a mode's new games are timed: its card's Timed switch, on until
+// the player turns it off (settings.timed). null for a mode with no timer.
+export function currentTimed(mode) {
+  if (!mode.timer) return null;
+  return (store.get().settings.timed || {})[mode.id] !== false;
+}
+
+// The Timed switch moved: for the mode's next game.
+export function setTimed(mode, on) {
+  store.update((s) => { s.settings.timed = { ...(s.settings.timed || {}), [mode.id]: !!on }; });
+}
+
+// A game's start, at the mode's level and (with a timer) Timed setting now.
+const startAt = (mode, base) => ({ ...base, level: currentLevel(mode), ...(mode.timer ? { timed: currentTimed(mode) } : {}) });
+
 // A card's switch moved: that mode's level, for its next game.
 export function setLevel(mode, id) {
   store.update((s) => { s.settings.levels = { ...(s.settings.levels || {}), [mode.id]: levelFor(mode, id) }; });
 }
 
-// A saved game with no moves yet moves to the level picked since. One on
-// the go at a retired level (Easy) starts again, at the current level.
+// A saved game with no moves yet moves to the level (and Timed setting)
+// picked since. One on the go at a retired level (Easy) starts again, at
+// the current level.
 function atLevel(mode, saved) {
   const level = currentLevel(mode);
   if (!saved || !saved.start) return saved;
   const moved = (saved.log || []).length > 0;
   const offered = LEVEL[saved.start.level] && LEVEL[saved.start.level].offered;
   if (moved && !offered) return null;
-  if (moved || saved.start.level === level) return saved;
-  return { ...saved, start: { ...saved.start, level } };
+  const timed = mode.timer ? { timed: currentTimed(mode) } : {};
+  if (moved || (saved.start.level === level && (!mode.timer || saved.start.timed === timed.timed))) return saved;
+  const { clock, ...rest } = saved;
+  return { ...rest, start: { ...saved.start, level, ...timed } };
 }
 
+// Saves a game on the go. The row's clock stays while the row does.
 function keep(modeId, kind, game) {
   store.update((s) => {
     s.playing[modeId] = s.playing[modeId] || {};
-    s.playing[modeId][kind] = { start: game.start, log: game.state.log, ...(game.done ? { done: true } : {}) };
+    const old = s.playing[modeId][kind];
+    const sameRow = old && old.clock && old.start && old.start.answer === game.start.answer
+      && old.clock.row === game.state.guesses.length && !game.done;
+    s.playing[modeId][kind] = {
+      start: game.start, log: game.state.log, ...(game.done ? { done: true } : {}), ...(sameRow ? { clock: old.clock } : {})
+    };
+  });
+}
+
+// The clock of the row being entered in a timed game: { row, used }
+// seconds, or null.
+export function savedClock(mode, kind) {
+  const saved = (store.get().playing[mode.id] || {})[kind];
+  return (saved && saved.clock) || null;
+}
+
+// Keeps the row's clock (the game screen, now and then and on leaving).
+export function keepClock(mode, kind, clock) {
+  store.update((s) => {
+    const saved = (s.playing[mode.id] || {})[kind];
+    if (saved && !saved.done) saved.clock = clock;
   });
 }
 
@@ -108,7 +150,7 @@ export function openDaily(engine, data, mode, today = localDate()) {
   const mine = (save.playing[mode.id] || {}).daily;
   const same = mine && mine.start && mine.start.puzzle === base.puzzle && mine.start.answer === base.answer;
   const saved = same ? atLevel(mode, mine) : null;
-  const start = { ...base, level: saved ? saved.start.level : currentLevel(mode) };
+  const start = saved ? { ...base, level: saved.start.level, ...('timed' in saved.start ? { timed: saved.start.timed } : {}) } : startAt(mode, base);
   const state = saved ? rebuild(engine, { ...saved, start }) : null;
 
   if (entry) {
@@ -148,7 +190,7 @@ export function openPractice(engine, data, mode, { skip = null } = {}) {
   if (today) avoid.push(today.answer);
   const base = practice(data, mode, { avoid });
   if (!base) return null;
-  const start = { ...base, level: currentLevel(mode) };
+  const start = startAt(mode, base);
   const game = { start, state: engine.newGame(start), done: false, exact: true };
   keep(mode.id, 'practice', game);
   return game;

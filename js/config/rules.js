@@ -80,6 +80,15 @@ export const RULES = {
   // ignore to find kanji that share a part (kanjiKeys.shared).
   partMark: { show: false, ignore: ['一', '丨', '丶', '丿', '乙', '亅'] },
 
+  // The guess timer (step 10.4c; each mode's own numbers are its `timer`
+  // in modes.js). blank: what an empty cell is in a row that ran out of
+  // time (a kanji of its own with no parts, so it scores as a miss).
+  // say: the seconds left that screen readers hear; late: the seconds left
+  // when the row starts to pulse. photoFinish and quick: seconds, for the
+  // timed achievements (a win with under photoFinish left; every guess
+  // under quick).
+  timer: { blank: '\u3000', say: [10, 5], late: 5, photoFinish: 3, quick: 5 },
+
   // A guess must be built only from the palette's parts.
   guessFromPalette: true,
 

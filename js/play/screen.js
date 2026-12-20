@@ -80,6 +80,7 @@ import { powerOffer, buyPower } from '../shop.js';
 import { toast } from '../toast.js';
 import { ask, closeAsk } from '../confirm.js';
 import { celebrate, effectTime } from './effects.js';
+import { startClock } from './clock.js';
 
 // The ask before ending a game early: End game under the keyboard
 // (endGame below) and the flag beside Continue on the play page (app.js).
@@ -190,6 +191,15 @@ export function openGame(root, ctx) {
   // When the result card has arrived (glideToResult), so Enter and Escape
   // act on it: a quick second Enter on the last guess mustn't skip it.
   let resultReadyAt = Infinity;
+  // The guess timer (a timed game, step 10.4c): the row's clock, drawn
+  // behind its cells (clockFill, styles.css .row-clock) with the seconds
+  // beside it, and started once the last row has revealed (clockTimer).
+  let clock = null;
+  let clockTimer = 0;
+  let clockSaved = 0;
+  let clockSaid = null;
+  const clockFill = el('span', { class: 'row-clock', 'aria-hidden': 'true' });
+  const clockNum = el('span', { class: 'row-clock-num', 'aria-hidden': 'true' });
 
   // Parts that stay put between redraws.
   let guessButton;
@@ -379,6 +389,7 @@ export function openGame(root, ctx) {
   }
 
   function rowLabel(g, i) {
+    if (g.timedOut && !g.slots.length) return timedOutRow(g, i).getAttribute('aria-label');
     const ways = engine.arrows(state(), i);
     const parts = g.slots.flatMap((slot, s) => slot.tiles.map((tile, k) => {
       const way = ways && ways[s][k];
@@ -395,6 +406,9 @@ export function openGame(root, ctx) {
   const madeColumn = (word) => (madeShown() && word ? el('span', { class: 'row-made kanji', lang: 'ja', 'aria-hidden': 'true' }, word) : null);
 
   function guessRow(g, i, reveal) {
+    // A row that ran out of time with nothing scored ('drop'): its cells
+    // as they were, faded.
+    if (g.timedOut && !g.slots.length) return timedOutRow(g, i);
     let n = 0;
     const ways = engine.arrows(state(), i);
     const perSlot = g.slots.map((slot, s) => slot.tiles.map((tile, k) => tileNode(tile, n++, ways && ways[s][k])));
@@ -409,6 +423,20 @@ export function openGame(root, ctx) {
         el('span', { class: 'row-meaning', 'aria-hidden': 'true' }, rowMeaning(g.word)));
     if (reveal) setTimeout(() => row.classList.remove('is-new'), revealTime(g));
     return row;
+  }
+
+  function timedOutRow(g, i) {
+    const chars = g.word ? [...g.word] : [];
+    const blank = RULES.timer.blank;
+    const perSlot = cellCounts().map((count, s) => Array.from({ length: count }, (_, k) => {
+      const ch = kanjiMode() ? chars[s] : null;
+      return el('span', { class: 'tile is-cell is-timeout', lang: 'ja' }, ch && ch !== blank ? cellGlyph(ch) : null);
+    }));
+    const typed = chars.filter((ch) => ch !== blank).join('');
+    return el('div', {
+      class: 'board-row is-timeout', role: 'listitem',
+      'aria-label': typed ? t('game.timer.rowOutWith', { n: i + 1, parts: typed }) : t('game.timer.rowOut', { n: i + 1 })
+    }, el('span', { class: 'row-tiles', 'aria-hidden': 'true' }, laidOut(perSlot)));
   }
 
   // The next row's cells. Each is a button that selects it; the selected
@@ -434,11 +462,12 @@ export function openGame(root, ctx) {
       }, id ? cellGlyph(known ? shown.get(i).form : id)
         : ghost ? el('span', { class: 'cell-ghost', 'aria-hidden': 'true' }, cellGlyph(ghost.form)) : null);
     }));
+    const timedRow = timed();
     return el('div', {
-      class: `board-row is-next${ui.rowError ? ' is-error' : ''}`, role: 'group', 'aria-describedby': 'game-cells-help',
+      class: `board-row is-next${ui.rowError ? ' is-error' : ''}${timedRow ? ' is-timed' : ''}`, role: 'group', 'aria-describedby': 'game-cells-help',
       'aria-label': t('game.cells', { n: filled, cells: ui.cells.length })
     },
-      el('span', { class: 'row-tiles' }, laidOut(perSlot)),
+      el('span', { class: 'row-tiles' }, laidOut(perSlot), timedRow ? [clockFill, clockNum] : null),
       ui.rowError ? rowErrorNode(ui.rowError) : null);
   }
 
@@ -1321,13 +1350,32 @@ export function openGame(root, ctx) {
       sayRow(t('game.errors.slots', { cells: ui.cells.length }));
       return;
     }
-    // Idioms: the kanji in order, a word.
-    const r = engine.guess(state(), kanjiMode() ? ui.cells.join('') : picksBySlot());
+    // Idioms: the kanji in order, a word. A timed game keeps its time.
+    const r = engine.guess(state(), kanjiMode() ? ui.cells.join('') : picksBySlot(), clock ? tenths(clock.used()) : null);
     if (r.error) {
       const detail = r.detail || {};
       sayRow(t(`game.errors.${r.error}`, { n: [...state().answer].length, cells: ui.cells.length, part: detail.part, cell: detail.cell }));
       return;
     }
+    stopClock();
+    afterGuess(r);
+  }
+
+  // The row ran out of time (a timed game): what's in it is guessed if it's
+  // full and can be, else it's used up (engine.timeOut), and the game goes
+  // on as after a guess.
+  function timeUp() {
+    stopClock();
+    if (!playing()) return;
+    const r = engine.timeOut(state(), ui.cells.slice());
+    if (r.error) return;
+    afterGuess(r);
+    say('error', t('game.timer.out'));
+  }
+
+  // After a guess or a row that ran out: the row reveals, the game is saved
+  // or finished, and a timed game's next clock waits for the reveal.
+  function afterGuess(r) {
     const before = state();
     game = { ...game, state: r.state };
     const row = r.state.guesses.length - 1;
@@ -1367,7 +1415,70 @@ export function openGame(root, ctx) {
     if (over) {
       const wait = reducedMotion() ? 0 : revealTime(r.state.guesses[row]);
       resultTimer = setTimeout(showResult, wait);
+    } else {
+      startRow(reducedMotion() ? 0 : revealTime(r.state.guesses[row]));
     }
+  }
+
+  // ── The guess timer (step 10.4c) ───────────────────────────────────
+
+  const timed = () => !!state().timed && playing();
+  const tenths = (seconds) => Math.round(seconds * 10) / 10;
+  // The clock stands still while a hint's card or any modal is open (the
+  // hints, End game, buying) and while the page is hidden.
+  const clockPaused = () => document.hidden || !!card || !!document.querySelector('dialog[open]');
+
+  // Starts the row's clock after `wait` ms, from where it was if this row
+  // already had time used (left, or the page reloaded).
+  function startRow(wait = 0) {
+    stopClock();
+    if (!timed()) return;
+    const row = state().guesses.length;
+    const go = () => {
+      if (!timed() || state().guesses.length !== row) return;
+      const saved = session.savedClock(mode, kind);
+      const used = saved && saved.row === row ? saved.used : 0;
+      clockSaid = null;
+      clock = startClock({ seconds: engine.rowTime(state()), used, paused: clockPaused, onTick: drawClock, onOut: timeUp });
+    };
+    if (wait > 0) {
+      drawClock(engine.rowTime(state()), engine.rowTime(state()));
+      clockTimer = setTimeout(go, wait);
+    } else go();
+  }
+
+  // Keeps the row's time used, so leaving or a reload doesn't restart it.
+  function saveClock() {
+    if (!clock || !playing()) return;
+    session.keepClock(mode, kind, { row: state().guesses.length, used: tenths(clock.used()) });
+  }
+
+  function stopClock() {
+    clearTimeout(clockTimer);
+    if (clock) { saveClock(); clock.stop(); }
+    clock = null;
+  }
+
+  // A frame of the clock: the fill grows from the left as time is used, in
+  // the skin's accent, turning red through the second half; the seconds
+  // beside it; the row pulses in its last seconds; screen readers hear the
+  // seconds in rules.js timer.say. Under reduced motion it steps a second
+  // at a time.
+  function drawClock(left, seconds) {
+    const shown = Math.ceil(left);
+    const share = seconds ? (reducedMotion() ? shown : left) / seconds : 0;
+    clockFill.style.setProperty('--left', String(Math.max(0, Math.min(1, share))));
+    clockFill.style.setProperty('--late', String(Math.max(0, Math.min(1, (0.5 - share) * 2))));
+    clockNum.textContent = String(shown);
+    const row = clockFill.closest('.board-row');
+    if (row) row.classList.toggle('is-late', shown > 0 && shown <= RULES.timer.late);
+    if (clock && shown !== clockSaid && RULES.timer.say.includes(shown) && left < seconds) {
+      clockSaid = shown;
+      live.textContent = t('game.timer.left', { n: shown });
+    }
+    // Saved now and then, so a closed tab loses little.
+    const now = Date.now();
+    if (clock && now - clockSaved > 3000) { clockSaved = now; saveClock(); }
   }
 
   // The end of a game (its last row revealed, or given up): the keyboard
@@ -1380,6 +1491,7 @@ export function openGame(root, ctx) {
   // (End game).
   function showResult({ focus = false } = {}) {
     clearTimeout(resultTimer);
+    stopClock();
     const calm = reducedMotion();
     const swap = () => {
       const before = grid.getBoundingClientRect().top;
@@ -1624,6 +1736,7 @@ export function openGame(root, ctx) {
       el('p', { class: 'visually-hidden', id: 'game-cells-help' }, t('game.cellsHelp')),
       el('p', { class: 'visually-hidden', id: 'game-keys-help' }, t(kanjiMode() ? 'game.keysHelpKanji' : 'game.keysHelp'))));
     renderBoard();   // again, sized now that the board has a width (fitBoard)
+    startRow();
   }
 
   if (!game) {
@@ -1642,6 +1755,10 @@ export function openGame(root, ctx) {
   const onResize = () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(renderBoard); };
   window.addEventListener('resize', onResize);
   const onPointer = () => { byKeyboard = false; };
+  // Closing the tab or the app: the row's time used so far is kept.
+  const onHide = () => saveClock();
+  window.addEventListener('pagehide', onHide);
+  document.addEventListener('visibilitychange', onHide);
   document.addEventListener('keydown', onKey);
   document.addEventListener('pointerdown', onPointer);
   return {
@@ -1655,6 +1772,9 @@ export function openGame(root, ctx) {
       ended = keep && !playing()
         ? { mode: mode.id, kind, game, points: ui.points, rewards: ui.rewards, toasted: ui.toasted, held: ui.held }
         : null;
+      stopClock();
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onHide);
       clearInterval(timer); clearTimeout(resultTimer); clearTimeout(frameTimer); closeHints(); closeAsk(); stopFx(); stopGlide();
       if (card) card.dismiss();
       cancelAnimationFrame(resizeFrame);

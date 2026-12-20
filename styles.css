@@ -2218,6 +2218,60 @@ a.btn { text-decoration: none; }
   background: transparent;
   border-color: var(--color-border-subtle);
 }
+
+/* The guess timer (step 10.4c; the user picked it on review/timer.html,
+   2026-12-19: Fill behind, the accent ramp, the seconds, the pulse). The
+   row being entered has a tint behind its cells, the size of the cells
+   and a step more, growing from the left as its time is used (--left: the
+   share left, js/play/screen.js drawClock()), in the skin's focus colour
+   turning to red through the second half (--late, 0 to 1). The seconds
+   sit beside the row in a steady grey; the row pulses in its last
+   seconds (rules.js timer.late, .is-late). */
+.board-row.is-timed .row-tiles {
+  position: relative;
+  isolation: isolate;
+}
+
+.row-clock {
+  position: absolute;
+  inset: calc(var(--spacing-xs) * -1);
+  z-index: -1;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb,
+    color-mix(in srgb, var(--color-status-danger) calc(var(--late, 0) * 100%), var(--color-border-focus))
+    45%, transparent);
+  clip-path: inset(0 calc(var(--left, 1) * 100%) 0 0 round var(--radius-md));
+  pointer-events: none;
+}
+
+.row-clock-num {
+  position: absolute;
+  left: calc(100% + var(--spacing-sm));
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: var(--spacing-lg);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--font-lineHeight-tight);
+  pointer-events: none;
+}
+
+.board-row.is-timed.is-late .row-tiles {
+  animation: timer-late var(--transition-long) var(--transition-ease) infinite alternate;
+}
+
+@keyframes timer-late { to { opacity: var(--opacity-strong); } }
+
+/* A row that ran out of time with nothing scored: what was in it, faded,
+   its cells dashed like a row not reached. */
+.tile.is-timeout {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-muted);
+}
 /* Hard: the kanji a row's parts make, hanging off its right edge. The
    board keeps that room beside the rows; when the same room fits on the
    left too (data-centred), it's there as well and the cells sit centred.
@@ -5861,6 +5915,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
     transition-duration: 0.01ms !important;
   }
   .rw-back-logo:hover { animation: none; }
+  .board-row.is-timed.is-late .row-tiles { animation: none; }
   .achievement.is-earned::after { animation: none; }
   .row-made { transition-delay: 0s; }
   .board-row.is-new .tile,
