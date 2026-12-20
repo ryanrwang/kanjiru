@@ -121,6 +121,7 @@
   <span class="label">Skin</span><span class="seg" id="skins"></span>
 </div>
 
+<pre id="err" hidden style="color: var(--color-status-danger); white-space: pre-wrap;"></pre>
 <div class="schemes" id="schemes"></div>
 
 <div class="out">
@@ -157,7 +158,15 @@
   var STORE = 'kanjiru-timer-playground';
   var state;
   try { state = JSON.parse(localStorage.getItem(STORE)); } catch (e) { state = null; }
-  state = Object.assign({ style: 'drain', ramp: 'mode', row: 0, speed: 3, size: 'phone', num: true, pulse: true, skin: 'default' }, state || {});
+  var DEFAULTS = { style: 'drain', ramp: 'mode', row: 0, speed: 3, size: 'phone', num: true, pulse: true, skin: 'default' };
+  state = Object.assign({}, DEFAULTS, state || {});
+  // A pick saved by an older draft of this page: back to the default.
+  if (!STYLES.some(function (x) { return x.id === state.style; })) state.style = DEFAULTS.style;
+  if (!RAMPS.some(function (x) { return x.id === state.ramp; })) state.ramp = DEFAULTS.ramp;
+  if (SKINS.indexOf(state.skin) < 0) state.skin = DEFAULTS.skin;
+  if (!(state.row >= 0 && state.row <= 5)) state.row = DEFAULTS.row;
+  if ([1, 3, 6].indexOf(state.speed) < 0) state.speed = DEFAULTS.speed;
+  if (state.size !== 'phone' && state.size !== 'desk') state.size = DEFAULTS.size;
   function save() {
     localStorage.setItem(STORE, JSON.stringify(state));
     document.getElementById('out').value = JSON.stringify({ style: state.style, ramp: state.ramp, seconds: state.num, pulse: state.pulse }, null, 0);
@@ -189,6 +198,7 @@
   function rampAt(col, ramp, u) {
     var cs = getComputedStyle(col);
     var stops = ramp.stops.map(function (n) { return hex(cs.getPropertyValue(n)); });
+    u = Math.max(0, Math.min(1, u));
     var seg = (stops.length - 1) * u;
     var i = Math.min(stops.length - 2, Math.floor(seg));
     var f = seg - i;
@@ -289,10 +299,24 @@
   }
 
   var start = performance.now();
+  // Any error shows on the page, so a browser that stops the clock says why.
+  function fail(e) {
+    var box = document.getElementById('err');
+    box.hidden = false;
+    box.textContent = 'Clock stopped: ' + (e && (e.stack || e.message) || e);
+  }
+  window.addEventListener('error', function (e) { fail(e.error || e.message); });
+  var last = 0;
+  function tick(now) { try { frame(now); } catch (e) { fail(e); } }
+  function loop(now) { last = now; tick(now); requestAnimationFrame(loop); }
+  // If the browser holds back animation frames, a plain timer keeps it going.
+  setInterval(function () { var now = performance.now(); if (now - last > 200) tick(now); }, 100);
   function frame(now) {
     var total = ROW_TIME(state.row) * 1000;
     var shown = 1500; // time's up stays this long, then the clock starts again
-    var t = (now - start) * state.speed;
+    // A frame's time can fall just before the clock's start (Chrome stamps
+    // a frame when it began), so never below 0.
+    var t = Math.max(0, now - start) * state.speed;
     if (t > total + shown * state.speed) { start = now; t = 0; }
     var used = Math.min(1, t / total);
     var left = 1 - used;
@@ -327,10 +351,9 @@
         rect.setAttribute('stroke-dashoffset', per * used);
       }
     });
-    requestAnimationFrame(frame);
   }
-  build();
-  requestAnimationFrame(frame);
+  try { build(); } catch (e) { fail(e); }
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>
