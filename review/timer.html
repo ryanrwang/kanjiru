@@ -60,7 +60,7 @@
 
   /* 1b Fill behind: the same tint, behind the tiles, a band round the row
      that shows in the gaps and the empty cells. */
-  .t-behind .timer { inset: calc(var(--spacing-sm) * -1); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--tc) 35%, transparent); clip-path: inset(0 calc(var(--left) * 100%) 0 0 round var(--radius-lg)); z-index: -1; }
+  .t-behind .timer { inset: calc(var(--spacing-xs) * -1); border-radius: var(--radius-md); background: color-mix(in srgb, var(--tc) 45%, transparent); clip-path: inset(0 calc(var(--left) * 100%) 0 0 round var(--radius-md)); z-index: -1; }
 
   /* 2 Underline: a bar under the row that shrinks to its middle. */
   .t-under .timer { left: 0; right: 0; bottom: calc(var(--spacing-sm) * -1 - var(--spacing-xs)); height: var(--spacing-xs); border-radius: var(--radius-sm); background: var(--tc); transform: scaleX(var(--left)); transform-origin: center; }
@@ -145,7 +145,7 @@
     { id: 'drain',   name: 'Fill',      note: 'A tint over the row, growing from the left as time is used.', short: true },
     { id: 'under',   name: 'Underline', note: 'A bar under the row, shrinking to its middle.' },
     { id: 'outline', name: 'Outline',   note: 'A line round the row, drawn away clockwise.' },
-    { id: 'behind',  name: 'Fill behind', note: 'The same tint behind the tiles, a band round the row, growing from the left.', short: true },
+    { id: 'behind',  name: 'Fill behind', note: 'Fill\u2019s tint behind the tiles: a thin band round the row, growing from the left.', short: true },
     { id: 'sand',    name: 'Hourglass', note: 'Each cell fills in turn from the bottom, first cell first.', short: true },
     { id: 'sweep',   name: 'Sweep',     note: 'A clock hand’s wedge over the row.' },
     { id: 'glow',    name: 'Edge glow', note: 'The cells’ edges take the colour, glowing more as time runs out.' },
