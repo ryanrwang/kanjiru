@@ -375,18 +375,21 @@ A dev page, `review/mascot.html`, like `review/hint-art.html`: a few styles for 
 
 **The concept changed on 2026-12-19:** the album is an endless vertical picture scroll, not a grid of cards (docs/DESIGN.md, "Shop, modes and album", Proposed). The user liked it in a mockup and wants to see it for real first. `review/album.html`, dev-only: the scroll drawn from real history (this device's save, a save pasted from Settings → Moving devices, or about 60 sample wins), the Daruma on top, placeholder ink-wash art in SVG, a tap opening a word's card, and switches for the open questions. Nothing in the game changes.
 
-**Open questions, for the user after trying it:** do losses add anything (left out, or a rainy, faded segment); the chapter length (6, 10 or 20 wins); whether a desktop stays vertical (and the word on alternating sides, or the river down the middle); whether the Daruma always wears the newest win's kanji or the player picks one.
+**Built 2026-12-19,** then shaped by the user's picks: chapters of 6, losses as rainy, faded segments, the word centred, a brush font, seasonal emblems on painted strokes, the paper washed per season, Daruma pickers, a clear gap between words, and Copy my picks (docs/DESIGN.md, "Shop, modes and album").
+
+**Decided (user, 2026-12-19):** the Daruma wears the newest win's first kanji. **Still to confirm in the build:** the user's picks above (losses, 6 wins a chapter against the 20 first planned, vertical on a desktop).
 
 ### 10.3b Scenery art (after the prototype)
 
-Like 10.3a's Daruma: prompts for an image tool's ink-wash sprite sheet (each picture kanji's object, each season's set, the river's pieces, the rollers, the chapter seal), cut into layers with anchors, placed on a review page. Only once the user has settled the scroll on the prototype.
+Like 10.3a's Daruma: prompts for an image tool's ink-wash sprite sheet (each picture kanji's object, each season's set, the river's pieces, the rollers, the four season emblems), cut into layers with anchors. **Compare, don't replace (user, 2026-12-19):** the user likes the drawn SVG pieces too, so the prototype gets an Art switch (Drawn / Image tool) to compare both before one is picked.
 
 ### 10.3 Album: the picture scroll, its shop and the mascot
 
-1. **The album page** (`#album`), in place of the history list on the play page: the scroll, newest at the top, a segment per win worked out from history, the Daruma on top. A segment opens to its word's card: readings, meanings, stroke order (KanjiVG strokes for answer kanji, loaded only when a card opens) and every game it was in, each opening to its final board with Delete, as history does now. Only the segments near the screen are drawn (the prototype checks this with 500+ wins).
-2. **The album's shop:** a catalogue, `js/config/album.js`, with the looks' unlock shape, bought through `js/shop.js`: seasons, scenery sets and the Daruma's clothes.
-3. **The mascot**, the Daruma from 10.3a: on top of the scroll with the newest win's kanji, its face, hats, outfits and held items from the album's shop, and a reaction on the result card.
-4. Album items join the omikuji's prizes, if the user agrees.
+1. **History stays, shorter (user, 2026-12-19):** the play page keeps its games list, cut to the last 12, with its layout reworked so idioms (four kanji) fit well. The album is **launched on its own** from the play page (its own entry, not in the history's place), and an older game is reached through the album.
+2. **The album page** (`#album`): the scroll, newest at the top, a segment per win worked out from history, the Daruma on top. A segment opens to its word's card: readings, meanings, stroke order (KanjiVG strokes for answer kanji, loaded only when a card opens) and every game it was in, each opening to its final board with Delete, as history does now. Only the segments near the screen are drawn (the prototype checks this with 500+ wins).
+3. **The album's shop:** a catalogue, `js/config/album.js`, with the looks' unlock shape, bought through `js/shop.js`: seasons, scenery sets and the Daruma's clothes.
+4. **The mascot**, the Daruma from 10.3a: on top of the scroll with the newest win's kanji, its face, hats, outfits and held items from the album's shop, and a reaction on the result card.
+5. Album items join the omikuji's prizes, if the user agrees.
 
 ```
 Kanjiru step 10.<n>: <title from docs/ROADMAP.md, step 10>.
