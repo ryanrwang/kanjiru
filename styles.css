@@ -1165,15 +1165,28 @@ summary.history-summary::-webkit-details-marker { display: none; }
 
 .history-result.is-won { color: var(--color-text-accent); }
 
+/* Every game's squares fit the same box, the size a full 6 × 6 board
+   takes: each square as big as its columns and rows let it be, the
+   grid centred in the box, so the column of grids lines up. */
 .history-grid {
+  --box: calc(6 * var(--spacing-sm) + 5 * var(--stroke-thick));
+  --sq: min(
+    calc((var(--box) - (var(--cols) - 1) * var(--stroke-thick)) / var(--cols)),
+    calc((var(--box) - (var(--rows) - 1) * var(--stroke-thick)) / var(--rows)));
   display: grid;
-  grid-template-columns: repeat(var(--cols), var(--spacing-sm));
+  grid-template-columns: repeat(var(--cols), var(--sq));
+  grid-auto-rows: var(--sq);
   gap: var(--stroke-thick);
+  align-content: center;
+  justify-content: center;
+  width: var(--box);
+  height: var(--box);
+  flex-shrink: 0;
 }
 
 .history-sq {
-  width: var(--spacing-sm);
-  height: var(--spacing-sm);
+  width: var(--sq);
+  height: var(--sq);
   border-radius: var(--stroke-thick);
 }
 
@@ -1266,12 +1279,16 @@ summary.history-summary::-webkit-details-marker { display: none; }
   .btn-primary:hover:not(:disabled) { background: var(--color-action-primary-hover); }
 }
 
+/* Outlined in the skin's accent (2026-12-20, playtest: the grey fill all
+   but vanished on sunken panels and light skins). The accent keeps AA
+   contrast in every skin, on a surface or a sunken panel. */
 .btn-secondary {
-  background: var(--color-action-secondary-bg);
-  color: var(--color-action-secondary-text);
+  background: transparent;
+  color: var(--color-text-accent);
+  box-shadow: inset 0 0 0 var(--stroke-thick) currentColor;
 }
 @media (hover: hover) {
-  .btn-secondary:hover:not(:disabled) { background: var(--color-action-secondary-hover); }
+  .btn-secondary:hover:not(:disabled) { background: var(--color-interactive-hover); }
 }
 
 /* Forced colours drop a button's fill, which is all that showed it was
@@ -1285,7 +1302,7 @@ summary.history-summary::-webkit-details-marker { display: none; }
 /* A link drawn as a button (About in Settings) keeps the button's look. */
 a.btn { text-decoration: none; }
 @media (hover: hover) {
-  a.btn-secondary:hover { color: var(--color-action-secondary-text); }
+  a.btn-secondary:hover { color: var(--color-text-accent); }
 }
 
 .btn-ghost { color: var(--color-text-secondary); }
@@ -1293,14 +1310,14 @@ a.btn { text-decoration: none; }
   .btn-ghost:hover:not(:disabled) { background: var(--color-interactive-hover); }
 }
 
-/* Something that can't be undone (Delete all data): outlined in the accent,
-   which keeps AA contrast in every skin. */
+/* Something that can't be undone (Delete all data): filled red, the same in
+   every skin and scheme (white on it keeps AA). */
 .btn-danger {
-  color: var(--color-text-accent);
-  box-shadow: inset 0 0 0 var(--stroke-thick) currentColor;
+  background: var(--color-action-danger-bg);
+  color: var(--color-action-danger-text);
 }
 @media (hover: hover) {
-  .btn-danger:hover:not(:disabled) { background: var(--color-interactive-hover); }
+  .btn-danger:hover:not(:disabled) { background: var(--color-action-danger-hover); }
 }
 
 .btn-row {
@@ -2692,6 +2709,16 @@ button.frame-slot:focus-visible .kanji-frame {
   height: var(--key-height);
   padding: 0 var(--spacing-sm);
   border-radius: var(--radius-md);
+}
+
+.picker .key-delete {
+  /* A key like the rest: filled, not outlined like a secondary button. */
+  background: var(--color-action-secondary-bg);
+  color: var(--color-action-secondary-text);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .picker .key-delete:hover:not(:disabled) { background: var(--color-action-secondary-hover); }
 }
 
 .key-delete svg {
@@ -5007,6 +5034,14 @@ button.clue-chip {
   font-weight: var(--font-weight-bold);
 }
 
+/* With Buy on the right, the name centres on the button. */
+.offer-name.has-action {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.offer-name .btn { flex-shrink: 0; }
+
 .offer-price {
   font-size: var(--font-size-xs);
   color: var(--color-text-accent);
@@ -6313,7 +6348,9 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   top: calc(var(--spacing-3xl) + var(--spacing-lg));
   right: calc(var(--spacing-sm) + var(--spacing-md));
   z-index: 2;
-  box-shadow: var(--shadow-sm);
+  /* Over the scroll's art: a surface under its outline. */
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 var(--stroke-thick) currentColor, var(--shadow-sm);
 }
 .album-shop-link .head-dot { transform: translate(var(--spacing-xs), calc(var(--spacing-xs) * -1)); }
 
@@ -6324,7 +6361,8 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   right: calc(var(--spacing-md) + env(safe-area-inset-right));
   bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom));
   z-index: 5;
-  box-shadow: var(--shadow-md);
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 var(--stroke-thick) currentColor, var(--shadow-md);
 }
 
 /* The Daruma (js/album/daruma.js): its kanji in gold with a deep red edge;
@@ -6353,13 +6391,15 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   50% { transform: rotate(2deg); }
 }
 
-/* ── The album's card on the play page ── */
+/* ── The album's card, at the end of the play page's games list ── */
 .album-card {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--spacing-md);
-  padding: var(--spacing-sm) var(--spacing-md);
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs) var(--spacing-md) var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-sunken);
   color: inherit;
   text-decoration: none;
   transition:
@@ -6372,15 +6412,12 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 }
 .album-card:active { transform: scale(0.99); }
 .album-card-daruma {
+  /* The Daruma on the card itself, no circle behind, a size down so the
+     card is compact (playtest 2026-12-20). */
   flex: 0 0 auto;
-  width: var(--layout-darumaCard);
-  height: var(--layout-darumaCard);
-  border-radius: var(--radius-full);
-  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--color-scroll-spring) 40%, var(--color-scroll-paper)) 0, var(--color-scroll-paper) 70%);
+  width: var(--layout-daruma);
+  height: var(--layout-daruma);
 }
-.album-card.is-summer .album-card-daruma { background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--color-scroll-summer) 40%, var(--color-scroll-paper)) 0, var(--color-scroll-paper) 70%); }
-.album-card.is-autumn .album-card-daruma { background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--color-scroll-autumn) 40%, var(--color-scroll-paper)) 0, var(--color-scroll-paper) 70%); }
-.album-card.is-winter .album-card-daruma { background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--color-scroll-winter) 40%, var(--color-scroll-paper)) 0, var(--color-scroll-paper) 70%); }
 .album-card-daruma .daruma { width: 100%; height: 100%; }
 .album-card-text { display: flex; flex-direction: column; gap: var(--stroke-thick); min-width: 0; flex: 1; }
 .album-card-title {

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buttons · Kanjiru</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<script src="../tokens.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Noto+Serif+JP:wght@700..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* Dev-only (playtest 2026-12-20): every button style side by side, in
+     every skin and scheme, on a card and on a sunken panel, with options
+     for Delete all data now that Secondary is outlined like it. Each
+     button shows its text's contrast. Nothing here ships. */
+  body { padding: var(--spacing-lg); background: var(--color-bg-page); color: var(--color-text-primary); }
+  h1 { font-size: var(--font-size-xl); margin: 0 0 var(--spacing-xs); }
+  .lead { color: var(--color-text-secondary); margin: 0 0 var(--spacing-md); max-width: 60em; }
+  .bar { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); margin-bottom: var(--spacing-md); font-size: var(--font-size-xs); }
+  .bar button { font: inherit; padding: var(--spacing-xs) var(--spacing-sm); border-radius: var(--radius-sm); border: var(--stroke-thin) solid var(--color-border-default); background: var(--color-bg-surface); color: var(--color-text-primary); cursor: pointer; }
+  .bar button.on { background: var(--color-interactive-selected); border-color: var(--color-text-accent); font-weight: var(--font-weight-bold); }
+  .skin { margin-bottom: var(--spacing-lg); }
+  .skin > h2 { font-size: var(--font-size-md); margin: 0 0 var(--spacing-sm); }
+  .schemes { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--spacing-md); }
+  .scheme { padding: var(--spacing-md); border-radius: var(--radius-lg); background: var(--color-bg-page); color: var(--color-text-primary); border: var(--stroke-thin) solid var(--color-border-subtle); display: flex; flex-direction: column; gap: var(--spacing-md); }
+  .scheme > h3 { font-size: var(--font-size-xs); color: var(--color-text-secondary); margin: 0; }
+  .panel { padding: var(--spacing-md); display: flex; flex-direction: column; gap: var(--spacing-sm); }
+  .panel.card { border-radius: var(--radius-lg); }
+  .panel.sunk { border-radius: var(--radius-lg); background: var(--color-bg-sunken); }
+  .panel-name { font-size: var(--font-size-xs); color: var(--color-text-muted); margin: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); align-items: center; }
+  .cell { display: inline-flex; flex-direction: column; align-items: center; gap: var(--stroke-thick); }
+  .ratio { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+  .ratio.is-low { color: var(--color-status-danger); font-weight: var(--font-weight-bold); }
+
+  /* Options for Delete all data (the shipped one is A). */
+  .dz-b { color: var(--color-status-danger); box-shadow: inset 0 0 0 var(--stroke-thick) currentColor; }
+  .dz-c { background: var(--color-status-danger); color: var(--color-text-onAccent); }
+  .dz-d { color: var(--color-text-accent); outline: var(--stroke-thick) dashed currentColor; outline-offset: calc(var(--stroke-thick) * -1); }
+  .dz-e { color: var(--color-text-accent); text-decoration: underline; text-underline-offset: var(--stroke-thick); }
+  @media (hover: hover) {
+    .dz-b:hover, .dz-d:hover, .dz-e:hover { background: var(--color-interactive-hover); }
+  }
+</style>
+</head>
+<body>
+<h1>Buttons</h1>
+<p class="lead">Every button style in every skin, light and dark, on a card and on a sunken panel (like the buy card). Under each button, its text's contrast against what's behind it (AA needs 4.5). Secondary and Delete (A) are now the same; B–E are other ways to show Delete all data.</p>
+<div class="bar" id="bar"></div>
+<div id="out"></div>
+<script>
+(function () {
+  var T = window.TOKENS;
+  // The page light, so a light column takes the base light colours (they
+  // sit on :root); each column sets its own skin and scheme.
+  T.applyLook('default', 'light');
+  var skins = Object.keys(T.themes);
+  var shown = 'all';
+
+  var BUTTONS = [
+    ['Primary', 'btn btn-primary', 'Play Classic'],
+    ['Secondary', 'btn btn-secondary', 'Reset achievements'],
+    ['Secondary small', 'btn btn-secondary btn-small', 'Buy · 500 pts'],
+    ['Ghost', 'btn btn-ghost', 'Not now'],
+    ['Disabled', 'btn btn-secondary btn-small', 'Buy · 800 pts', true]
+  ];
+  var DANGER = [
+    ['A · old: accent outline', 'btn btn-secondary'],
+    ['B · red outline', 'btn dz-b'],
+    ['C · now: red fill', 'btn btn-danger'],
+    ['D · dashed accent', 'btn dz-d'],
+    ['E · underlined text', 'btn dz-e']
+  ];
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function rgb(s) {
+    var m = s.match(/[\d.]+/g) || [0, 0, 0, 0];
+    return { r: +m[0], g: +m[1], b: +m[2], a: m.length > 3 ? +m[3] : 1 };
+  }
+  function lum(c) {
+    return [c.r, c.g, c.b].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); })
+      .reduce(function (a, v, i) { return a + v * [0.2126, 0.7152, 0.0722][i]; }, 0);
+  }
+  // What's behind a node: the first ancestor with a solid background.
+  function backOf(node) {
+    for (var n = node; n; n = n.parentElement) {
+      var c = rgb(getComputedStyle(n).backgroundColor);
+      if (c.a > 0.5) return c;
+    }
+    return { r: 255, g: 255, b: 255, a: 1 };
+  }
+  function ratio(btn) {
+    var fg = rgb(getComputedStyle(btn).color);
+    var bg = backOf(btn);
+    var a = lum(fg), b = lum(bg);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }
+  function cell(label, cls, text, disabled) {
+    var c = el('span', 'cell');
+    var b = el('button', cls, text || label);
+    b.type = 'button';
+    b.title = label;
+    if (disabled) b.disabled = true;
+    c.append(b, el('span', 'ratio'));
+    return c;
+  }
+  function panel(name, cls) {
+    var p = el('div', 'panel ' + cls);
+    p.append(el('p', 'panel-name', name));
+    var r1 = el('div', 'row');
+    BUTTONS.forEach(function (x) { r1.append(cell(x[0], x[1], x[2], x[3])); });
+    var r2 = el('div', 'row');
+    DANGER.forEach(function (x) { r2.append(cell(x[0], x[1], x[0].split(' · ')[0] + ' · Delete all data')); });
+    p.append(r1, el('p', 'panel-name', 'Delete all data, beside Reset achievements'), r2);
+    return p;
+  }
+  function draw() {
+    var out = document.getElementById('out');
+    out.replaceChildren();
+    skins.filter(function (id) { return shown === 'all' || shown === id; }).forEach(function (id) {
+      var sec = el('section', 'skin');
+      sec.append(el('h2', null, id));
+      var grid = el('div', 'schemes');
+      T.schemesOf(id).forEach(function (scheme) {
+        var s = el('div', 'scheme');
+        s.dataset.theme = id;
+        s.dataset.scheme = scheme;
+        s.append(el('h3', null, scheme), panel('On a card', 'card'), panel('On a sunken panel', 'sunk'));
+        grid.append(s);
+      });
+      sec.append(grid);
+      out.append(sec);
+    });
+    out.querySelectorAll('.cell').forEach(function (c) {
+      var b = c.querySelector('button');
+      var r = ratio(b);
+      var tag = c.querySelector('.ratio');
+      tag.textContent = r.toFixed(1) + ':1' + (b.disabled ? ' (disabled)' : '');
+      if (r < 4.5 && !b.disabled) tag.classList.add('is-low');
+    });
+  }
+  var bar = document.getElementById('bar');
+  ['all'].concat(skins).forEach(function (id) {
+    var b = el('button', id === shown ? 'on' : '', id === 'all' ? 'All skins' : id);
+    b.type = 'button';
+    b.onclick = function () {
+      shown = id;
+      bar.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      draw();
+    };
+    bar.append(b);
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

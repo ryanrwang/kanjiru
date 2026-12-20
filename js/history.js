@@ -181,7 +181,7 @@ export function gameItem(g, data, engine, glyph, onDelete) {
         el('span', { class: `history-result${g.won ? ' is-won' : ''}` }, resultText(g)),
         [modeName, level, dayText(g.date)].filter(Boolean).map((x) => [sep, x]))),
     marks ? el('span', {
-      class: 'history-grid', 'aria-hidden': 'true', style: { '--cols': marks[0].length }
+      class: 'history-grid', 'aria-hidden': 'true', style: { '--cols': marks[0].length, '--rows': marks.length }
     }, marks.flat().map((mark) => el('span', { class: `history-sq is-${mark}-bg` }))) : el('span'),
     el('span', { class: 'fold-chevron', 'aria-hidden': 'true' }));
   // Opens to the final board (where its guesses can be scored again) and
@@ -211,7 +211,9 @@ export function gameItem(g, data, engine, glyph, onDelete) {
   return el('li', { class: `history-item${g.won ? ' is-won' : ''}`, 'data-game': id }, fold);
 }
 
-export function historyCard({ save, data, engine, glyph = null, shown = PAGE, more = null, onMore, onDelete = null }) {
+// `footer`, when given, ends the list in place of More: the play page's
+// album card, where the rest of the games are (step 10.3).
+export function historyCard({ save, data, engine, glyph = null, shown = PAGE, footer = null, onMore, onDelete = null }) {
   const all = playedGames(save.history).filter((g) => g.answer);
   if (!all.length || !data || !engine) return null;
   const won = all.filter((g) => g.won).length;
@@ -221,9 +223,8 @@ export function historyCard({ save, data, engine, glyph = null, shown = PAGE, mo
       el('h2', { class: 'history-title', id: 'history-title' }, t('history.title')),
       el('span', { class: 'history-count' }, t('history.count', { n: all.length, won }))),
     el('ol', { class: 'history-list' }, all.slice(0, shown).map((g) => gameItem(g, data, engine, glyph, onDelete))),
-    left > 0 && more ? el('div', { class: 'btn-row' },
-      el('a', { class: 'btn btn-secondary', href: more, 'data-id': 'history-more' }, t('history.inAlbum', { n: all.length }))) : null,
-    left > 0 && !more ? el('div', { class: 'btn-row' },
+    footer,
+    left > 0 && !footer ? el('div', { class: 'btn-row' },
       el('button', { class: 'btn btn-secondary', type: 'button', 'data-id': 'history-more', onclick: onMore },
         t('history.more', { n: Math.min(PAGE, left) }))) : null);
 }

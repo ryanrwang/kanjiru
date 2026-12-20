@@ -61,8 +61,6 @@ export default {
     lost: 'Not solved',
     gaveUp: 'Gave up',
     more: 'Show {n} more',
-    // The rest are in the album (step 10.3).
-    inAlbum: 'All {n} games are in the album',
     delete: 'Delete',
     deleteLabel: 'Delete {answer}',
     deleteTitle: 'Delete this game?',

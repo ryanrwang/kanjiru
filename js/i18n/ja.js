@@ -54,7 +54,6 @@ export default {
     lost: 'クリアならず',
     gaveUp: 'ギブアップ',
     more: 'あと{n}件を表示',
-    inAlbum: '全{n}件はアルバムで',
     delete: '削除',
     deleteLabel: '{answer}を削除',
     deleteTitle: 'このゲームを削除しますか？',

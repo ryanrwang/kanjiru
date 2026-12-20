@@ -768,7 +768,6 @@ async function deleteFromHistory(g) {
   // The streaks on the cards and in the header follow history, and so does
   // the album's card.
   renderCards();
-  renderAlbumCard();
   renderHeader();
   const left = played ? [...played.querySelectorAll('.history-summary')] : [];
   const next = left[Math.min(Math.max(at, 0), left.length - 1)] || (cards && cards.querySelector('.play-actions .btn-primary'));
@@ -779,7 +778,8 @@ function renderHistory() {
   const fresh = historyCard({
     save: store.get(), data: game.data, engine: game.engine, glyph: game.glyph, shown: ALBUM.recent,
     onDelete: deleteFromHistory,
-    more: '#album'
+    // The album's card ends the list: the rest of the games are there.
+    footer: (albumNode = albumCard())
   });
   if (played && played.isConnected) {
     if (fresh) played.replaceWith(fresh);
@@ -842,10 +842,12 @@ onInstallChange(() => { if (page().name === 'play') renderTip(); });
 let cards = null;
 let playTimer = 0;
 
-// The album's card, under the mode picker (step 10.3, the user's pick,
-// 2026-12-20): the Daruma with the newest win's kanji, how many words and
+// The album's card, at the end of the games list (step 10.3, the user's
+// pick, 2026-12-20; under the mode picker until the playtest moved it
+// there): the Daruma with the newest win's kanji, how many words and
 // the season, and a dot when a look from the album's shop is New. The
-// whole card opens the album.
+// whole card opens the album. With no games played there's no list, and
+// no card.
 let albumNode = null;
 function albumCard() {
   const s = store.get();
@@ -858,7 +860,7 @@ function albumCard() {
   const line = now.wins
     ? t('album.cardLine', { n: now.wins, chapter: now.chapter, season: t(`album.season.${now.season.id}`) })
     : t('album.cardEmpty');
-  return el('a', { class: `card album-card is-${now.season.id}`, href: '#album', 'data-id': 'album-card' },
+  return el('a', { class: `album-card is-${now.season.id}`, href: '#album', 'data-id': 'album-card' },
     figure,
     el('span', { class: 'album-card-text' },
       el('span', { class: 'album-card-title' }, t('album.title'),
@@ -908,7 +910,7 @@ function renderPlay() {
   tip = null;
   cards = null;
   albumNode = null;
-  app.replaceChildren(guide.node, renderCards(), renderAlbumCard());
+  app.replaceChildren(guide.node, renderCards());
   renderHistory();
   renderTip();
   // The countdown ticks; at midnight the new daily takes the card. With no

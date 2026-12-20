@@ -176,12 +176,13 @@ export function openAlbumShop(root, ctx) {
         }, t('shop.buyFor', { cost: unlock.cost }));
       }
     }
+    // The name on the left, and on the right Buy (it names the price), or
+    // the price or how it's had when it can't be bought here.
     return el('div', { class: 'offer', 'data-key': key },
-      el('p', { class: 'offer-name' },
+      el('div', { class: `offer-name${action ? ' has-action' : ''}` },
         el('span', {}, name),
-        el('span', { class: 'offer-price' }, unlock.type === 'points' ? pts(unlock.cost) : unlock.type === 'owns' ? t('album.shop.free') : t('shop.byAchievement'))),
-      lines.map((line) => el('p', { class: 'offer-line' }, line)),
-      action ? el('div', { class: 'btn-row' }, action) : null);
+        action || el('span', { class: 'offer-price' }, unlock.type === 'points' ? pts(unlock.cost) : unlock.type === 'owns' ? t('album.shop.free') : t('shop.byAchievement'))),
+      lines.map((line) => el('p', { class: 'offer-line' }, line)));
   }
 
   let doneShown = null;

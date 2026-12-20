@@ -132,7 +132,8 @@
         info:    '#3A6EA5',
         success: '#4C8B3F',
         warning: '#B07F12',
-        danger:  '#C0392B'
+        danger:  '#C0392B',
+        dangerHover: '#9E2F23'   // Delete all data's hover — white 7.4:1
       },
       scrim: {
         light: 'rgba(23, 21, 19, 0.48)',
@@ -249,7 +250,8 @@
       },
       action: {
         primary:   { bg: c.vermilion[600], text: c.white, hover: c.vermilion[700] },
-        secondary: { bg: c.gray[100], text: c.gray[900], hover: c.gray[200] }
+        secondary: { bg: c.gray[100], text: c.gray[900], hover: c.gray[200] },
+        danger:    { bg: c.status.danger, text: c.white, hover: c.status.dangerHover }   // can't be undone: white 5.4:1
       },
       link: {
         default: c.vermilion[600],
@@ -530,7 +532,8 @@
       scroll:       primitives.size[480],
       darumaHead:   primitives.size[216],
       darumaShop:   s[128],
-      daruma:       s[64],
+      daruma:       s[56],   // the play page's album card
+      // (darumaCard: the result card and the shop preview stage)
       darumaCard:   s[80],
       strokeBox:    s[96]
     },
