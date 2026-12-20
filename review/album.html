@@ -7,8 +7,9 @@
 <!-- Dev-only (step 10.3p, 2026-12-19): the album as an endless vertical
      picture scroll, drawn from real history, so the user can see it for real
      before it is built. Reads the game's save (localStorage "kanjiru") but
-     never writes it. Placeholder ink-wash art in SVG; the real scenery comes
-     from an image tool later (10.3b). Touches no game code. -->
+     never writes it. Placeholder ink-wash art in SVG, or (step 10.3b, the Art
+     switch) an image tool's sheets cut into layers by review/album-art/cut.py,
+     to compare before one is picked. Touches no game code. -->
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <script src="../tokens.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -141,12 +142,34 @@
   .card-kanji b { font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); font-size: var(--font-size-xl); }
   .card-kanji span { color: var(--color-text-secondary); }
   .badge { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-sm); color: var(--sc-seal-text); font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); font-size: 14px; vertical-align: middle; margin-right: var(--spacing-xs); }
+  /* Image-tool art (step 10.3b): a piece's ink is a mask painted in the
+     scroll's ink (near black on light paper, ivory on dark), its colour sits
+     on top: see-through for light paper, as painted for dark. */
+  .pic { position: absolute; pointer-events: none; }
+  .pic > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pic-ink { background: var(--sc-ink); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+  [data-scheme="dark"] .pic-l, html:not([data-scheme="dark"]) .pic-d { display: none; }
+  .pic.is-back { opacity: 0.6; }
+  [data-scheme="dark"] .pic.is-back { opacity: 0.3; }   /* white mist glows on dark paper */
+  .is-loss .pic { opacity: 0.45; }
+  .is-loss .pic img { filter: grayscale(1); }
+  .river-tex { fill: none; stroke-linecap: butt; opacity: 0.6; }
+  .mark-stroke { position: absolute; left: 4%; width: 92%; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+  .mark-emblem.is-img img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .em-text { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); line-height: 1; }
+  /* The roller: its knobs keep their shape, the rod between them stretches. */
+  .is-img-roller .roller { background: none; box-shadow: none; height: var(--roller-h); margin: 0 calc(-0.5 * var(--roller-l)); box-sizing: border-box;
+    border-style: solid; border-color: transparent; border-width: 0 var(--roller-r) 0 var(--roller-l);
+    border-image-source: var(--roller-img); border-image-slice: 0 var(--roller-rs) 0 var(--roller-ls) fill; border-image-repeat: stretch; }
+  .is-img-roller .roller::before, .is-img-roller .roller::after { display: none; }
+  .is-img-roller .cord { margin-bottom: -8px; }
+  .is-img-mount .mount { background-image: var(--brocade); background-size: 96px 96px; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
+  <defs id="defs">
     <!-- A soft, wobbly edge, like ink bleeding into paper. -->
     <filter id="ink-edge" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="n"/>
@@ -158,13 +181,18 @@
 <div class="al">
   <aside class="al-side">
     <h1 class="al-title">Album scroll</h1>
-    <p class="al-lede">Prototype for step 10.3: every win adds a segment, newest at the top, under the Daruma. Tap a segment for its card. Placeholder art.</p>
+    <p class="al-lede">Prototype for step 10.3: every win adds a segment, newest at the top, under the Daruma. Tap a segment for its card. Art: drawn placeholders, or an image tool’s.</p>
     <details id="ctl-box" open>
       <summary>Playground</summary>
       <div class="ctl">
         <span class="ctl-label">History from</span>
         <div class="seg-ctl" id="c-source"></div>
         <div class="status" id="source-status"></div>
+      </div>
+      <div class="ctl">
+        <span class="ctl-label">Art</span>
+        <div class="seg-ctl" id="c-art"></div>
+        <div class="status" id="art-status"></div>
       </div>
       <div class="ctl" id="paste-box" hidden>
         <span class="ctl-label">Paste your save</span>
@@ -285,7 +313,36 @@
   var PICTURE = { '山': 'mountain', '川': 'reeds', '木': 'pine', '森': 'forest', '林': 'forest', '鳥': 'birds', '月': 'moon', '日': 'sun',
     '花': 'blossom', '船': 'boat', '家': 'hut', '雨': 'rain', '雪': 'snowpine' };
   var ART_NAME = { mountain: 'mountains', reeds: 'reeds by the river', pine: 'a pine', forest: 'a forest', birds: 'birds', moon: 'the moon', sun: 'the sun',
-    blossom: 'blossom', boat: 'a boat', hut: 'a hut', rain: 'rain', snowpine: 'a snowy pine', cherry: 'cherry trees', bamboo: 'bamboo', rice: 'rice fields', maple: 'a maple' };
+    blossom: 'blossom', boat: 'a boat', hut: 'a hut', rain: 'rain', snowpine: 'a snowy pine', cherry: 'cherry trees', bamboo: 'bamboo', rice: 'rice fields', maple: 'a maple',
+    'spring-cherry': 'cherry trees', 'spring-hut': 'a hut in blossom', 'spring-lantern': 'a stone lantern', 'spring-willow': 'a willow',
+    'summer-bamboo': 'bamboo', 'summer-rice': 'rice fields', 'summer-lotus': 'lotus', 'summer-hydrangea': 'hydrangeas',
+    'autumn-maple': 'a maple', 'autumn-hut': 'a hut among maples', 'autumn-susuki': 'pampas grass', 'autumn-persimmon': 'a persimmon tree',
+    'winter-pine': 'a snowy pine', 'winter-hut': 'a hut in snow', 'winter-lantern': 'a snowy lantern', 'winter-camellia': 'camellias' };
+
+  // ── Image-tool art (step 10.3b): sets cut by review/album-art/cut.py ──
+  // A set has up to 46 pieces (docs/SCENERY-PROMPTS.md); any it lacks is drawn.
+  var SETS = [], SET = null, SET_CACHE = {};
+  // Each season's own pieces, four a season (the drawn set has two).
+  var SEASON_PIECES = {
+    spring: ['spring-cherry', 'spring-hut', 'spring-lantern', 'spring-willow'],
+    summer: ['summer-bamboo', 'summer-rice', 'summer-lotus', 'summer-hydrangea'],
+    autumn: ['autumn-maple', 'autumn-hut', 'autumn-susuki', 'autumn-persimmon'],
+    winter: ['winter-pine', 'winter-hut', 'winter-lantern', 'winter-camellia']
+  };
+  var MISTS = ['mist', 'cloud', 'pines'], BANKS = ['rocks', 'grass', 'stones', 'ripples'];
+  var FIT = { ground: 1, sky: 0.8, water: 0.8 };   // how much of the scenery box a piece fills
+  var WATER_TILE = 128;                            // the river's texture, in page px
+  function part(name) { return SET && SET.parts[name] ? SET.parts[name] : null; }
+  function partUrl(name, file) { return 'album-art/' + SET.id + '/parts/' + name + '.' + file + '.' + (SET.parts[name].ext || 'png') + '?v=' + SET.v; }
+  // A piece at (X, Y) on the page, its anchor there, k page px to its px.
+  function pic(name, X, Y, k, flip, cls) {
+    var p = part(name), w = p.w * k, h = p.h * k, ax = p.ax * k, ay = p.ay * k, inner = '';
+    if (p.files.indexOf('ink') !== -1) { var u = partUrl(name, 'ink'); inner += '<i class="pic-ink" style="-webkit-mask-image:url(' + u + ');mask-image:url(' + u + ')"></i>'; }
+    if (p.files.indexOf('col') !== -1) inner += '<img class="pic-l" src="' + partUrl(name, 'col') + '" alt="" decoding="async"><img class="pic-d" src="' + partUrl(name, 'dark') + '" alt="" decoding="async">';
+    if (p.files.indexOf('obj') !== -1) inner += '<img src="' + partUrl(name, 'obj') + '" alt="" decoding="async">';
+    return '<span class="pic' + (cls ? ' ' + cls : '') + '" style="left:' + f(X - ax) + 'px;top:' + f(Y - ay) + 'px;width:' + f(w) + 'px;height:' + f(h) + 'px'
+      + (flip ? ';transform:scaleX(-1);transform-origin:' + f(ax) + 'px ' + f(ay) + 'px' : '') + '">' + inner + '</span>';
+  }
 
   // ── Placeholder ink-wash art, each in a 120 × 100 box ──
   var ART = {
@@ -348,7 +405,7 @@
   var DATA = null;        // { answers, idioms, kanji }
   var GAMES = [];         // oldest first: { mode, key, word, won, gaveUp, date, guesses, level, powers }
   var STORE = 'kanjiru-album-proto';
-  var picks = { source: 'device', sample: 60, chapter: 6, losses: 'rain', layout: 'centred', font: 'brush', edge: 'on', scheme: null, windowing: 'on', pasted: null,
+  var picks = { source: 'device', sample: 60, art: 'drawn', chapter: 6, losses: 'rain', layout: 'centred', font: 'brush', edge: 'on', scheme: null, windowing: 'on', pasted: null,
     dPose: 'wave', dFace: 'happy', dHat: 'season', dOutfit: 'none', dItem: 'none' };
   try { Object.assign(picks, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* fresh */ }
   function keep() { try { localStorage.setItem(STORE, JSON.stringify(picks)); } catch (e) { /* full or private */ } showPicks(); }
@@ -445,16 +502,17 @@
   }
 
   // ── Layout: a list of items with fixed heights, newest first ──
-  var H = { head: 324, seg: 184, mark: 176 };
+  var H = { head: 372, seg: 184, mark: 176 };
   var ITEMS = [], TOTAL = 0, PAPER_W = 360;
   function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
 
   function build() {
     var N = picks.chapter, shown = [], winsBefore = 0;
-    GAMES.forEach(function (g) {
+    GAMES.forEach(function (g, i) {
       var chapter = Math.floor(winsBefore / N) + 1;
       if (g.won) { chapter = Math.floor(winsBefore / N) + 1; winsBefore++; }
-      if (g.won || picks.losses === 'rain') shown.push(Object.assign({ chapter: chapter }, g));
+      // i: the game's place in history, oldest first, so a new win never changes an older segment's picture
+      if (g.won || picks.losses === 'rain') shown.push(Object.assign({ chapter: chapter, i: i }, g));
     });
     var wins = winsBefore;
     var newestWin = null;
@@ -485,21 +543,73 @@
   }
 
   // ── Drawing one item ──
-  function riverPiece(x0, xm, x1, h, W) {
+  function riverPiece(x0, xm, x1, h, W, it) {
     var a = x0 * W, m = xm * W, b = x1 * W;
     // 2px past each end, so neighbouring pieces overlap instead of leaving a hairline.
     var d = 'M' + f(a) + ' -2 L' + f(a) + ' 0 C' + f(a) + ' ' + f(h / 4) + ' ' + f(m) + ' ' + f(h / 4) + ' ' + f(m) + ' ' + f(h / 2)
       + ' C' + f(m) + ' ' + f(3 * h / 4) + ' ' + f(b) + ' ' + f(3 * h / 4) + ' ' + f(b) + ' ' + h + ' L' + f(b) + ' ' + (h + 2);
     return '<path class="river-wide" d="' + d + '" stroke-width="28"/><path class="river-core" d="' + d + '" stroke-width="10"/>'
-      + '<path class="river-ripple" d="M' + f(m - 8) + ' ' + f(h / 2 - 6) + ' q8 -3 16 0 M' + f(m - 4) + ' ' + f(h / 2 + 8) + ' q6 -2 12 0"/>';
+      + (part('water') ? riverTex(d, it) : '<path class="river-ripple" d="M' + f(m - 8) + ' ' + f(h / 2 - 6) + ' q8 -3 16 0 M' + f(m - 4) + ' ' + f(h / 2 + 8) + ' q6 -2 12 0"/>');
+  }
+  // The image tool's water over the river: one texture down the whole scroll,
+  // each piece's pattern moved up by its place, so it runs on without a seam.
+  function riverTex(d, it) {
+    var id = 'wp-' + it.k;
+    return '<defs><pattern id="' + id + '" href="#water-p" patternTransform="translate(0 ' + f(-(it.top % WATER_TILE)) + ')"/></defs>'
+      + '<path class="river-tex" d="' + d + '" stroke="url(#' + id + ')" stroke-width="26"/>';
+  }
+  // The water's pattern, once per set: the tile is a mask painted in the river's colour.
+  function waterDefs() {
+    var defs = $('defs'), old = defs.querySelectorAll('.water-def');
+    old.forEach(function (n) { n.remove(); });
+    if (!part('water')) return;
+    var T = WATER_TILE, ns = 'http://www.w3.org/2000/svg', box = document.createElementNS(ns, 'g');
+    box.innerHTML = '<mask id="water-m" class="water-def" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="' + T + '" height="' + T + '">'
+      + '<image href="' + partUrl('water', 'tile') + '" width="' + T + '" height="' + T + '" preserveAspectRatio="none"/></mask>'
+      + '<pattern id="water-p" class="water-def" patternUnits="userSpaceOnUse" width="' + T + '" height="' + T + '">'
+      + '<rect width="' + T + '" height="' + T + '" style="fill:var(--sc-river)" mask="url(#water-m)"/></pattern>';
+    while (box.firstChild) defs.appendChild(box.firstChild);
   }
   function scene(id, cx, cy, s, flip) {
     return '<g class="scene" transform="translate(' + f(cx) + ' ' + f(cy) + ') scale(' + (flip ? -s : s) + ' ' + s + ') translate(-60 -50)">' + ART[id] + '</g>';
   }
-  function artFor(g, season) {
-    var chars = Array.from(g.word);
-    for (var i = 0; i < chars.length; i++) if (PICTURE[chars[i]]) return { id: PICTURE[chars[i]], by: chars[i] };
+  // A segment's picture: a picture kanji's object, else one of its season's
+  // pieces. With an image-tool set, img names its piece (none: drawn).
+  function artFor(it) {
+    var g = it.g, season = it.season, chars = Array.from(g.word);
+    for (var i = 0; i < chars.length; i++) {
+      var id = PICTURE[chars[i]];
+      if (id) return { id: id, by: chars[i], img: part(id) ? id : null };
+    }
+    var mine = SET ? SEASON_PIECES[season.id].filter(part) : [];
+    if (mine.length) {
+      // in turn by the game's place in history, so neighbours differ
+      var n = mine[(g.i + Math.floor(hash(season.id + g.chapter) * mine.length)) % mine.length];
+      return { id: n, by: null, img: n };
+    }
     return { id: season.set[Math.floor(hash(g.word) * season.set.length)], by: null };
+  }
+  // An image-tool piece in the scenery box (120 × 100, scaled by s, centred on cx, cy).
+  function scenePic(name, cx, cy, s, flip) {
+    var p = part(name), k = Math.min(120 * s / p.w, 100 * s / p.h) * (FIT[p.place] || 1);
+    return pic(name, cx, p.place === 'sky' ? cy - 4 * s : cy + 46 * s, k, flip);
+  }
+  // Now and then a wisp of mist behind the scenery.
+  function mistPic(it, W) {
+    var key = it.g.key || it.g.word, have = MISTS.filter(part);
+    if (!have.length || hash(key + 'm') > 0.4) return '';
+    var name = have[Math.floor(hash(key + 'n') * have.length)], p = part(name);
+    return pic(name, W * (0.3 + hash(key + 'x') * 0.4), it.h * (0.25 + hash(key + 'y') * 0.5), W * (0.5 + hash(key + 'w') * 0.3) / p.w, hash(key + 'f') < 0.5, 'is-back');
+  }
+  // Now and then something by the river (rocks, grass, stones, ripples on it), on the bank away from the word.
+  function bankPic(it, bow, W, wordX) {
+    var key = it.g.key || it.g.word, have = BANKS.filter(part);
+    if (!have.length || hash(key + 'b') > 0.5) return '';
+    var name = have[Math.floor(hash(key + 'c') * have.length)], p = part(name);
+    // the river's middle at three fifths of the way down its lower curve
+    var x = (0.352 * bow + 0.648 * it.bx) * W, y = 0.788 * it.h, away = x / W < wordX ? -1 : 1;
+    if (name !== 'ripples') x += away * 24;
+    return pic(name, x, y + 8, Math.min(64 / p.w, 40 / p.h), away < 0);
   }
   function wordSize(len) { return len <= 1 ? 52 : len === 2 ? 44 : len === 3 ? 36 : 30; }
   // A segment is tall enough for its word and its seal with a clear gap
@@ -510,20 +620,21 @@
   }
 
   function drawSeg(it) {
-    var W = PAPER_W, h = it.h, g = it.g, L = picks.layout, art = artFor(g, it.season);
+    var W = PAPER_W, h = it.h, g = it.g, L = picks.layout, art = artFor(it);
     var wordX, artX, bow, s = Math.min(1.35, W / 290), artY = h / 2;
     if (L === 'centred') { wordX = it.side === 'R' ? 0.56 : 0.44; artX = it.side === 'R' ? 0.3 : 0.7; bow = it.side === 'R' ? 0.62 : 0.38; s *= 1.25; }
     else if (L === 'right') { wordX = 0.85; artX = 0.25; bow = 0.56; }
     else { wordX = it.side === 'R' ? 0.8 : 0.2; artX = it.side === 'R' ? 0.24 : 0.76; bow = it.side === 'R' ? 0.56 : 0.44; }
-    if (art.id === 'boat') { artX = bow; s *= 0.8; artY = h / 2 - 14 * s; }
+    if (art.id === 'boat') { artX = bow; s *= 0.8; artY = art.img ? h / 2 - 50 * s + 8 : h / 2 - 14 * s; }
     var flip = (L === 'alt' && it.side === 'L') !== (hash(g.word + 'f') < 0.3);
-    var svg = riverPiece(it.tx, bow, it.bx, h, W);
-    var sceneSvg = scene(art.id, artX * W, artY, s, flip);
+    var svg = riverPiece(it.tx, bow, it.bx, h, W, it);
+    var sceneSvg = art.img ? '' : scene(art.id, artX * W, artY, s, flip);
+    var pics = SET ? mistPic(it, W) + (art.img ? scenePic(art.img, artX * W, artY, s, flip) : '') + bankPic(it, bow, W, wordX) : '';
     var rain = '';
     if (!g.won) {
       var r = rng(Math.floor(hash(g.key) * 1e9));
       for (var i = 0; i < 26; i++) { var x = r() * W, y = r() * h; rain += 'M' + f(x) + ' ' + f(y) + ' l-5 14 '; }
-      rain = '<path class="rain" d="' + rain + '"/>';
+      rain = '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true"><path class="rain" d="' + rain + '"/></svg>';
     }
     var tintSide = L === 'centred' ? '50%' : (artX < 0.5 ? '15%' : '85%');
     var mode = MODES[g.mode] || MODES.main, len = Array.from(g.word).length;
@@ -531,7 +642,7 @@
     return '<div class="item' + (g.won ? '' : ' is-loss') + '" role="listitem" style="top:' + it.top + 'px;height:' + h + 'px;--sc-paper:' + wash(it.season) + ';background:var(--sc-paper)">'
       + '<button class="seg" type="button" data-k="' + it.k + '" style="height:' + h + 'px" aria-label="' + esc(label) + '">'
       + '<span class="tint" style="background:radial-gradient(ellipse 42% 40% at ' + tintSide + ' 50%, color-mix(in srgb, var(--sc-' + it.season.id + ') 28%, transparent), transparent)"></span>'
-      + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + svg + sceneSvg + rain + '</svg>'
+      + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + svg + sceneSvg + '</svg>' + pics + rain
       + '<span class="word" style="left:' + f(wordX * 100) + '%"><span class="v" lang="ja" style="font-size:' + wordSize(len) + 'px">' + esc(g.word) + '</span>'
       + '<span class="seal" lang="ja">' + esc(mode.badge) + '</span></span>'
       + '</button></div>';
@@ -597,30 +708,60 @@
     // the season above (newer) washes into the one below
     var bg = 'linear-gradient(to bottom, ' + wash(s) + ', ' + wash(it.below) + ')';
     var textPaper = 'color-mix(in srgb, ' + wash(s) + ' 25%, ' + wash(it.below) + ')';
-    var strokes = brush(W, y, it.chapter * 131 + 7, 14, '', ' fill="var(--sc-' + s.id + ')" fill-opacity="0.9"')
-      + brush(W, y + 4, it.chapter * 977 + 3, 4.5, 'wc');
+    // the painted stroke under the emblem, and a thin one in ink: drawn, or the image tool's, flipped by chapter
+    var thick = part('stroke'), thin = part('stroke-thin'), flipS = it.chapter % 2 ? ';transform:scaleX(-1)' : '';
+    var strokes = (thick ? '' : brush(W, y, it.chapter * 131 + 7, 14, '', ' fill="var(--sc-' + s.id + ')" fill-opacity="0.9"'))
+      + (thin ? '' : brush(W, y + 4, it.chapter * 977 + 3, 4.5, 'wc'));
+    var bars = (thick ? maskBar('stroke', thick, y, W, 12, 36, 'var(--sc-' + s.id + ')', 0.9, flipS) : '')
+      + (thin ? maskBar('stroke-thin', thin, y + 4, W, 4, 12, 'var(--sc-ink)', 0.38, flipS) : '');
+    var em = part('emblem-' + s.id);
     return '<div class="item" role="listitem" style="top:' + it.top + 'px;height:' + h + 'px;background:' + bg + ';--sc-paper:' + textPaper + '" aria-label="Chapter ' + it.chapter + ', ' + s.en + ' begins">'
-      + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + riverPiece(it.tx, (it.tx + it.bx) / 2, it.bx, h, W)
-      + '<g class="scene">' + strokes + '</g></svg>'
-      + '<span class="mark-emblem">' + emblem(s) + '</span>'
+      + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + riverPiece(it.tx, (it.tx + it.bx) / 2, it.bx, h, W, it)
+      + '<g class="scene">' + strokes + '</g></svg>' + bars
+      + (em ? emblemPic(s, em) : '<span class="mark-emblem">' + emblem(s) + '</span>')
       + '<span class="mark-text">Chapter ' + it.chapter + ' · ' + s.en + ' begins</span></div>';
+  }
+  // An image-tool brush stroke across the paper, its ink a mask in any colour,
+  // as tall as it is drawn at the paper's width (within least and most).
+  function maskBar(name, p, y, W, least, most, colour, op, flip) {
+    var u = partUrl(name, 'ink'), th = Math.max(least, Math.min(most, p.h * W * 0.92 / p.w));
+    return '<i class="mark-stroke" style="top:' + f(y - th / 2) + 'px;height:' + f(th) + 'px;background:' + colour + ';opacity:' + op + flip
+      + ';-webkit-mask-image:url(' + u + ');mask-image:url(' + u + ')"></i>';
+  }
+  // An image-tool emblem, its season's kanji written over its plain centre:
+  // in the season's deep colour where that centre is light, else white. The
+  // emblem is the same picture in both schemes, so its kanji is too.
+  var EM_DEEP = { spring: C.sakura[700], summer: C.ai[800], autumn: C.vermilion[800], winter: C.ai[700] };
+  function emblemPic(s, p) {
+    var S = 96, w = p.w >= p.h ? S : S * p.w / p.h, h = p.w >= p.h ? S * p.h / p.w : S, t = p.text || { x: 0.5, y: 0.5, size: 0.3, light: true };
+    return '<span class="mark-emblem is-img" style="width:' + f(w) + 'px;height:' + f(h) + 'px;margin:' + f(-60 + (S - h) / 2) + 'px 0 0 ' + f(-w / 2) + 'px">'
+      + '<img src="' + partUrl('emblem-' + s.id, 'obj') + '" alt="" decoding="async">'
+      + '<span class="em-text" lang="ja" style="left:' + f(t.x * 100) + '%;top:' + f(t.y * 100) + '%;font-size:' + f(t.size * Math.min(w, h)) + 'px;color:' + (t.light ? EM_DEEP[s.id] : C.white) + '">' + s.ja + '</span></span>';
   }
   function drawHead(it) {
     var W = PAPER_W, h = it.h, feet = 214, k = it.newest ? Array.from(it.newest.word)[0] : '字';
     var season = SEASONS[(it.chapter - 1) % 4];
-    var river = '<ellipse class="river-wide" cx="' + f(W / 2) + '" cy="' + (feet + 76) + '" rx="22" ry="6" stroke-width="10"/>'
-      + '<path class="river-wide" d="M' + f(W / 2) + ' ' + (feet + 80) + ' C' + f(W / 2) + ' ' + (feet + 96) + ' ' + f(it.bx * W) + ' ' + (h - 20) + ' ' + f(it.bx * W) + ' ' + h + '" stroke-width="28"/>'
-      + '<path class="river-core" d="M' + f(W / 2) + ' ' + (feet + 80) + ' C' + f(W / 2) + ' ' + (feet + 96) + ' ' + f(it.bx * W) + ' ' + (h - 20) + ' ' + f(it.bx * W) + ' ' + h + '" stroke-width="10"/>';
+    var pool = part('pool'), hills = part('hills');
+    // the image tool's pool sits under the caption, and the river flows out of its middle
+    var poolK = pool ? 112 / pool.w : 0, poolTop = 288, poolH = pool ? pool.h * poolK : 0;
+    var y0 = pool ? poolTop + poolH / 2 : feet + 80;
+    var rd = 'M' + f(W / 2) + ' ' + f(y0) + ' C' + f(W / 2) + ' ' + f(y0 + 16) + ' ' + f(it.bx * W) + ' ' + (h - 20) + ' ' + f(it.bx * W) + ' ' + h;
+    var river = (pool ? '' : '<ellipse class="river-wide" cx="' + f(W / 2) + '" cy="' + (feet + 76) + '" rx="22" ry="6" stroke-width="10"/>')
+      + '<path class="river-wide" d="' + rd + '" stroke-width="28"/><path class="river-core" d="' + rd + '" stroke-width="10"/>'
+      + (part('water') ? riverTex(rd, it) : '');
     var hill = '<ellipse class="wa" cx="' + f(W / 2) + '" cy="' + feet + '" rx="' + f(W * 0.36) + '" ry="22"/>'
-      + '<path class="wa" d="M0 ' + (feet - 30) + ' Q' + f(W * 0.2) + ' ' + (feet - 80) + ' ' + f(W * 0.36) + ' ' + (feet - 20) + ' L0 ' + (feet + 10) + 'Z"/>'
-      + '<path class="wa" d="M' + W + ' ' + (feet - 40) + ' Q' + f(W * 0.78) + ' ' + (feet - 100) + ' ' + f(W * 0.62) + ' ' + (feet - 20) + ' L' + W + ' ' + (feet + 10) + 'Z"/>';
+      + (hills ? '' : '<path class="wa" d="M0 ' + (feet - 30) + ' Q' + f(W * 0.2) + ' ' + (feet - 80) + ' ' + f(W * 0.36) + ' ' + (feet - 20) + ' L0 ' + (feet + 10) + 'Z"/>'
+      + '<path class="wa" d="M' + W + ' ' + (feet - 40) + ' Q' + f(W * 0.78) + ' ' + (feet - 100) + ' ' + f(W * 0.62) + ' ' + (feet - 20) + ' L' + W + ' ' + (feet + 10) + 'Z"/>');
+    // the image tool's far hills behind the Daruma, and the pool the river starts from at its feet
+    var pics = (hills ? pic('hills', W / 2, feet - 40, W / hills.w, false, 'is-back') : '')
+      + (pool ? pic('pool', W / 2, poolTop + poolH, poolK, false) : '');
     var cap = it.wins
       ? '<div class="c1">Chapter ' + it.chapter + ' · <span lang="ja">' + season.ja + '</span> ' + season.en + ' · ' + it.inChapter + ' of ' + picks.chapter + '</div>'
         + '<div class="c2">' + it.wins + ' words won' + (it.newest ? ' · newest <span lang="ja">' + esc(it.newest.word) + '</span>' : '') + '</div>'
       : '<div class="c1">No wins yet</div>';
     var first = ITEMS[1] && ITEMS[1].season;
     return '<div class="item" role="listitem" style="top:0;height:' + h + 'px;background:linear-gradient(to bottom, var(--sc-paper-base) 55%, ' + wash(first) + ')">'
-      + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + hill + river + '</svg>'
+      + '<svg class="layer ink" viewBox="0 0 ' + W + ' ' + h + '" aria-hidden="true">' + hill + river + '</svg>' + pics
       + '<div class="head-daruma ink">' + daruma(k, season.id) + '</div>'
       + '<div class="head-cap">' + cap + '</div>'
       + (it.total ? '' : '<div class="empty" style="top:' + (h + 24) + 'px">Nothing here yet. Paste your save, or pick Sample.</div>')
@@ -747,6 +888,7 @@
     var lines = [
       'Kanjiru album picks (' + ymd(new Date()) + ')',
       'History: ' + label('source') + (picks.source === 'sample' ? ', ' + picks.sample + ' wins' : '') + ' (' + GAMES.length + ' games, ' + wins + ' wins)',
+      'Art: ' + label('art'),
       'Chapter length: ' + picks.chapter + ' wins',
       'Losses: ' + label('losses'),
       'Layout: ' + label('layout'),
@@ -778,7 +920,7 @@
   });
   var lastFocus = null;
   function openCard(it, from) {
-    var g = it.g, F = facts(g), mode = MODES[g.mode] || MODES.main, art = artFor(g, it.season);
+    var g = it.g, F = facts(g), mode = MODES[g.mode] || MODES.main, art = artFor(it);
     var result = g.won ? 'Won in ' + g.guesses + ' of ' + mode.rows : g.gaveUp ? 'Gave up' : 'Not solved';
     var html = '<button class="btn card-x" type="button" id="card-close" aria-label="Close">✕</button>'
       + '<div><span class="badge" lang="ja" style="background:' + mode.seal + '">' + mode.badge + '</span>Kanjiru ' + mode.name + '</div>'
@@ -828,6 +970,38 @@
     }
     $('paste-box').hidden = picks.source !== 'paste';
     $('sample-box').hidden = picks.source !== 'sample';
+  }
+  // The Art switch: Drawn, or a set from review/album-art/sets.json.
+  function loadSet(done) {
+    var meta = SETS.filter(function (s) { return s.id === picks.art; })[0];
+    var ready = function () { applyArt(); done(); };
+    if (!meta) { SET = null; ready(); return; }
+    if (SET_CACHE[meta.id]) { SET = SET_CACHE[meta.id]; ready(); return; }
+    fetch('album-art/' + encodeURIComponent(meta.id) + '/parts.json?v=' + meta.v).then(function (r) { return r.json(); })
+      .then(function (parts) { SET = SET_CACHE[meta.id] = { id: meta.id, v: meta.v, parts: parts, missing: meta.missing || [] }; ready(); })
+      .catch(function () { SET = null; ready(); });
+  }
+  function applyArt() {
+    var sc = $('scroll'), r = part('roller'), b = part('brocade');
+    sc.classList.toggle('is-img-roller', !!r);
+    sc.classList.toggle('is-img-mount', !!b);
+    if (r) {
+      // the knobs keep their shape at the roller's height; the rod stretches
+      var h = 28, k = h / r.h, sl = r.slice || [Math.round(r.w * 0.12), Math.round(r.w * 0.12)];
+      sc.style.setProperty('--roller-img', 'url(' + partUrl('roller', 'obj') + ')');
+      sc.style.setProperty('--roller-ls', sl[0]); sc.style.setProperty('--roller-rs', sl[1]);
+      sc.style.setProperty('--roller-l', f(sl[0] * k) + 'px'); sc.style.setProperty('--roller-r', f(sl[1] * k) + 'px');
+      sc.style.setProperty('--roller-h', h + 'px');
+    }
+    if (b) sc.style.setProperty('--brocade', 'url(' + partUrl('brocade', 'tile') + ')');
+    waterDefs();
+    var st = $('art-status');
+    if (!SETS.length) st.textContent = 'No image-tool sets yet. Make sheets with docs/SCENERY-PROMPTS.md, save them in review/album-art/<set>/, and ask Claude to cut them.';
+    else if (!SET) st.textContent = 'Drawn: the placeholder SVG pieces.';
+    else {
+      var n = Object.keys(SET.parts).length, miss = SET.missing;
+      st.textContent = SET.id + ': ' + n + ' pieces from the image tool' + (miss.length ? '; ' + miss.length + ' still drawn (' + miss.slice(0, 6).join(', ') + (miss.length > 6 ? '…' : '') + ').' : ', none drawn.');
+    }
   }
   function applyScheme() {
     var s = picks.scheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -888,16 +1062,19 @@
     fetch('../data/game/idioms.json').then(function (r) { return r.json(); }),
     fetch('../data/game/kanji.json').then(function (r) { return r.json(); }),
     fetch('mascot-art/parts/parts.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-    fetch('mascot-art/tuning.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+    fetch('mascot-art/tuning.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }),
+    fetch('album-art/sets.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
   ]).then(function (res) {
     DATA = { answers: res[0], idioms: res[1], kanji: res[2] };
-    PARTS = res[3]; TUNE = res[4] || {};
+    PARTS = res[3]; TUNE = res[4] || {}; SETS = Array.isArray(res[5]) ? res[5] : [];
     if (picks.source === 'device' && !deviceHistory() && !picks.pasted) {
       picks.source = 'sample';
       $('c-source').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.v === 'sample')); });
       applyClasses();
     }
-    rebuild();
+    if (picks.art !== 'drawn' && !SETS.some(function (s) { return s.id === picks.art; })) picks.art = 'drawn';
+    seg('c-art', 'art', [['drawn', 'Drawn']].concat(SETS.map(function (s) { return [s.id, s.id]; })), function () { loadSet(redraw); });
+    loadSet(rebuild);
   }).catch(function (e) { $('source-status').textContent = 'Could not load the game data: ' + e.message; console.error(e); });
 
   window.albumProto = { items: function () { return ITEMS; }, games: function () { return GAMES; }, render: render };   // for the console

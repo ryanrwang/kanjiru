@@ -8,6 +8,14 @@ api/codes/
 # Local archive: drafts and rejected assets, kept in Dropbox only (never committed or deployed)
 archive/
 
+# Album scenery (step 10.3b): the image tool's sheets and the cutter's previews
+# stay out of Git; the originals live in Dropbox, archive/album-art/<tool>/<set>/.
+# Only each set's parts/ and parts.json are committed.
+review/album-art/*/*.png
+review/album-art/*/*.jpg
+review/album-art/*/*.jpeg
+review/album-art/*/*.webp
+
 # Source dictionaries downloaded by tools/build_data.py (large, re-downloadable)
 tools/sources/
 

@@ -47,7 +47,7 @@ You: review words  (any time; the game only uses words marked Keep)
   2. ~~The Apps page card (item 4 of step 8b).~~ Done 2026-11-11 (Clearful PR #11).
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
-- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done; 10.4c (Idioms' harder keys and timer, from the first playtest) merged 2026-12-19 (PR #43); next is 10.3, the album: its concept changed to a picture scroll on 2026-12-19, its prototype (10.3p, `review/album.html`, PR #44) is done, and **the scenery art (10.3b) is next**, before the build. 10.4b (Idioms with parts) is only a future idea now, not planned (2026-12-19). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
+- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done; 10.4c (Idioms' harder keys and timer, from the first playtest) merged 2026-12-19 (PR #43); next is 10.3, the album: its concept changed to a picture scroll on 2026-12-19, its prototype (10.3p, `review/album.html`, PR #44) is done, and **the scenery art (10.3b) is under way** (prompts, cutter and the prototype's Art switch done; the sheets are the user's next step), before the build. 10.4b (Idioms with parts) is only a future idea now, not planned (2026-12-19). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
 - **Waiting: step 9, the audit follow-ups (agreed 2026-11-11).** Four PRs, planned in full below. 9.1 (tests before every deploy) is small and worth doing before step 10; 9.4 comes before kanji fonts.
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
 - **Words:** 448 answers from 598 Keep words (2026-12-18, after 10 came in with the added JLPT levels: 自分's 分, 無理's 無 …) are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
@@ -390,9 +390,11 @@ A dev page, `review/mascot.html`, like `review/hint-art.html`: a few styles for 
 
 **Decided (user, 2026-12-19):** the Daruma wears the newest win's first kanji. **Still to confirm in the build:** the user's picks above (losses, 6 wins a chapter against the 20 first planned, vertical on a desktop).
 
-### 10.3b Scenery art (after the prototype; next up)
+### 10.3b Scenery art (after the prototype; in progress)
 
 Like 10.3a's Daruma: prompts for an image tool's ink-wash sprite sheet (each picture kanji's object, each season's set, the river's pieces, the rollers, the four season emblems), cut into layers with anchors. **Compare, don't replace (user, 2026-12-19):** the user likes the drawn SVG pieces too, so the prototype gets an Art switch (Drawn / Image tool) to compare both before one is picked.
+
+**Started 2026-12-19:** the user confirmed the prototype's picks (losses rainy and faded, 6 wins a chapter, vertical on a desktop) and asked to try several styles. Done: the prompts (`docs/SCENERY-PROMPTS.md`: five sheets, three styles), the cutter (`review/album-art/cut.py`) and the Art switch, checked with made-up test sheets. **Next:** the user makes the sheets (season sheets first, in each style to try) and saves them in `review/album-art/<set>/`; Claude cuts them, checks each cut, and the user compares the sets with the drawn pieces on the prototype and picks one. **2026-12-20:** the first set is in, `sumi-e-transparent` (six transparent sheets of six from Gemini; the cutter now reads a sheet's own transparency, and the album's header got taller so the pool sits under its caption); the user is comparing it. Sheets 07 and 08 (2026-12-20) gave it the last ten pieces, so it has all 46. The pieces are written as WebP (transparency kept), and the sheets themselves stay out of Git: the originals are in Dropbox, `archive/album-art/gemini-spot/Sumi-e-Transparent/`.
 
 ### 10.3 Album: the picture scroll, its shop and the mascot
 
