@@ -48,34 +48,48 @@
      --tc: the ramp's colour now. */
   .demo .board-row.is-timed { position: relative; isolation: isolate; }
   .timer { position: absolute; pointer-events: none; }
-  .timer-num { position: absolute; left: calc(100% + var(--spacing-sm)); top: 50%; transform: translateY(-50%); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; color: var(--tc); min-width: var(--spacing-lg); }
-  .no-num .timer-num { display: none; }
+  .timer-num { position: absolute; left: calc(100% + var(--spacing-sm)); top: 50%; transform: translateY(-50%); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; line-height: 1; color: var(--tc); min-width: var(--spacing-xl); text-align: center; }
+  .no-num .timer-num, .t-ring .timer-num, .t-chess .timer-num { display: none; }
 
   /* 1 Drain: a tint over the row that shrinks from the right. */
-  .t-drain .timer { inset: calc(var(--spacing-xs) * -1); border-radius: var(--radius-md); background: color-mix(in srgb, var(--tc) 24%, transparent); clip-path: inset(0 calc((1 - var(--left)) * 100%) 0 0 round var(--radius-md)); z-index: 1; }
+  .t-drain .timer { inset: calc(var(--spacing-xs) * -1); border-radius: var(--radius-md); background: color-mix(in srgb, var(--tc) 45%, transparent); clip-path: inset(0 calc((1 - var(--left)) * 100%) 0 0 round var(--radius-md)); z-index: 1; }
 
   /* 2 Underline: a bar under the row that shrinks to its middle. */
-  .t-under .timer { left: 0; right: 0; bottom: calc(var(--spacing-xs) * -1 - var(--stroke-thick)); height: var(--stroke-thick); border-radius: var(--radius-sm); background: var(--tc); transform: scaleX(var(--left)); transform-origin: center; }
+  .t-under .timer { left: 0; right: 0; bottom: calc(var(--spacing-sm) * -1 - var(--spacing-xs)); height: var(--spacing-xs); border-radius: var(--radius-sm); background: var(--tc); transform: scaleX(var(--left)); transform-origin: center; }
 
   /* 3 Outline: a line round the row, drawn away (SVG, set in JS). */
   .t-outline .timer { inset: calc(var(--spacing-xs) * -1); overflow: visible; }
-  .t-outline .timer rect { fill: none; stroke: var(--tc); stroke-width: var(--stroke-thick); stroke-linecap: round; }
+  .t-outline .timer rect { fill: none; stroke: var(--tc); stroke-width: var(--spacing-xs); stroke-linecap: round; }
 
   /* 4 Hourglass: each cell empties in turn, last cell first, its tint
      sinking (--c: that cell's own share left). */
   .t-sand .is-timed .tile.is-cell { position: relative; overflow: hidden; }
-  .t-sand .is-timed .tile.is-cell::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--tc) 30%, transparent); clip-path: inset(calc((1 - var(--c, 0)) * 100%) 0 0 0); pointer-events: none; }
+  .t-sand .is-timed .tile.is-cell::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--tc) 50%, transparent); clip-path: inset(calc((1 - var(--c, 0)) * 100%) 0 0 0); pointer-events: none; }
 
   /* 5 Sweep: a clock hand's wedge over the row. */
-  .t-sweep .timer { inset: calc(var(--spacing-xs) * -1); border-radius: var(--radius-md); background: conic-gradient(from 0deg, color-mix(in srgb, var(--tc) 26%, transparent) calc(var(--left) * 360deg), transparent 0); z-index: 1; }
+  .t-sweep .timer { inset: calc(var(--spacing-xs) * -1); border-radius: var(--radius-md); background: conic-gradient(from 0deg, color-mix(in srgb, var(--tc) 45%, transparent) calc(var(--left) * 360deg), transparent 0); z-index: 1; }
 
   /* 6 Edge glow: the cells' edges take the colour, stronger as it runs out. */
-  .t-glow .is-timed .tile.is-cell { border-color: var(--tc); box-shadow: 0 0 calc((1 - var(--left)) * var(--spacing-md)) color-mix(in srgb, var(--tc) calc((1 - var(--left)) * 70%), transparent); }
+  .t-glow .is-timed .tile.is-cell { border-color: var(--tc); border-width: var(--stroke-thick); box-shadow: 0 0 calc((1 - var(--left)) * var(--spacing-md)) color-mix(in srgb, var(--tc) calc((1 - var(--left)) * 70%), transparent); }
 
   /* 7 Frame bar: a thin bar along the cells' tops, one segment a cell,
      the last cell's first to go. */
   .t-ticks .is-timed .tile.is-cell { position: relative; }
-  .t-ticks .is-timed .tile.is-cell::before { content: ''; position: absolute; left: var(--spacing-xs); right: var(--spacing-xs); top: var(--spacing-xs); height: var(--stroke-thick); border-radius: var(--radius-sm); background: var(--tc); transform: scaleX(var(--c, 0)); transform-origin: left; }
+  .t-ticks .is-timed .tile.is-cell::before { content: ''; position: absolute; left: var(--spacing-xs); right: var(--spacing-xs); top: var(--spacing-xs); height: var(--spacing-xs); border-radius: var(--radius-sm); background: var(--tc); transform: scaleX(var(--c, 0)); transform-origin: left; }
+
+  /* 8 Ring: a round clock beside the row, its ring running down, the
+     seconds inside. */
+  .t-ring .timer { left: calc(100% + var(--spacing-sm)); top: 50%; transform: translateY(-50%); width: var(--board-cell); height: var(--board-cell); }
+  .t-ring .timer svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+  .t-ring .timer circle { fill: none; stroke-width: var(--spacing-xs); }
+  .t-ring .timer .ring-track { stroke: var(--color-border-subtle); }
+  .t-ring .timer .ring-run { stroke: var(--tc); stroke-linecap: round; }
+  .t-ring .timer b { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--font-size-md); font-variant-numeric: tabular-nums; color: var(--tc); }
+
+  /* 9 Chess clock: a pill above the row, the time as 0:14, its fill
+     running down. */
+  .t-chess .board-row.is-timed { margin-top: calc(var(--spacing-xl) + var(--spacing-xs)); }
+  .t-chess .timer { left: 50%; bottom: calc(100% + var(--spacing-xs)); transform: translateX(-50%); min-width: var(--spacing-2xl); padding: var(--spacing-xs) var(--spacing-md); border-radius: var(--radius-full); border: var(--stroke-thick) solid var(--tc); background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 35%, transparent) calc(var(--left) * 100%), transparent 0); color: var(--color-text-primary); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; text-align: center; line-height: 1.2; }
 
   /* The last seconds: a slow pulse (optional). */
   .pulse.is-late .board-row.is-timed { animation: timer-late var(--transition-long) var(--transition-ease) infinite alternate; }
@@ -125,7 +139,9 @@
     { id: 'sand',    name: 'Hourglass', note: 'Each cell empties in turn, its tint sinking, last cell first.' },
     { id: 'sweep',   name: 'Sweep',     note: 'A clock hand’s wedge over the row.' },
     { id: 'glow',    name: 'Edge glow', note: 'The cells’ edges take the colour, glowing more as time runs out.' },
-    { id: 'ticks',   name: 'Cell bars', note: 'A bar on each cell’s top, the last cell’s going first.' }
+    { id: 'ticks',   name: 'Cell bars', note: 'A bar on each cell’s top, the last cell’s going first.' },
+    { id: 'ring',    name: 'Ring',      note: 'A round clock beside the row, the seconds inside.' },
+    { id: 'chess',   name: 'Chess clock', note: 'A pill over the row, 0:14 counting down, its fill running out.' }
   ];
   // A ramp: colour stops from full time (first) to none (last), as token
   // names, read in each scheme's column.
@@ -250,6 +266,9 @@
           var rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
           t.append(rect);
         }
+        if (st.id === 'ring') {
+          t.innerHTML = '<svg viewBox="0 0 40 40"><circle class="ring-track" cx="20" cy="20" r="17"/><circle class="ring-run" cx="20" cy="20" r="17"/></svg><b></b>';
+        }
         var num = document.createElement('span'); num.className = 'timer-num';
         timed.append(t, num);
         board.append(scored, timed, row('is-blank', [tile('is-blank'), tile('is-blank'), tile('is-blank'), tile('is-blank')]));
@@ -286,6 +305,14 @@
       x.d.classList.toggle('is-late', left > 0 && secs <= 5);
       x.d.classList.toggle('is-up', left === 0);
       x.num.textContent = left > 0 ? secs : '0';
+      if (x.st.id === 'ring') {
+        var per0 = 2 * Math.PI * 17;
+        var run = x.timer.querySelector('.ring-run');
+        run.setAttribute('stroke-dasharray', per0);
+        run.setAttribute('stroke-dashoffset', per0 * used);
+        x.timer.querySelector('b').textContent = left > 0 ? secs : '0';
+      }
+      if (x.st.id === 'chess') x.timer.textContent = '0:' + String(left > 0 ? secs : 0).padStart(2, '0');
       // Per cell: the last cell's share goes first.
       var n = x.tiles.length;
       x.tiles.forEach(function (tl, i) { tl.style.setProperty('--c', Math.max(0, Math.min(1, left * n - i))); });
