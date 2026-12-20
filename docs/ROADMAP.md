@@ -2,7 +2,7 @@
 
 The big steps from here to launch, in order, each with a prompt to start its own thread in `D:\Dropbox\Clearful\apps\kanjiru`. Tick a step off here when it merges.
 
-Last updated: 2026-12-19.
+Last updated: 2026-12-20.
 
 ## Done
 
@@ -47,7 +47,7 @@ You: review words  (any time; the game only uses words marked Keep)
   2. ~~The Apps page card (item 4 of step 8b).~~ Done 2026-11-11 (Clearful PR #11).
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
-- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done; 10.4c (Idioms' harder keys and timer, from the first playtest) is being built, then 10.3, the album: its concept changed to a picture scroll on 2026-12-19, its prototype (10.3p, `review/album.html`) is done, and the scenery art (10.3b) comes before the build. 10.4b (Idioms with parts) is only a future idea now, not planned (2026-12-19). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
+- **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done; 10.4c (Idioms' harder keys and timer, from the first playtest) merged 2026-12-19 (PR #43); next is 10.3, the album: its concept changed to a picture scroll on 2026-12-19, its prototype (10.3p, `review/album.html`, PR #44) is done, and **the scenery art (10.3b) is next**, before the build. 10.4b (Idioms with parts) is only a future idea now, not planned (2026-12-19). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
 - **Waiting: step 9, the audit follow-ups (agreed 2026-11-11).** Four PRs, planned in full below. 9.1 (tests before every deploy) is small and worth doing before step 10; 9.4 comes before kanji fonts.
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
 - **Words:** 448 answers from 598 Keep words (2026-12-18, after 10 came in with the added JLPT levels: 自分's 分, 無理's 無 …) are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
@@ -365,9 +365,9 @@ Data only (`tools/`, `data/`). The full JMdict (pinned, like the others) for 四
 
 **Not planned (2026-12-19, the user's call): kept only for reference, as an idea for later.** A version of Idioms where each kanji is built from parts on a parts keyboard, like Classic, instead of tapped whole: scoring stays per kanji, with the part mark. Classic Hard already assembles typed parts into real kanji (`realKanji`), so the engine has the main piece. The cost: idioms have 4 to 19 parts (about 9), so a guess is about 10 taps, and the keyboard needs more parts. If it's ever picked up: a third switch (Parts), or in place of Idioms' Hard.
 
-### 10.4c Idioms: harder keys and the timer (agreed 2026-12-19, building)
+### 10.4c Idioms: harder keys and the timer (merged 2026-12-19, PR #43)
 
-**From the first playtest (2026-12-19):** Idioms is too easy for a player who knows the idiom, as its four kanji are easy to spot among the 24 keys. The user wants it both harder and more exciting. The decisions are in docs/DESIGN.md, "Idioms: harder keys and the timer". Built on `claude/idiom-timer`, in this order:
+**From the first playtest (2026-12-19):** Idioms is too easy for a player who knows the idiom, as its four kanji are easy to spot among the 24 keys. The user wants it both harder and more exciting. The decisions are in docs/DESIGN.md, "Idioms: harder keys and the timer". Merged 2026-12-19 (PR #43), built in this order:
 
 1. **Timer playground** (`review/timer.html`): ways to show the clock over the row it times and colour ramps, light and dark, phone and desktop, for the user to pick.
 2. **Harder decoys, still 24 keys** (built 2026-12-19): kanji of idioms sharing a kanji with the answer, lookalikes, more numerals when the answer has one; the mix in `rules.js` `kanjiKeys`. A dev page of sample keyboards to judge them, `review/keys.html`.
@@ -390,7 +390,7 @@ A dev page, `review/mascot.html`, like `review/hint-art.html`: a few styles for 
 
 **Decided (user, 2026-12-19):** the Daruma wears the newest win's first kanji. **Still to confirm in the build:** the user's picks above (losses, 6 wins a chapter against the 20 first planned, vertical on a desktop).
 
-### 10.3b Scenery art (after the prototype)
+### 10.3b Scenery art (after the prototype; next up)
 
 Like 10.3a's Daruma: prompts for an image tool's ink-wash sprite sheet (each picture kanji's object, each season's set, the river's pieces, the rollers, the four season emblems), cut into layers with anchors. **Compare, don't replace (user, 2026-12-19):** the user likes the drawn SVG pieces too, so the prototype gets an Art switch (Drawn / Image tool) to compare both before one is picked.
 
