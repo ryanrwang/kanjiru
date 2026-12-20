@@ -464,7 +464,7 @@
     var segIdx = 0;
     for (var j = shown.length - 1; j >= 0; j--) {
       var g = shown[j];
-      ITEMS.push({ type: 'seg', h: H.seg, g: g, side: segIdx % 2 ? 'L' : 'R', season: SEASONS[(g.chapter - 1) % 4], n: segIdx });
+      ITEMS.push({ type: 'seg', h: segHeight(g.word), g: g, side: segIdx % 2 ? 'L' : 'R', season: SEASONS[(g.chapter - 1) % 4], n: segIdx });
       segIdx++;
       var next = shown[j - 1];
       if (!next || next.chapter !== g.chapter) ITEMS.push({ type: 'mark', h: H.mark, chapter: g.chapter, season: SEASONS[(g.chapter - 1) % 4],
@@ -502,11 +502,17 @@
     return { id: season.set[Math.floor(hash(g.word) * season.set.length)], by: null };
   }
   function wordSize(len) { return len <= 1 ? 52 : len === 2 ? 44 : len === 3 ? 36 : 30; }
+  // A segment is tall enough for its word and its seal with a clear gap
+  // (at least 48px above and below), so two long words never run together.
+  function segHeight(word) {
+    var len = Array.from(word).length, block = len * wordSize(len) * 1.22 + 8 + 24;
+    return Math.max(H.seg, Math.ceil((block + 96) / 4) * 4);
+  }
 
   function drawSeg(it) {
     var W = PAPER_W, h = it.h, g = it.g, L = picks.layout, art = artFor(g, it.season);
     var wordX, artX, bow, s = Math.min(1.35, W / 290), artY = h / 2;
-    if (L === 'centred') { wordX = 0.5; artX = it.side === 'R' ? 0.3 : 0.7; bow = it.side === 'R' ? 0.62 : 0.38; s *= 1.25; }
+    if (L === 'centred') { wordX = it.side === 'R' ? 0.56 : 0.44; artX = it.side === 'R' ? 0.3 : 0.7; bow = it.side === 'R' ? 0.62 : 0.38; s *= 1.25; }
     else if (L === 'right') { wordX = 0.85; artX = 0.25; bow = 0.56; }
     else { wordX = it.side === 'R' ? 0.8 : 0.2; artX = it.side === 'R' ? 0.24 : 0.76; bow = it.side === 'R' ? 0.56 : 0.44; }
     if (art.id === 'boat') { artX = bow; s *= 0.8; artY = h / 2 - 14 * s; }
