@@ -533,6 +533,7 @@
       darumaHead:   primitives.size[216],
       darumaShop:   s[128],
       daruma:       s[56],   // the play page's album card
+      newsHero:     s[96],   // What's new: a hero card's picture
       // (darumaCard: the result card and the shop preview stage)
       darumaCard:   s[80],
       strokeBox:    s[96]

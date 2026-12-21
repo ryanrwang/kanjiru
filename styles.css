@@ -19,11 +19,11 @@ html { scrollbar-gutter: stable; }
    room, which shows the root's background: while either shows, the root
    takes the same dimming over the page, so the whole screen dims
    (2026-11-11; seen with classic scrollbars, as on Windows). */
-html:has(.head-tip) { --gutter-dim: color-mix(in srgb, var(--color-bg-overlay) calc(var(--opacity-soft) * 100%), transparent); }
+html:is(:has(.head-tip), :has(.tour-target)) { --gutter-dim: color-mix(in srgb, var(--color-bg-overlay) calc(var(--opacity-soft) * 100%), transparent); }
 /* After the tip's, so a modal opened over a tip dims the gutter as its own
    backdrop does. */
 html:has(dialog:modal) { --gutter-dim: var(--color-bg-overlay); }
-html:is(:has(dialog:modal), :has(.head-tip)) {
+html:is(:has(dialog:modal), :has(.head-tip), :has(.tour-target)) {
   background: linear-gradient(var(--gutter-dim), var(--gutter-dim)), var(--color-bg-page);
 }
 
@@ -6616,4 +6616,178 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   .strokes.is-playing .stroke,
   .strokes.is-playing .stroke-n { animation: none; }
   .album-card:hover, .album-card:active { transform: none; }
+}
+
+/* What's new (js/news.js): a sheet with a hero card per new thing, its
+   picture big on a ground of its own (the shrine's vermilion, the two
+   modes' colours, the album's paper), its name and line under it; then
+   Close and Show me. */
+.news-sheet .sheet-body { gap: var(--spacing-md); }
+.news-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.news-card {
+  overflow: hidden;
+  border: var(--stroke-thin) solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-surface);
+}
+.news-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  height: var(--layout-newsHero);
+  padding: var(--spacing-sm);
+  background: var(--color-bg-sunken);
+}
+.news-card.is-omikuji .news-hero {
+  background: linear-gradient(180deg, var(--color-shrine-hero), var(--color-shrine-heroDeep));
+}
+.news-card.is-modes .news-hero {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--color-seal-ai-bg) calc(var(--opacity-faint) * 100%), var(--color-bg-sunken)),
+    color-mix(in srgb, var(--color-seal-matcha-bg) calc(var(--opacity-faint) * 100%), var(--color-bg-sunken)));
+}
+.news-card.is-album .news-hero { background: var(--color-scroll-paper); }
+.news-omikuji, .news-daruma { display: flex; height: 100%; }
+.news-omikuji svg, .news-daruma svg { height: 100%; width: auto; }
+/* The shrine's box, sitting in the hero rather than filling its own stage. */
+.news-omikuji .omikuji-art { position: static; inset: auto; }
+.news-seals { display: flex; gap: var(--spacing-md); }
+.news-seals .play-seal { font-size: var(--font-size-2xl); }
+.news-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md);
+}
+.news-name {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+.news-desc {
+  font-size: var(--font-size-xs);
+  line-height: var(--font-lineHeight-normal);
+  color: var(--color-text-secondary);
+}
+/* Close and Show me stay at the sheet's foot while the cards scroll under
+   them, on a short screen. */
+.news-actions {
+  position: sticky;
+  bottom: 0;
+  justify-content: flex-end;
+  margin: 0 calc(var(--spacing-lg) * -1) calc(var(--spacing-lg) * -1);
+  padding: var(--spacing-md) var(--spacing-lg) var(--spacing-lg);
+  background: linear-gradient(transparent, var(--color-bg-raised) var(--spacing-md));
+}
+
+/* Its tour: the page dims round one thing (.tour-target, a shadow as big
+   as the screen, like the shrine's spotlight), with a tip beside it,
+   its arrow at the thing's middle (--arrow-x). A clear veil between them
+   keeps taps for the tip. */
+.tour-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+}
+.tour-target {
+  position: relative;
+  z-index: 11;
+  outline: var(--stroke-thick) solid var(--color-border-focus);
+  outline-offset: var(--spacing-xs);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--color-bg-overlay) calc(var(--opacity-soft) * 100%), transparent);
+  animation: tour-dim var(--transition-sheetIn) var(--transition-ease) both;
+}
+/* The rest lit with it, later in the page: over its dimming. */
+.tour-also {
+  position: relative;
+  z-index: 11;
+  outline: var(--stroke-thick) solid var(--color-border-focus);
+  outline-offset: var(--spacing-xs);
+}
+@keyframes tour-dim {
+  from { box-shadow: 0 0 0 100vmax transparent; outline-color: transparent; }
+}
+.tour-tip {
+  --tour-gap: var(--spacing-md);
+  --tour-margin: var(--spacing-md);
+  --tour-bg: var(--color-bg-raised);
+  --tour-edge: color-mix(in srgb, var(--color-text-accent) calc(var(--opacity-faint) * 100%), var(--tour-bg));
+  position: fixed;
+  z-index: 13;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  width: min(var(--layout-tip), calc(100vw - var(--tour-margin) * 2));
+  padding: var(--spacing-md);
+  border: var(--stroke-thick) solid var(--tour-edge);
+  border-radius: var(--radius-xl);
+  background: var(--tour-bg);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  transform: translateY(calc(var(--spacing-sm) * -1));
+  transition:
+    opacity var(--transition-sheetIn) var(--transition-ease),
+    transform var(--transition-sheetIn) var(--transition-ease);
+}
+.tour-tip.is-above { transform: translateY(var(--spacing-sm)); }
+.tour-tip.is-in { opacity: 1; transform: none; }
+.tour-arrow {
+  position: absolute;
+  top: 0;
+  left: var(--arrow-x, 50%);
+  width: var(--spacing-md);
+  height: var(--spacing-md);
+  border: var(--stroke-thick) solid var(--tour-edge);
+  border-right: none;
+  border-bottom: none;
+  background: var(--tour-bg);
+  transform: translate(-50%, calc(-50% - var(--stroke-thick) / 2)) rotate(45deg);
+}
+.tour-tip.is-above .tour-arrow {
+  top: 100%;
+  transform: translate(-50%, calc(-50% + var(--stroke-thick) / 2)) rotate(225deg);
+}
+.tour-tip.is-loose .tour-arrow { display: none; }
+/* The album's stand-in, before a first game: a dashed card under the mode
+   cards, where the album's card will appear (app.js NEWS_TARGETS). */
+.album-ghost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-md);
+  padding: var(--spacing-md);
+  border: var(--stroke-thick) dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-sunken);
+}
+.album-ghost-title { font-weight: var(--font-weight-bold); }
+.album-ghost-line { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.tour-step {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--font-tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.tour-title { font-weight: var(--font-weight-bold); }
+.tour-text {
+  color: var(--color-text-secondary);
+  line-height: var(--font-lineHeight-normal);
+}
+.tour-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-xs);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-target { animation: none; }
+  .tour-tip, .tour-tip.is-above { transform: none; transition: none; }
 }

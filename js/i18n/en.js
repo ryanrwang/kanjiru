@@ -560,6 +560,42 @@ export default {
 
   // The About page (js/about.js, #about from Settings): the game, your
   // progress and the credits. EDRDG asks for its credit on a screen of its own.
+  // What's new (js/news.js, js/config/news.js): the sheet a returning
+  // player sees once, and the tour its Show me runs.
+  news: {
+    // The Settings row; each entry's own title is its sheet's.
+    title: 'What’s new',
+    entry: {
+      'shrine-modes-album': 'Winter Update'
+    },
+    close: 'Close',
+    show: 'Show me',
+    open: 'Show what’s new',
+    step: '{n} of {of}',
+    next: 'Next',
+    done: 'Done',
+    item: {
+      omikuji: {
+        name: 'Omikuji',
+        desc: 'Draw a fortune at the shrine for points, hints and looks.',
+        tip: 'Tap ⛩️ to draw a fortune. A draw costs points, and can win points, hints or a look.'
+      },
+      modes: {
+        name: 'Two new modes',
+        desc: 'Reverse gives you the meaning first. Idioms: guess a four-kanji idiom, a whole kanji at a time.',
+        tip: 'Open a card to play it: Reverse starts from the meaning, and Idioms is four whole kanji against the clock.'
+      },
+      album: {
+        name: 'The album',
+        desc: 'Every game you play, painted on a scroll, with a Daruma to dress up.',
+        tip: 'Your games, painted on a scroll. Tap a word for its stroke order, and dress the Daruma in the album’s shop.',
+        // Before a first game: a stand-in where the album's card will be.
+        ghost: 'Appears after your first game',
+        tipEmpty: 'Your album appears here once you finish a game.'
+      }
+    }
+  },
+
   about: {
     title: 'About',
     open: 'About and credits',

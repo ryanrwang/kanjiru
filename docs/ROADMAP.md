@@ -2,7 +2,7 @@
 
 The big steps from here to launch, in order, each with a prompt to start its own thread in `D:\Dropbox\Clearful\apps\kanjiru`. Tick a step off here when it merges.
 
-Last updated: 2026-12-20 (10.3 merged).
+Last updated: 2026-12-21 (10.5 merged).
 
 ## Done
 
@@ -31,6 +31,7 @@ Last updated: 2026-12-20 (10.3 merged).
 - [x] **Apps page card (2026-11-11, Clearful PR #11):** Kanjiru is listed on https://www.ryanrwang.com/apps/ (and clearful.net), with an 800 × 600 dark screenshot of a game in progress, `images/gallery/apps/kanjiru.webp` (item 4 of step 8b)
 - [x] **Mascot art (2026-12-18, step 10.3a):** the Daruma, drawn from Gemini's sprite sheet, cut into layers and placed by hand with the Tune editor on `review/mascot.html` (`review/mascot-art/`); decisions in docs/DESIGN.md, "Shop, modes and album"
 - [x] **Album (2026-12-20, step 10.3, PR #46):** the album as a picture scroll (`#album`): a segment per game, newest on top, in the `sumi-e` ink-wash set, chapters by season, the Daruma on its head wearing the album shop's looks (hat, outfit, held item, face, pose, brocade, scenery), each word's card with its kanji's stroke order and every game it was in; album looks as omikuji prizes; the Daruma on the result card; the album's card ending the play page's games list. Playtest polish: the buy card's name left and Buy right, history grids one size, secondary buttons outlined in the accent, Delete all data filled red (`review/buttons.html`)
+- [x] **What's new (2026-12-21, step 10.5, PR #47):** Winter Update, a sheet every player sees once (a new one after the language tip), a hero card each for the omikuji, the two new modes and the album, with Close and Show me, a three-step tour of them on the play page (before a first game, a stand-in where the album will be); Settings opens it again; each What's new is an entry in `js/config/news.js`
 
 ## Order
 
@@ -246,7 +247,7 @@ Done when the About screen credits every source, it passes the accessibility che
 
 ## 9. Audit follow-ups
 
-**Agreed with the user on 2026-11-11; on hold until their weekly usage resets.** The audit's fixes are live (Done, above). Its report is a private artifact, https://claude.ai/artifact/4KrHMoktFtiApEfMzZjoaN (read it with the Artifact tool); everything needed to do the work is here. Four PRs, in order: 9.1, 9.2, 9.3, 9.4. Each starts from `main` after the one before it merges.
+**Agreed with the user on 2026-11-11; on hold until their weekly usage resets.** The audit's fixes are live (Done, above). **Updated 2026-12-20 (the user agreed):** step 10 added the shrine, the mode cards, Idioms and its timer, the album with its shop and word cards, and the result card's Daruma, after this plan was made, so a fresh audit of them comes first (9.0), and its fixes join 9.1–9.4. Its report is a private artifact, https://claude.ai/artifact/4KrHMoktFtiApEfMzZjoaN (read it with the Artifact tool); everything needed to do the work is here. Four PRs, in order: 9.1, 9.2, 9.3, 9.4. Each starts from `main` after the one before it merges.
 
 **Decided:**
 - Colour-blind mode: both colours and marks. Marks show only with the mode on, unless the user says otherwise.
@@ -261,10 +262,14 @@ Done when the About screen credits every source, it passes the accessibility che
 - **Model:** the most capable one for 9.3 and 9.4, the judgement-heavy steps; 9.1 and 9.2 are routine.
 - **Only Chromium runs in the cloud.** Safari, iOS and Firefox are the user's to check, where a step says so.
 
+### 9.0 Audit of step 10 (first)
+
+The audit of 2026-11-11 again, over what step 10 added: the shrine (`#shrine`), the mode cards, Idioms (its keys and timer), the album (`#album`, its shop and word cards), the result card's Daruma and What's new. Accessibility (axe-core, keyboard play, screen-reader names), contrast in all 8 skins and both schemes, phone and desktop sizes, speed (the album's art, Idioms' list and the stroke files loading when needed), the save (new keys, merges) and the code's own rules (tokens, catalogues, text). It ends in a report (a private artifact) with each finding's fix, which the user sorts into 9.1–9.4 or drops. Every PR's checks below also cover these pages from then on.
+
 ### 9.1 Foundations
 
 1. **Tests before every deploy:** a test job (both suites) that runs on every pull request and on push to `main`; the deploy job in `.github/workflows/deploy.yml` needs it. Pin each action to a commit, like the existing ones.
-2. **The data loads once:** measured 2026-11-11 in Chromium, a first visit makes 3 requests for the 3 JSON files; every later visit, with the service worker in control, makes 6, and logs "A preload for '…' is found, but is not used because it is a cross-world service worker resource mismatch" (Chromium's `Resource::CanReuse` won't reuse a preload a service worker answered for a script's fetch). Replace the three `<link rel="preload" as="fetch">` in `index.html` with a small classic script file in `<head>` that starts the three fetches and hands the promises to `loadData()` (`js/engine/data.js`). Not an inline script: the CSP in 9.4 forbids those. Update `tests/head.test.js`. Measure first and repeat visits before and after; the first visit must stay as fast (step 8a got it to 1.6 s).
+2. **The data loads once** (Idioms' own list and the stroke files load when needed; keep them so): measured 2026-11-11 in Chromium, a first visit makes 3 requests for the 3 JSON files; every later visit, with the service worker in control, makes 6, and logs "A preload for '…' is found, but is not used because it is a cross-world service worker resource mismatch" (Chromium's `Resource::CanReuse` won't reuse a preload a service worker answered for a script's fetch). Replace the three `<link rel="preload" as="fetch">` in `index.html` with a small classic script file in `<head>` that starts the three fetches and hands the promises to `loadData()` (`js/engine/data.js`). Not an inline script: the CSP in 9.4 forbids those. Update `tests/head.test.js`. Measure first and repeat visits before and after; the first visit must stay as fast (step 8a got it to 1.6 s).
 3. ~~**Hover only where it exists:** wrap the `:hover` selectors in `@media (hover: hover)`.~~ Done in the motion polish (2026-11-11), with the rest of the hovers.
 4. **A test that every CSS variable used is defined:** every `var(--x)` in `styles.css` and the JS must be defined by `tokens.js`, `styles.css` or the JS. Allow fallbacks (`var(--g, …)`) and the built name `--color-hint-badge-<id>`. It would have caught `--font-size-sm`.
 5. **Docs:** turn the audit's Proposed entries in docs/DESIGN.md (dated 2026-11-11) into Decided; the user approved them.
@@ -284,7 +289,7 @@ Done when the About screen credits every source, it passes the accessibility che
    - In `tokens.js`, a third setting beside skin and light or dark: an attribute on `<html>`, applied before first paint from the save (`savedLook()`), and in `resolve()`, because the Points page reads tile colours from it in JS (`points.js`, `c.feedback`).
    - Colours: orange for right spot, blue for wrong spot. White text on them at 3:1 or more, and still apart under protanopia, deuteranopia and tritanopia.
    - Marks: a different small shape on right-spot and wrong-spot tiles, through all 8 tile reveals.
-   - Everywhere a mark shows: board tiles, the keys, history squares, How to play and its legend, the kanji guide's green parts, the result card's answer, the Points page's examples, and the share squares (`rules.js` `share.marks` → 🟧🟦).
+   - Everywhere a mark shows (Idioms' cells and keys, and the album's word cards, too): board tiles, the keys, history squares, How to play and its legend, the kanji guide's green parts, the result card's answer, the Points page's examples, and the share squares (`rules.js` `share.marks` → 🟧🟦).
    - Text in English and Japanese.
 2. **Type scale.** 62 of 108 `font-size` rules use 12 px; the next step is 16. Add 14 px. Notes, descriptions and secondary lines move to it; tags, eyebrows and uppercase labels stay at 12. Running text moves to rem. Glyphs inside tiles, keys and frames stay in px, tied to the cell size, or a larger browser text setting would overflow the fixed cells.
 3. **One side-by-side game layout** for phones on their side: the board on the left, the keyboard on the right, and the result card taking the keyboard's column when the game ends. (Desktops keep one column: the user found side by side too big a change there, 2026-11-11; "Desktop polish" in Done.) At 844 × 390 today, six rows at the smallest cell (24 px) don't fit between the header and the keyboard, so the last rows slide under the keys. `fitBoard()` in `js/play/screen.js` sizes by height with the keyboard below; it needs a width split. `showResult()`, `glideToResult()` and `scrollGoal()` follow the end-of-game sequence the user shaped (the board held as played, the card in the keyboard's place, one glide), so keep its feel in the new layout.
@@ -396,6 +401,10 @@ A dev page, `review/mascot.html`, like `review/hint-art.html`: a few styles for 
 Like 10.3a's Daruma: prompts for an image tool's ink-wash sprite sheet (each picture kanji's object, each season's set, the river's pieces, the rollers, the four season emblems), cut into layers with anchors. **Compare, don't replace (user, 2026-12-19):** the user likes the drawn SVG pieces too, so the prototype gets an Art switch (Drawn / Image tool) to compare both before one is picked.
 
 **Started 2026-12-19:** the user confirmed the prototype's picks (losses rainy and faded, 6 wins a chapter, vertical on a desktop) and asked to try several styles. Done: the prompts (`docs/SCENERY-PROMPTS.md`: five sheets, three styles), the cutter (`review/album-art/cut.py`) and the Art switch, checked with made-up test sheets. **Next:** the user makes the sheets (season sheets first, in each style to try) and saves them in `review/album-art/<set>/`; Claude cuts them, checks each cut, and the user compares the sets with the drawn pieces on the prototype and picks one. **2026-12-20:** the first set is in, `sumi-e-transparent` (six transparent sheets of six from Gemini; the cutter now reads a sheet's own transparency, and the album's header got taller so the pool sits under its caption); the user is comparing it. Sheets 07 and 08 (2026-12-20) gave it the last ten pieces, so it has all 46. The user liked it ("looking great", 2026-12-20). **Open for 10.3:** which art the album ships (this set, the drawn pieces, or both as a shop look), and whether the season pieces' full colour stays beside the grey-ink rest. The pieces are written as WebP (transparency kept), and the sheets themselves stay out of Git: the originals are in Dropbox, `archive/album-art/gemini-spot/Sumi-e-Transparent/`.
+
+### 10.5 What's new (2026-12-20, the user asked)
+
+A one-page What's new, Winter Update, for every player once (a new one after the language tip), with Close and Show me, which tours the three new things: the omikuji, the two new modes and the album (docs/DESIGN.md, "What's new"). **Merged 2026-12-21 (PR #47), after the user's playtest.**
 
 ### 10.3 Album: the picture scroll, its shop and the mascot
 

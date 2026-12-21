@@ -49,7 +49,7 @@ const stop = (at, name) => `<stop offset="${at}" style="stop-color:${c(name)}"/>
 const band = (y) => `<polygon points="6,${y - 8} 24,${y} 24,${y + 4} 6,${y - 4}" fill="url(#omk-band-side)"/>`
   + `<rect x="24" y="${y}" width="48" height="4" fill="url(#omk-band)"/>`
   + `<polygon points="72,${y} 90,${y - 8} 90,${y - 4} 72,${y + 4}" fill="url(#omk-band-side)"/>`;
-const BOX = `<svg class="omikuji-art" viewBox="0 0 96 176" aria-hidden="true" focusable="false">
+export const BOX = `<svg class="omikuji-art" viewBox="0 0 96 176" aria-hidden="true" focusable="false">
 <defs>
 <linearGradient id="omk-front" x1="0" x2="1">${stop(0, 'boxLight')}${stop(0.55, 'box')}${stop(1, 'boxSide')}</linearGradient>
 <linearGradient id="omk-left" x1="0" x2="1">${stop(0, 'boxDeep')}${stop(1, 'boxSide')}</linearGradient>
