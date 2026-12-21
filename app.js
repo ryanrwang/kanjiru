@@ -47,7 +47,7 @@ import * as store from './js/store.js';
 import { openSettings } from './js/settings.js';
 import { openPoints } from './js/points.js';
 import { openAbout } from './js/about.js';
-import { openShrine } from './js/shrine.js';
+import { openShrine, BOX as OMIKUJI_BOX } from './js/shrine.js';
 import { anyNew } from './js/shop.js';
 import { tipDue, platform, canPrompt, promptInstall, onInstallChange, installSteps } from './js/install.js';
 import { toast, bump } from './js/toast.js';
@@ -67,6 +67,7 @@ import { openAlbum } from './js/album/page.js';
 import { openAlbumShop } from './js/album/shop.js';
 import { albumGames, chapterNow, darumaKanji } from './js/album/scroll.js';
 import { darumaSvg, loadDaruma, albumLook } from './js/album/daruma.js';
+import { newsDue, latestNews, openNews, closeNews, tour, endTour } from './js/news.js';
 
 const TOKENS = window.TOKENS;
 // Reassigned when a save arrives from another device (js/settings.js).
@@ -332,11 +333,14 @@ function bonusCard() {
       }, t('welcome.tip.button'))));
 }
 
-function seenLangTip() {
+// Closed, the tip makes way for What's new, which a new player sees next;
+// found by tapping the gear (show false), it waits for the play page.
+function seenLangTip(show = true) {
   if (store.get().settings.langTipSeen) return;
   store.update((s) => { s.settings.langTipSeen = true; });
   save = store.get();
   renderHeader();
+  if (show) showNews();
 }
 
 function seenHintTip() {
@@ -351,7 +355,7 @@ hintsBtn.addEventListener('click', () => {
   if (view && view.openHints) view.openHints();
 });
 // The gear is where the language tip pointed: found, it goes.
-settingsBtn.addEventListener('click', () => { if (save.settings.langAsked) seenLangTip(); });
+settingsBtn.addEventListener('click', () => { if (save.settings.langAsked) seenLangTip(false); });
 closeBtn.addEventListener('click', closePage);
 
 byId('brand').addEventListener('click', (event) => {
@@ -842,6 +846,79 @@ onInstallChange(() => { if (page().name === 'play') renderTip(); });
 let cards = null;
 let playTimer = 0;
 
+// ── What's new (js/news.js, js/config/news.js) ───────────────────────
+// Once, on the play page, to every player (a new one after the first
+// visit's language tip): a sheet with Close and Show me, which tours each
+// item on the page. Never over another ask, the language picker or its
+// tip; Settings opens it again (newsWanted).
+let newsWanted = false;
+// Each gives what its item's tour step points at (the targets registry.js
+// NEWS_TARGETS names): an element, a list of them (lit together, in page
+// order), a stand-in with its own tip and undo, or null to skip the step.
+const newsTargets = {
+  shrine: () => (shrineBtn.hidden ? null : shrineBtn),
+  modes: (item) => {
+    if (!cards || !cards.isConnected) return null;
+    const found = (item.modes || []).map((id) => cards.querySelector(`.play-card[data-mode="${id}"]`)).filter(Boolean);
+    return found.length ? found : null;
+  },
+  // Before a first game there's no album card: a dashed stand-in under the
+  // mode cards, where it will appear, and a line on how it starts.
+  album: () => {
+    if (albumNode && albumNode.isConnected) return albumNode;
+    if (!cards || !cards.isConnected) return null;
+    const ghost = el('div', { class: 'album-ghost' },
+      el('span', { class: 'album-ghost-title' }, t('album.title')),
+      el('span', { class: 'album-ghost-line' }, t('news.item.album.ghost')));
+    cards.after(ghost);
+    return { target: ghost, tip: 'news.item.album.tipEmpty', undo: () => ghost.remove() };
+  }
+};
+// Each item's hero picture: the shrine's box, the new modes' badges, and
+// the Daruma as the album draws it (showNews() waits for its layers).
+function newsIcon(item) {
+  if (item.target === 'shrine') {
+    const box = el('span', { class: 'news-omikuji' });
+    box.innerHTML = OMIKUJI_BOX;
+    return box;
+  }
+  if (item.target === 'modes') {
+    return el('span', { class: 'news-seals' }, (item.modes || []).map((id) => MODE[id]).filter(Boolean).map((m) => el('span', {
+      class: 'play-seal kanji', lang: 'ja',
+      style: { '--seal-bg': `var(--color-seal-${m.seal}-bg)`, '--seal-text': `var(--color-seal-${m.seal}-text)` }
+    }, m.numeral)));
+  }
+  if (item.target === 'album') {
+    const s = store.get();
+    const played = albumGames(s.history);
+    const figure = el('span', { class: 'news-daruma' });
+    figure.innerHTML = darumaSvg(darumaKanji(played), albumLook(s), { season: chapterNow(played).season, tight: true });
+    return figure;
+  }
+  return null;
+}
+async function showNews() {
+  if (page().name !== 'play' || !game.data) return;
+  // The real Daruma, not the plain one drawn while its layers load.
+  await loadDaruma();
+  if (page().name !== 'play') return;
+  const s = store.get();
+  const news = newsWanted ? latestNews() : newsDue(s);
+  newsWanted = false;
+  if (!news) return;
+  // Not over the language picker, its tip at the gear, or any other ask.
+  if (!s.settings.langAsked || !s.settings.langTipSeen || document.querySelector('dialog[open]')) return;
+  store.update((x) => { x.settings.newsSeen = news.id; });
+  save = store.get();
+  openNews(news, {
+    icon: newsIcon,
+    onShow: () => tour(news.items.map((item) => ({
+      id: item.id,
+      find: () => (newsTargets[item.target] ? newsTargets[item.target](item) : null)
+    })))
+  });
+}
+
 // The album's card, at the end of the games list (step 10.3, the user's
 // pick, 2026-12-20; under the mode picker until the playtest moved it
 // there): the Daruma with the newest win's kanji, how many words and
@@ -913,6 +990,7 @@ function renderPlay() {
   app.replaceChildren(guide.node, renderCards());
   renderHistory();
   renderTip();
+  showNews();
   // The countdown ticks; at midnight the new daily takes the card. With no
   // daily listed (none now), there's nothing to count down to.
   if (!MODES.some((m) => m.listed && m.daily)) return;
@@ -1077,6 +1155,9 @@ function renderAll() {
   // comes back to its result; the play page forgets it (js/play/screen.js).
   if (view) { view.destroy({ keep: PAGES.has(p.name) }); view = null; }
   if (p.name === 'play') forgetEnded();
+  // What's new and its tour belong to the play page.
+  endTour();
+  closeNews();
   if (guide) { guide.stop(); guide = null; }
   clearInterval(playTimer);
   // Before the header, which shows the hints in a game on the go.
@@ -1117,7 +1198,13 @@ function renderAll() {
   } else if (p.name === 'albumShop') {
     view = openAlbumShop(app, { onWallet: renderHeader, focus: albumFocus });
     albumFocus = null;
-  } else if (p.name === 'settings') view = openSettings(app, { onChange: settingsChanged });
+  } else if (p.name === 'settings') {
+    view = openSettings(app, {
+      onChange: settingsChanged,
+      // Settings' What's new: back to the play page, which opens it.
+      onNews: () => { newsWanted = true; home(); }
+    });
+  }
   else if (p.name === 'about') view = openAbout(app);
   else renderPlay();
   return null;
@@ -1167,6 +1254,6 @@ askLanguage();
 // streak and stats, so it redraws too.
 ready.then(() => {
   const now = page().name;
-  if (now === 'play') { renderCards(); renderHistory(); }
+  if (now === 'play') { renderCards(); renderHistory(); showNews(); }
   else if (now === 'points' && game.moved && view) view.refresh();
 });

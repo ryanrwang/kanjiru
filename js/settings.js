@@ -21,6 +21,8 @@
  *               title is tapped quickly enough times (rules.js debugTaps),
  *               which turns it on; the same taps again turn it off and hide
  *               it (2026-11-10)
+ *   What's new  opens the latest What's new again, on the play page
+ *               (app.js showNews(), js/news.js)
  *   About       a link to the About page and its credits (js/about.js)
  *
  * Home screen, Move your progress and Start over are folded to their titles
@@ -50,9 +52,11 @@ import { installed, platform, canPrompt, promptInstall, onInstallChange, install
 import { isUnlocked } from './shop.js';
 import { ask as confirm } from './confirm.js';
 import { games } from './engine/stats.js';
+import { latestNews } from './news.js';
 
 let page = null;
 let onChange = () => {};
+let onNews = null;      // What's new, opened again on the play page (app.js)
 let timer = null;
 let countdown = null;
 
@@ -70,6 +74,7 @@ const ui = {
 
 export function openSettings(root, options = {}) {
   onChange = options.onChange || (() => {});
+  onNews = options.onNews || null;
   page = el('section', { class: 'page settings-page', 'aria-labelledby': 'settings-title' });
   root.replaceChildren(page);
   ui.status = {};
@@ -113,6 +118,7 @@ function render() {
       renderText()),
     renderReset(),
     ui.debugShown ? renderDebug() : null,
+    renderNews(),
     renderAbout()
   ));
 
@@ -223,6 +229,17 @@ function renderInstall() {
         onclick: async () => { await promptInstall(); render(); }
       }, t('install.button'))) : null,
     el('p', { class: 'sheet-note' }, t('install.backup')));
+}
+
+// ── What's new ───────────────────────────────────────────────────────
+
+// Opens the latest What's new again, on the play page (app.js showNews()),
+// so its Show me can point at things there.
+function renderNews() {
+  if (!onNews || !latestNews()) return null;
+  return el('section', { class: 'sheet-section sheet-row', 'aria-labelledby': 'news-link-title' },
+    el('h2', { class: 'sheet-section-title', id: 'news-link-title' }, t('news.title')),
+    el('button', { class: 'btn btn-secondary btn-small', type: 'button', 'data-id': 'news', onclick: onNews }, t('news.open')));
 }
 
 // ── About ────────────────────────────────────────────────────────────

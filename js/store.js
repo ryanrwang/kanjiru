@@ -110,7 +110,7 @@ export function fresh() {
     // the gear tapped. hintTipSeen: the first game's welcome bonus card,
     // pointing at the hints button, has been used or closed (app.js,
     // js/play/screen.js).
-    settings: { ...DEFAULT_LOOK, ...DEFAULT_ALBUM_LOOK, scheme: null, lang: null, level: DEFAULT_LEVEL, levels: {}, timed: {}, mode: null, debug: false, installLater: null, confirmHintBuy: true, confirmOmikuji: true, langAsked: false, langTipSeen: false, hintTipSeen: false },
+    settings: { ...DEFAULT_LOOK, ...DEFAULT_ALBUM_LOOK, scheme: null, lang: null, level: DEFAULT_LEVEL, levels: {}, timed: {}, mode: null, debug: false, installLater: null, confirmHintBuy: true, confirmOmikuji: true, langAsked: false, langTipSeen: false, hintTipSeen: false, newsSeen: null },
     ledger: start,
     unlocked: {},
     tried: {},

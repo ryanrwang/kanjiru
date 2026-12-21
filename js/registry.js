@@ -14,12 +14,13 @@ import { RULES } from './config/rules.js';
 import { LEVELS, DEFAULT_LEVEL, settingsLevel } from './config/levels.js';
 import { OMIKUJI } from './config/omikuji.js';
 import { ALBUM, ALBUM_SLOTS, ALBUM_LOOKS, DEFAULT_ALBUM_LOOK } from './config/album.js';
+import { NEWS } from './config/news.js';
 import { has, missingStrings } from './i18n.js';
 import { missingMergeRules, fresh } from './store.js';
 import { COIN_DESIGNS } from './coin.js';
 
 export { MODES, SLOTS, SKINS, DEFAULT_LOOK, POWERS, ECONOMY, ACHIEVEMENTS, RULES, LEVELS, DEFAULT_LEVEL, settingsLevel, OMIKUJI };
-export { ALBUM, ALBUM_SLOTS, ALBUM_LOOKS, DEFAULT_ALBUM_LOOK };
+export { ALBUM, ALBUM_SLOTS, ALBUM_LOOKS, DEFAULT_ALBUM_LOOK, NEWS };
 
 // Every look, the Points page's (skins.js) and the album shop's (album.js):
 // one shape, bought and worn the same way (js/shop.js). page: where each
@@ -41,7 +42,8 @@ export const TEXT_KEYS = {
   achievement: (id) => [`achievement.${id}.name`, `achievement.${id}.desc`],
   omikuji: (id) => [`omikuji.tier.${id}.name`, `omikuji.tier.${id}.reading`, `omikuji.tier.${id}.fortune`],
   season: (id) => [`album.season.${id}`],
-  piece: (name) => [`album.piece.${name}`]
+  piece: (name) => [`album.piece.${name}`],
+  news: (id) => [`news.item.${id}.name`, `news.item.${id}.desc`, `news.item.${id}.tip`]
 };
 
 // Every scenery piece a segment can show: the picture kanji's and the
@@ -80,6 +82,8 @@ export const KNOWN_EFFECTS = [
 export const KNOWN_SEALS = ['shu', 'ai', 'matcha', 'sumi'];
 // How a mode's badge moves when its card opens (modes.js sealMove).
 export const KNOWN_SEAL_MOVES = ['press', 'flip', 'count'];
+// What a What's new item can point at (app.js newsTargets).
+export const NEWS_TARGETS = ['shrine', 'modes', 'album'];
 export const KNOWN_ART = ['tally', 'split', 'book', 'arrows', 'broom', 'part', 'plus-one', 'kanji'];
 export const ICON_STYLES = ['emoji', 'illustrated', 'seal', 'badge'];
 export const KNOWN_STATS = [
@@ -316,6 +320,16 @@ export function validate() {
   if (!OMIKUJI.tiers.some((tier) => tier.id === guarantee.tier)) say(`omikuji.guarantee.tier "${guarantee.tier}" isn't a tier`);
   if (!(Number.isInteger(guarantee.every) && guarantee.every >= 1)) say('omikuji.guarantee.every needs a whole number from 1');
 
+  // What's new: ids once each, and targets the tour knows.
+  checkIds(NEWS, 'news entry');
+  NEWS.forEach((news) => {
+    checkIds(news.items || [], `news "${news.id}" item`);
+    (news.items || []).forEach((item) => {
+      if (!NEWS_TARGETS.includes(item.target)) say(`news item "${item.id}" has an unknown target "${item.target}"`);
+      (item.modes || []).forEach((id) => { if (!MODES.some((m) => m.id === id)) say(`news item "${item.id}" names an unknown mode "${id}"`); });
+    });
+  });
+
   // Text: every catalogue entry needs its English text, and every other
   // language needs every English key.
   const needText = [
@@ -327,7 +341,8 @@ export function validate() {
     ...albumPieces().flatMap((name) => TEXT_KEYS.piece(name)),
     ...POWERS.flatMap((p) => TEXT_KEYS.power(p.id)),
     ...ACHIEVEMENTS.flatMap((a) => TEXT_KEYS.achievement(a.id)),
-    ...OMIKUJI.tiers.flatMap((tier) => TEXT_KEYS.omikuji(tier.id))
+    ...OMIKUJI.tiers.flatMap((tier) => TEXT_KEYS.omikuji(tier.id)),
+    ...NEWS.flatMap((news) => [`news.entry.${news.id}`, ...news.items.flatMap((item) => TEXT_KEYS.news(item.id))])
   ];
   needText.forEach((key) => { if (!has('en', key)) say(`no English text for ${key} in js/i18n/en.js`); });
   missingStrings().forEach((gap) => say(`missing translation ${gap}`));
