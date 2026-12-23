@@ -77,9 +77,17 @@ export function loadList(data, name, base = 'data/') {
   return mine.get(name);
 }
 
-// Fetches the three files (relative to the page) and prepares them.
+// Loads the three files (relative to the page) and prepares them. The game's
+// page has them on their way already (js/data-early.js); one that isn't, or
+// that failed, is fetched here.
 export async function loadData(base = 'data/') {
+  const early = globalThis.KANJIRU_DATA || {};
   const get = async (path) => {
+    const sent = early[base + path];
+    delete early[base + path];
+    if (sent) {
+      try { return await sent; } catch (e) { /* once more, below */ }
+    }
     const response = await fetch(base + path);
     if (!response.ok) throw new Error(`couldn't load ${base}${path} (${response.status})`);
     return response.json();

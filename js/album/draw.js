@@ -25,7 +25,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 // How much of the scenery box a piece fills, by where it goes.
 const FIT = { ground: 1, sky: 0.8, water: 0.8 };
-// The river's texture, in page px.
+// The river's widths (js/config/album.js), and its texture, in page px.
+const RIVER = ALBUM.sizes.river;
 const WATER_TILE = 128;
 // The scenery box, before its scale: 120 × 100.
 const BOX = { w: 120, h: 100 };
@@ -73,7 +74,7 @@ function riverPath(x0, xm, x1, h, W) {
     + ` C${f(m)} ${f(3 * h / 4)} ${f(b)} ${f(3 * h / 4)} ${f(b)} ${h} L${f(b)} ${h + 2}`;
 }
 function river(d, it, set) {
-  return `<path class="river-wide" d="${d}" stroke-width="28"/><path class="river-core" d="${d}" stroke-width="10"/>`
+  return `<path class="river-wide" d="${d}" stroke-width="${RIVER.wide}"/><path class="river-core" d="${d}" stroke-width="${RIVER.core}"/>`
     + (part(set, 'water') ? riverTex(d, it) : '');
 }
 // The water over it: one texture down the whole scroll, each piece's
@@ -81,7 +82,7 @@ function river(d, it, set) {
 function riverTex(d, it) {
   const id = `wp-${it.k}`;
   return `<defs><pattern id="${id}" href="#water-p" patternTransform="translate(0 ${f(-(it.top % WATER_TILE))})"/></defs>`
-    + `<path class="river-tex" d="${d}" stroke="url(#${id})" stroke-width="26"/>`;
+    + `<path class="river-tex" d="${d}" stroke="url(#${id})" stroke-width="${RIVER.water}"/>`;
 }
 // The water's pattern, once a page: the tile is a mask painted in the
 // river's colour.
@@ -234,7 +235,7 @@ function drawHead(it, ctx, next) {
   const y0 = pool ? poolTop + poolH / 2 : feet + 80;
   const rd = `M${f(W / 2)} ${f(y0)} C${f(W / 2)} ${f(y0 + 16)} ${f(it.bx * W)} ${h - 20} ${f(it.bx * W)} ${h}`;
   const water = (pool ? '' : `<ellipse class="river-wide" cx="${f(W / 2)}" cy="${feet + 76}" rx="22" ry="6" stroke-width="10"/>`)
-    + `<path class="river-wide" d="${rd}" stroke-width="28"/><path class="river-core" d="${rd}" stroke-width="10"/>`
+    + `<path class="river-wide" d="${rd}" stroke-width="${RIVER.wide}"/><path class="river-core" d="${rd}" stroke-width="${RIVER.core}"/>`
     + (part(set, 'water') ? riverTex(rd, it) : '');
   const hill = `<ellipse class="hill" cx="${f(W / 2)}" cy="${feet}" rx="${f(W * 0.36)}" ry="22"/>`;
   const pics = (hills ? pic(set, 'hills', W / 2, feet - 40, W / hills.w, false, 'is-back') : '')

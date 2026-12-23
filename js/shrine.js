@@ -132,7 +132,7 @@ function wonLines(entry) {
 }
 
 export function openShrine(root, ctx) {
-  const page = el('section', { class: 'page shrine-page', 'aria-labelledby': 'shrine-title' });
+  const page = el('section', { class: 'page shrine-page', 'aria-labelledby': 'shrine-heading' });
   // shown: the entry whose slip shows; busy: a draw is playing.
   const ui = { shown: null, busy: false, fresh: false };
   // hold: the save as it was before a draw, drawn until the slip shows,
@@ -146,8 +146,13 @@ export function openShrine(root, ctx) {
 
   function render() {
     const save = ui.hold || store.get();
+    const onDraw = isDraw(document.activeElement);
     page.replaceChildren(...[hero(save), stage(save), slip(), odds(), recent(save), live].filter(Boolean));
+    // A redraw replaces Draw: the focus goes to the new one, for the keyboard.
+    if (onDraw) page.querySelector('.shrine-draw').focus({ preventScroll: true });
   }
+
+  const isDraw = (node) => !!node && page.contains(node) && node.classList.contains('shrine-draw');
 
   // ── The box, and Draw ──────────────────────────────────────────────
 
@@ -158,7 +163,7 @@ export function openShrine(root, ctx) {
     const order = OMIKUJI.tiers.map((x) => x.id);
     const best = draws.map((d) => order.indexOf(d.what)).filter((i) => i >= 0).sort((a, b) => a - b)[0];
     return el('div', { class: 'card wallet-hero shrine-hero' },
-      el('h2', { class: 'wallet-label', id: 'shrine-title' }, t('omikuji.heading')),
+      el('h2', { class: 'wallet-label', id: 'shrine-heading' }, t('omikuji.heading')),
       el('p', { class: 'wallet-total' },
         el('span', { class: 'wallet-coin', 'aria-hidden': 'true' }, coin()),
         el('span', { class: 'wallet-number' }, String(store.points(save))),
@@ -195,7 +200,9 @@ export function openShrine(root, ctx) {
       : offer.why === 'cap' ? t('omikuji.cap', { n: OMIKUJI.dailyCap })
         : offer.why === 'off' ? t('omikuji.off') : '';
     const button = el('button', {
-      class: 'btn btn-primary shrine-draw', type: 'button', disabled: !!offer.why || ui.busy,
+      // While a draw plays it's only marked disabled, so it keeps the
+      // keyboard's focus (confirmDraw() ignores it).
+      class: 'btn btn-primary shrine-draw', type: 'button', disabled: !!offer.why && !ui.busy, 'aria-disabled': ui.busy ? 'true' : null,
       onclick: () => confirmDraw(offer)
     }, offer.free ? t(ui.shown ? 'omikuji.againFree' : 'omikuji.drawFree')
       : t(ui.shown ? 'omikuji.again' : 'omikuji.draw', { price: OMIKUJI.price }));
@@ -228,7 +235,7 @@ export function openShrine(root, ctx) {
       },
       cancel: t('shop.cancel')
     });
-    if (pick === 'draw') play();
+    if (pick === 'draw' && !gone) play();
   }
 
   // The draw: written to the save at once (the ledger), then shown. The
@@ -275,11 +282,11 @@ export function openShrine(root, ctx) {
           ui.fresh = false;
           page.querySelectorAll('.is-new').forEach((n) => n.classList.remove('is-new'));
           const again = page.querySelector('.shrine-draw');
-          if (again) again.disabled = !!omikujiOffer().why;
-          // The redraws took the focus from Draw (the ask gave it back
-          // there); it goes back, for the keyboard.
-          const lost = !document.activeElement || document.activeElement === document.body;
-          if (again && !again.disabled && lost) again.focus({ preventScroll: true });
+          const onDraw = isDraw(document.activeElement);
+          again.removeAttribute('aria-disabled');
+          again.disabled = !!omikujiOffer().why;
+          // Too few points for another: the focus moves to the slip.
+          if (again.disabled && onDraw) page.querySelector('.slip').focus({ preventScroll: true });
           live.textContent = t('omikuji.announce', {
             stick: stickText(entry.draw.stick),
             tier: `${tierName(entry.what)} ${tierReading(entry.what)}`,
@@ -319,7 +326,7 @@ export function openShrine(root, ctx) {
     const draw = entry.draw || {};
     const notes = turnedLines(entry);
     const cells = prizeCells(entry);
-    return el('article', { class: `slip${ui.fresh ? ' is-new' : ''}`, 'aria-labelledby': 'slip-tier' },
+    return el('article', { class: `slip${ui.fresh ? ' is-new' : ''}`, 'aria-labelledby': 'slip-tier', tabindex: '-1' },
       el('header', { class: 'slip-head' },
         el('span', { class: 'slip-title', lang: 'ja', 'aria-hidden': 'true' }, t('omikuji.slip')),
         el('span', { class: 'slip-number' }, stickText(draw.stick))),

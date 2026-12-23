@@ -32,6 +32,14 @@ export const ALBUM = {
   // The play page lists this many games; the rest are in the album
   // (the user asked, 2026-12-19).
   recent: 12,
+  // Sizes on the page, px: the head (the Daruma, the pool and the caption),
+  // a segment at least and a chapter's mark; the word by its length (1, 2,
+  // 3, then 4 kanji or more: a longer word is smaller); the river's widths
+  // (its wash, its middle and the water's texture); and a roller, which
+  // styles.css .scroll-roller matches.
+  sizes: { head: 372, seg: 184, mark: 176, word: [52, 44, 36, 32], river: { wide: 28, core: 10, water: 26 }, roller: 28 },
+  // The signs on the album's Shop and Top buttons.
+  icons: { shop: '🧵', top: '↑' },
   // The word's brush font (Google Fonts), loaded when the album opens.
   font: 'Yuji Syuku',
   // The seasons, in turn, a chapter each: its kanji, the hat By season

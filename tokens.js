@@ -126,6 +126,10 @@
       feedback: {
         hit:  '#4C8B3F',  // right part, right place — white 4.1:1
         near: '#B07F12',  // right part, wrong place — white 3.6:1
+        // The same two on small tiles (history, a word's card), whose glyphs
+        // are too small for the floor above: 4.5:1.
+        hitSmall:  '#457F39',  // white 4.8:1
+        nearSmall: '#966C0E',  // white 4.7:1
         miss: '#7A7366'   // not in the answer       — white 4.7:1
       },
       status: {
@@ -266,6 +270,9 @@
       feedback: {
         hit:  c.feedback.hit,
         near: c.feedback.near,
+        // On small tiles (history, a word's card): styles.css .history-board.
+        hitSmall:  c.feedback.hitSmall,
+        nearSmall: c.feedback.nearSmall,
         // In another kanji of the word: yellow too, like a letter in the
         // wrong spot. Its own token, so a colour-blind mode can split it.
         other: c.feedback.near,
@@ -368,6 +375,7 @@
         river:    c.ai[500],
         seal:     c.vermilion[600],
         sealText: c.white,
+        wordOn:   c.vermilion[600],   // the word under the pointer or a press
         band:     c.kin[300],
         kanji:    c.kin[300],
         kanjiLine: c.vermilion[900],
@@ -662,7 +670,7 @@
         inkSoft:  c.sumi[300],
         inkFaded: c.sumi[300],
         river:    c.ai[300],
-        seal:     c.vermilion[500],
+        wordOn:   c.vermilion[500],
         band:     c.kin[700],
         wash:     '22%',
         spring:   c.sakura[700],

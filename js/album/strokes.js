@@ -38,10 +38,11 @@ export function strokeOrder(ch, { label = '' } = {}) {
   // KanjiVG draws on a 109 × 109 square.
   const svg = svgEl('svg', { viewBox: '0 0 109 109', class: 'strokes', 'aria-hidden': 'true' });
   svg.append(svgEl('path', { class: 'strokes-guide', d: 'M54.5 4V105M4 54.5H105' }));
-  const box = el('button', {
-    class: 'stroke-box', type: 'button', 'aria-label': label,
-    onclick: () => play(svg)
-  }, svg);
+  // Under reduced motion there's nothing to draw again: a picture, no button
+  // (the kanji and its strokes are said beside it).
+  const box = motion('reveal')
+    ? el('button', { class: 'stroke-box', type: 'button', 'aria-label': label, onclick: () => play(svg) }, svg)
+    : el('div', { class: 'stroke-box' }, svg);
   box.dataset.loading = 'true';
   loadStrokes(ch).then((data) => {
     delete box.dataset.loading;

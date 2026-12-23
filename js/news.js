@@ -70,6 +70,10 @@ export function closeNews() {
 
 let active = null;
 
+// The page under a tour can't be used until it ends, by Tab or a screen
+// reader either.
+const behind = (on) => document.querySelectorAll('.app-header, .app-main, .app-footer').forEach((node) => { node.inert = on; });
+
 // steps: [{ id, find }], find() giving the element to point at, or a list
 // lit together (the first casts the dimming and the rest, later in the
 // page, sit over it: .tour-also), or null: the step is skipped. It may
@@ -88,12 +92,13 @@ export function tour(steps) {
   if (!list.length) return Promise.resolve();
   return new Promise((resolve) => {
     const veil = el('div', { class: 'tour-veil', 'aria-hidden': 'true' });
-    const tip = el('div', { class: 'tour-tip', role: 'dialog', 'aria-labelledby': 'tour-title', 'aria-describedby': 'tour-text' });
+    const tip = el('div', { class: 'tour-tip', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tour-title', 'aria-describedby': 'tour-text' });
     const arrow = el('span', { class: 'tour-arrow', 'aria-hidden': 'true' });
     let at = 0;
     let undo = null;     // takes away the step's stand-in, if it put one
     let target = null;   // the elements lit now
     let frame = 0;
+    let stood = null;    // the last real element pointed at: the focus goes there at the end
     const lit = (on) => (target || []).forEach((node, i) => node.classList.toggle(i ? 'tour-also' : 'tour-target', on));
     // Everything lit, as one box.
     const bounds = () => target.map((node) => node.getBoundingClientRect()).reduce((a, b) => ({
@@ -117,14 +122,20 @@ export function tour(steps) {
       const fitsBelow = box.bottom + gap + tipBox.height <= window.innerHeight - margin;
       const fitsAbove = box.top - gap - tipBox.height >= top + margin;
       const below = fitsBelow || !fitsAbove;
-      const y = fitsBelow ? box.bottom + gap
-        : fitsAbove ? box.top - gap - tipBox.height
-          : window.innerHeight - margin - tipBox.height;
-      tip.classList.toggle('is-loose', !fitsBelow && !fitsAbove);
+      const loose = !fitsBelow && !fitsAbove;
+      // A phone on its side: at the screen's right edge instead, where a
+      // card has the least to cover, in the middle under the header.
+      const side = loose && window.innerWidth > window.innerHeight && window.innerWidth >= tipBox.width * 2;
+      const y = side ? Math.max(top, top + (window.innerHeight - top - tipBox.height) / 2)
+        : fitsBelow ? box.bottom + gap
+          : fitsAbove ? box.top - gap - tipBox.height
+            : window.innerHeight - margin - tipBox.height;
+      tip.classList.toggle('is-loose', loose);
+      tip.classList.toggle('is-side', side);
       const centre = box.left + box.width / 2;
       const x = Math.min(Math.max(centre - tipBox.width / 2, margin), window.innerWidth - margin - tipBox.width);
       tip.style.top = `${Math.round(y)}px`;
-      tip.style.left = `${Math.round(x)}px`;
+      tip.style.left = side ? '' : `${Math.round(x)}px`;   // at the side, styles.css .is-side
       tip.classList.toggle('is-above', !below);
       tip.style.setProperty('--arrow-x', `${Math.round(Math.min(Math.max(centre - x, margin * 2), tipBox.width - margin * 2))}px`);
     };
@@ -140,13 +151,15 @@ export function tour(steps) {
       const step = list[at];
       let found = step.find();
       let tipKey = `news.item.${step.id}.tip`;
-      if (found && found.target) {
+      const real = !(found && found.target);
+      if (!real) {
         undo = found.undo || null;
         tipKey = found.tip || tipKey;
         found = found.target;
       }
       target = found ? [].concat(found) : null;
       if (!target || !target.length) { target = null; next(); return; }
+      if (real) stood = target[0];
       tip.classList.remove('is-in');
       lit(true);
       const last = at === list.length - 1;
@@ -177,8 +190,15 @@ export function tour(steps) {
       active = null;
       if (frame) cancelAnimationFrame(frame);
       clear();
+      behind(false);
+      // The keyboard carries on from the thing last pointed at.
+      const on = tip.contains(document.activeElement);
       veil.remove();
       tip.remove();
+      if (on && stood && stood.isConnected) {
+        const next = stood.matches('a, button') ? stood : stood.querySelector('a, button');
+        if (next) next.focus({ preventScroll: true });
+      }
       window.removeEventListener('scroll', later);
       window.removeEventListener('resize', later);
       window.removeEventListener('hashchange', end);
@@ -187,6 +207,7 @@ export function tour(steps) {
     };
     const api = { end };
     active = api;
+    behind(true);
     document.body.append(veil, tip);
     window.addEventListener('scroll', later, { passive: true });
     window.addEventListener('resize', later);

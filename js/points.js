@@ -141,6 +141,11 @@ export function confirmBuy({ icon, name, cost, have, onYes, never = false }) {
   yes.focus();
 }
 
+// Closes a buy that's open (leaving a page), as cancelled.
+export function closeBuy() {
+  if (confirmSheet && confirmSheet.open) closeSheet(confirmSheet);
+}
+
 // A look's card in the spotlight (the shrine's View in Points, or in the
 // album's shop): after the page's slide, a smooth scroll brings it to the
 // middle, then the rest of the page dims round it for a while and comes
@@ -742,7 +747,7 @@ export function openPoints(root, ctx) {
       stopSpot();
       clearTimeout(previewTimer);
       if (watcher) watcher.disconnect();
-      if (confirmSheet && confirmSheet.open) closeSheet(confirmSheet);
+      closeBuy();
       cancelAnimationFrame(dockFrame);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
