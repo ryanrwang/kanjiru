@@ -4347,10 +4347,10 @@ button.clue-chip {
 
 .toast {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--spacing-sm);
   width: 100%;
-  padding: var(--spacing-sm) var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-sm) var(--spacing-md);
   border: var(--stroke-thin) solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   background: var(--color-bg-raised);
@@ -4359,6 +4359,21 @@ button.clue-chip {
   pointer-events: auto;
   animation: toast-in var(--transition-slow) var(--transition-bounce) both;
 }
+
+/* The words take the room between the icon and the buttons: Undo, where
+   there's something to undo, and the × that dismisses it. */
+.toast .toast-text { flex: 1 1 auto; }
+
+.toast-action,
+.toast-close { flex: 0 0 auto; }
+
+.toast-action { white-space: nowrap; }
+
+.toast-close {
+  width: var(--spacing-xl);
+  height: var(--spacing-xl);
+}
+.toast-close svg { width: var(--spacing-md); height: var(--spacing-md); }
 
 .toast.is-leaving {
   opacity: var(--opacity-hidden);

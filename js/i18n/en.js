@@ -403,10 +403,14 @@ export default {
     spent: '−{n} pts',
     hint: '{icon} {name}',
     hints: '{icon} {name} ×{n}',
-    sep: ' · ',
+    sep: '\u00a0· ',   // the dot ends a line, never starts one
+    names: '\u00a0· ',   // between rewards' names
+    and: ', ',
     streak: '{n} wins in a row!',
     drop: 'Bonus hint',
     achievement: 'Achievement: {name}',
+    achievements: '{n} achievements earned',
+    several: '{n} rewards',
     unlocks: 'Unlocks {name}'
   },
 
@@ -422,7 +426,37 @@ export default {
     dismiss: 'Dismiss'
   },
 
-  // The ask before something that can't be undone (js/confirm.js).
+  // Undo (js/undo.js): in the toast after something replaced the save, and
+  // in Settings, Start over, while the save from before it is kept.
+  undo: {
+    button: 'Undo',
+    done: 'Undone. Your progress is back as it was.',
+    gone: 'There’s nothing left to undo.',
+    promise: 'You can undo this for {days} days.',
+    title: 'Undo: {what}',
+    note: 'Your progress as it was on {date} is kept until {until}.',
+    forget: 'Delete for good',
+    forgotten: 'The kept progress is deleted.',
+    what: {
+      replace: 'Replace this device',
+      merge: 'Merge both',
+      achievements: 'Reset achievements',
+      all: 'Delete all data'
+    },
+    ask: {
+      title: 'Undo “{what}”?',
+      body: 'Your progress goes back to how it was on {date}. Anything you’ve played, earned or bought since then goes.',
+      yes: 'Undo it',
+      desc: 'This can’t be undone itself.'
+    },
+    forgetAsk: {
+      title: 'Delete the kept progress?',
+      body: 'After this, “{what}” can’t be undone. Your progress now stays as it is.',
+      desc: 'It can’t be brought back.'
+    }
+  },
+
+  // The ask before something big (js/confirm.js).
   confirm: {
     cancel: 'Cancel',
     close: 'Close',
@@ -505,7 +539,7 @@ export default {
       keep: 'Your games, points, hints and looks bought stay. Rewards already paid aren’t paid again, and looks an achievement unlocked lock until you earn it again.',
       confirm: 'Reset achievements',
       confirmDesc: 'Start them again from zero.',
-      done: 'Achievements reset. Play to earn them again.'
+      done: 'Achievements reset.'
     },
     all: {
       name: 'Delete all data',
@@ -518,8 +552,8 @@ export default {
       next: 'Continue',
       nextDesc: 'Two more steps before anything is deleted.',
       title2: 'Are you sure?',
-      body2: 'This can’t be undone. Your progress can’t be brought back unless you have a copy.',
-      backup: 'To keep a copy, cancel and use Copy save text in Move your progress first.',
+      body2: 'You can undo this for {days} days, in Settings under Start over. After that, your progress can’t be brought back unless you have a copy.',
+      backup: 'To keep a copy for longer, cancel and use Copy save text in Move your progress first.',
       sure: 'Yes, I’m sure',
       sureDesc: 'Last step: type {word}.',
       title3: 'Type {word} to delete',
@@ -656,14 +690,14 @@ export default {
     ask: {
       title: 'This device has progress of its own. What should happen to it?',
       merge: 'Merge both',
-      mergeDesc: 'Keeps the games from both devices and recounts streaks. Points and hints from both add up.',
+      mergeDesc: 'Keeps the games from both devices and recounts streaks. Points and hints from both add up. You can undo it for {days} days.',
       replace: 'Replace this device',
-      replaceDesc: 'This device’s own progress is lost.',
+      replaceDesc: 'This device’s own progress makes way. You can undo it for {days} days.',
       cancel: 'Cancel'
     },
     done: {
       received: 'Progress received.',
-      merged: 'Progress merged: the games from both devices are kept.'
+      merged: 'Progress from both devices merged.'
     },
     text: {
       title: 'Save text (backup)',

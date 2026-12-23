@@ -8,7 +8,8 @@
  *
  *   const entries = payGame(save, { engine, state, game, date, points, streakBefore });
  *   earnAchievements(save, { date })    // at start-up and after a merge
- *   describe(entry)                     // { icon, title, body } for a toast
+ *   describe(entry)                     // { icon, title, body } for the card
+ *   describeAll(entries)                // the same for several: one toast
  */
 import { ACHIEVEMENT, LOOKS, POWER, POWERS, ECONOMY } from '../registry.js';
 import { t } from '../i18n.js';
@@ -80,6 +81,33 @@ export function skinsFor(achievementId) {
     .map((item) => ({ slot, item })));
 }
 
+// What several rewards read as together, for one toast (step 9.2): one alone
+// as itself; more, how many, then a line naming them and one with what they
+// give in all. null for none.
+export function describeAll(entries) {
+  if (entries.length < 2) return entries.length ? describe(entries[0]) : null;
+  const icons = ECONOMY.rewardIcons;
+  const sep = t('reward.sep');
+  const n = entries.length;
+  const earned = entries.every((e) => e.why === 'achievement');
+  const names = entries.map((e) => (e.why === 'achievement' && ACHIEVEMENT[e.what] ? t(`achievement.${e.what}.name`) : describe(e).title));
+  const all = { pts: 0, hints: {} };
+  entries.forEach((e) => {
+    all.pts += e.pts || 0;
+    Object.entries(e.hints || {}).forEach(([id, held]) => { all.hints[id] = (all.hints[id] || 0) + held; });
+  });
+  const looks = entries.filter((e) => e.why === 'achievement').flatMap((e) => looksOf(e.what));
+  const gives = [...amounts(all), ...(looks.length ? [t('reward.unlocks', { name: looks.join(t('reward.and')) })] : [])];
+  return {
+    icon: earned ? icons.achievement : icons.drop,
+    title: t(earned ? 'reward.achievements' : 'reward.several', { n }),
+    body: [names.join(t('reward.names')), gives.join(sep)].filter(Boolean)
+  };
+}
+
+// The names of the looks an achievement unlocks.
+const looksOf = (id) => skinsFor(id).map(({ slot, item }) => t(`skin.${slot}.${item.id}`));
+
 // A reward entry for a toast or the result card: { icon, title, body }.
 export function describe(entry) {
   const icons = ECONOMY.rewardIcons;
@@ -92,8 +120,7 @@ export function describe(entry) {
   }
   if (entry.why === 'achievement') {
     const a = ACHIEVEMENT[entry.what];
-    const unlocks = skinsFor(entry.what).map(({ slot, item }) => t('reward.unlocks', { name: t(`skin.${slot}.${item.id}`) }));
-    const body = [...amounts(entry), ...unlocks];
+    const body = [...amounts(entry), ...looksOf(entry.what).map((name) => t('reward.unlocks', { name }))];
     return {
       icon: icons.achievement,
       title: t('reward.achievement', { name: a ? t(`achievement.${a.id}.name`) : entry.what }),

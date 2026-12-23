@@ -50,7 +50,7 @@ You: review words  (any time; the game only uses words marked Keep)
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
 - **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done; 10.4c (Idioms' harder keys and timer, from the first playtest) merged 2026-12-19 (PR #43); next is 10.3, the album: its concept changed to a picture scroll on 2026-12-19, its prototype (10.3p, `review/album.html`, PR #44) is done, and the scenery art (10.3b) merged 2026-12-20 (PR #45: the prompts, the cutter, the Art switch and the first set, `sumi-e-transparent`, all 46 pieces), and the album build (10.3) merged 2026-12-20 (PR #46; docs/DESIGN.md, "Built — The album"), so step 10 is done but for 10.4b, a future idea. 10.4b (Idioms with parts) is only a future idea now, not planned (2026-12-19). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
-- **Now: step 9, the audit follow-ups (agreed 2026-11-11).** 9.0 (the audit of step 10) and 9.1 (its fixes, and tests before every deploy) are done (2026-12-23). Next is 9.2, then 9.3 and 9.4 together in one session of their own. Planned in full below; 9.4 comes before kanji fonts.
+- **Now: step 9, the audit follow-ups (agreed 2026-11-11).** 9.0 (the audit of step 10), 9.1 (its fixes, and tests before every deploy) and 9.2 (undo and toasts) are done (2026-12-23). Next is 9.3, then 9.4, stopping for the user to test after each. Planned in full below; 9.4 comes before kanji fonts.
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
 - **Words:** 448 answers from 598 Keep words (2026-12-18, after 10 came in with the added JLPT levels: 自分's 分, 無理's 無 …) are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
 
@@ -278,13 +278,15 @@ The audit of 2026-11-11 again, over what step 10 added: the shrine (`#shrine`), 
 
 **Done.** With 9.0's fixes. The omikuji test that took 565 of the suite's 569 seconds now takes under one (it re-sorted 20,000 draws each time), so the suite runs in about 2 seconds. The data: a first visit is no slower (2.14 s against 2.19 s, both on a simulated phone), and each file is asked for once. The six requests of item 2 didn't show in today's Chrome with the old code either, so no gain was measured there.
 
-### 9.2 Undo and toasts
+### 9.2 Undo and toasts ✓ (2026-12-23)
 
 1. **Undo for every action that replaces the save:** Replace and Merge (Settings, moving devices), Reset achievements and Delete all data. Before each, keep the whole save under its own localStorage key with the date. One copy at a time, the latest; it goes on the first load after 7 days.
 2. **Where to undo:** in the toast that follows the action, and in Settings (Start over) until the copy expires, beside a "Delete for good" button that removes the copy at once. Restoring writes the save through `js/store.js`, so other tabs take it (`sync()`).
 3. **Delete all data's asks:** they say it can be undone for 7 days (English and Japanese), since a copy now stays.
 4. **Toasts (`js/toast.js`):** today each toast is one button that dismisses itself after 5 s (`transition.toast`). Make it text, an optional action (Undo) and a dismiss; pause the timer while it's hovered or focused (WCAG 2.2.1); and show a finished game's rewards in one toast (`renderResultCard()` in `js/play/screen.js`, `endFromCard()` in `app.js`), and several achievements earned at once in one too (9.0's finding: each has its own toast today).
 5. **Tests:** keeping a copy, restoring it, and expiry.
+
+**Done.** The details are in docs/DESIGN.md ("Undo" in Saving and devices, and "Toasts").
 
 ### 9.3 Look
 
