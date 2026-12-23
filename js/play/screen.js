@@ -1440,9 +1440,9 @@ export function openGame(root, ctx) {
     const row = state().guesses.length;
     const go = () => {
       if (!timed() || state().guesses.length !== row) return;
-      const saved = session.savedClock(mode, kind);
+      const saved = session.savedClock(mode, kind, game.start, row);
       const away = saved && saved.at ? Math.max(0, Date.now() - saved.at) / 1000 : 0;
-      const used = saved && saved.row === row ? saved.used + away : 0;
+      const used = saved ? saved.used + away : 0;
       clockSaid = null;
       clock = startClock({ seconds: engine.rowTime(state()), used, paused: clockPaused, onTick: drawClock, onOut: timeUp });
     };
@@ -1456,7 +1456,7 @@ export function openGame(root, ctx) {
   // restart it, and the time away counts.
   function saveClock() {
     if (!clock || !playing()) return;
-    session.keepClock(mode, kind, { row: state().guesses.length, used: tenths(clock.used()), at: Date.now() });
+    session.keepClock(mode, kind, game.start, { row: state().guesses.length, used: tenths(clock.used()), at: Date.now() });
   }
 
   function stopClock() {

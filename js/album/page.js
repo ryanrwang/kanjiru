@@ -40,7 +40,7 @@ export function loadBrushFont() {
   document.head.append(el('link', { rel: 'stylesheet', crossorigin: '', href: `https://fonts.googleapis.com/css2?family=${family}&display=swap` }));
 }
 
-const ROLLER_H = 28;   // the roller's height, px: its knobs keep their shape
+const ROLLER_H = ALBUM.sizes.roller;   // its knobs keep their shape
 
 export function openAlbum(root, ctx) {
   let save = store.get();
@@ -58,13 +58,13 @@ export function openAlbum(root, ctx) {
   const mount = el('div', { class: 'scroll-mount' },
     el('div', { class: 'scroll-band', 'aria-hidden': 'true' }), paper, el('div', { class: 'scroll-band', 'aria-hidden': 'true' }));
   const shopLink = el('a', { class: 'btn btn-secondary btn-small album-shop-link', href: '#album/shop' });
-  const scroll = el('div', { class: `scroll${scenery.ink ? ' is-ink' : ''}`, 'data-brocade': look.brocade }, cord, roller(false), mount, roller(true), shopLink);
+  const scroll = el('div', { class: `scroll${scenery.ink ? ' is-ink' : ''}`, 'data-brocade': look.brocade }, shopLink, cord, roller(false), mount, roller(true));
   const topBtn = el('button', {
     class: 'btn btn-secondary album-top', type: 'button', hidden: true,
     onclick: () => window.scrollTo({ top: 0, behavior: motion('page') ? 'smooth' : 'auto' })
-  }, el('span', { 'aria-hidden': 'true' }, '↑ '), t('album.top'));
-  const page = el('section', { class: 'page album-page', 'aria-labelledby': 'album-title' },
-    el('h2', { class: 'visually-hidden', id: 'album-title' }, t('album.title')),
+  }, el('span', { 'aria-hidden': 'true' }, `${ALBUM.icons.top} `), t('album.top'));
+  const page = el('section', { class: 'page album-page', 'aria-labelledby': 'album-heading' },
+    el('h2', { class: 'visually-hidden', id: 'album-heading' }, t('album.title')),
     defs, scroll, topBtn);
   root.replaceChildren(page);
 
@@ -75,7 +75,7 @@ export function openAlbum(root, ctx) {
 
   function shopLabel() {
     const fresh = anyNew(save, true);
-    shopLink.replaceChildren(...[el('span', { 'aria-hidden': 'true' }, '🧵 '), t('album.shop.open'),
+    shopLink.replaceChildren(...[el('span', { 'aria-hidden': 'true' }, `${ALBUM.icons.shop} `), t('album.shop.open'),
       fresh ? el('span', { class: 'head-dot', 'aria-hidden': 'true' }) : null].filter(Boolean));
     shopLink.setAttribute('aria-label', t(fresh ? 'album.shop.openNew' : 'album.shop.open'));
   }
@@ -99,25 +99,37 @@ export function openAlbum(root, ctx) {
     const from = itemAt(items, Math.max(0, y0));
     const to = itemAt(items, Math.max(0, y0 + vh * 2.5));
     mounted.forEach((node, k) => { if (k < from || k > to) { node.remove(); mounted.delete(k); } });
-    const frag = document.createDocumentFragment();
     const ctxNow = drawCtx();
-    for (let k = from; k <= to; k++) {
-      if (mounted.has(k)) continue;
-      const tpl = document.createElement('template');
-      tpl.innerHTML = drawItem(items[k], ctxNow, items);
-      const node = tpl.content.firstElementChild;
-      mounted.set(k, node);
-      frag.append(node);
+    // From the last up, each new one goes in before the one after it, so
+    // Tab and screen readers follow the scroll whichever way it was scrolled.
+    let after = null;
+    for (let k = to; k >= from; k--) {
+      let node = mounted.get(k);
+      if (!node) {
+        const tpl = document.createElement('template');
+        tpl.innerHTML = drawItem(items[k], ctxNow, items);
+        node = tpl.content.firstElementChild;
+        mounted.set(k, node);
+        paper.insertBefore(node, after);
+      }
+      after = node;
     }
-    paper.append(frag);
     topBtn.hidden = window.scrollY < vh;
   }
 
   function redraw() {
+    // The word with the keyboard's focus keeps it; one deleted passes it on
+    // to the next word down, else the last, else Close.
+    const on = paper.contains(document.activeElement) ? document.activeElement.closest('.seg') : null;
     mounted.forEach((node) => node.remove());
     mounted = new Map();
     W = paper.clientWidth || 360;
     render();
+    if (!on) return;
+    const words = [...paper.querySelectorAll('.seg')];
+    const next = words.find((node) => Number(node.dataset.k) >= Number(on.dataset.k)) || words[words.length - 1]
+      || document.getElementById('page-close');
+    next.focus({ preventScroll: true });
   }
 
   // The scroll's mounting: its brocade, and the set's roller, whose knobs
@@ -168,7 +180,7 @@ export function openAlbum(root, ctx) {
     if (ctx.onDeleted) ctx.onDeleted();
     // Its word's card again, at the newest game it still has.
     const again = layout.items.find((x) => x.type === 'seg' && x.g.answer === it.g.answer);
-    if (again) show(again, null);
+    if (again) show(again, paper.querySelector(`.seg[data-k="${layout.items.indexOf(again)}"]`));
   }
 
   async function show(it, from) {

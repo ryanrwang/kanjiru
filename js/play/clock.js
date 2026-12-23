@@ -42,6 +42,8 @@ export function startClock({ seconds, used = 0, paused = () => false, onTick = (
     cancelAnimationFrame(frame);
     clearInterval(interval);
   }
-  step();
+  // The first step waits until the caller has the clock: a row already out
+  // of time ends at once, and its onOut() may start the next row's clock.
+  queueMicrotask(step);
   return { used: () => spent / 1000, stop };
 }

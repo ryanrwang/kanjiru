@@ -45,14 +45,14 @@ import { t, tIn, setLang, lang, detect, LANGUAGES } from './js/i18n.js';
 import { el, switchRow, motion, smoothFold, growIn, shrinkOut, crossfade } from './js/dom.js';
 import * as store from './js/store.js';
 import { openSettings } from './js/settings.js';
-import { openPoints } from './js/points.js';
+import { openPoints, closeBuy } from './js/points.js';
 import { openAbout } from './js/about.js';
 import { openShrine, BOX as OMIKUJI_BOX } from './js/shrine.js';
 import { anyNew } from './js/shop.js';
 import { tipDue, platform, canPrompt, promptInstall, onInstallChange, installSteps } from './js/install.js';
 import { toast, bump } from './js/toast.js';
 import { coin } from './js/coin.js';
-import { ask } from './js/confirm.js';
+import { ask, closeAsk } from './js/confirm.js';
 import { loadData, loadList, listCount, listPending } from './js/engine/data.js';
 import { createEngine } from './js/engine/game.js';
 import { localDate, msToNextDaily } from './js/engine/daily.js';
@@ -152,7 +152,11 @@ function renderHeader() {
   if (crumb) brand.setAttribute('aria-label', t('header.home'));
   else brand.removeAttribute('aria-label');
   brand.parentElement.querySelectorAll('.crumb').forEach((node) => node.remove());
-  document.querySelector('.app-header').classList.toggle('is-crumb', !!crumb);
+  const head = document.querySelector('.app-header');
+  head.classList.toggle('is-crumb', !!crumb);
+  // A long answer is a size down on a phone (styles.css data-answer).
+  if (answer) head.dataset.answer = [...answer].length;
+  else delete head.dataset.answer;
   if (crumb) {
     brand.after(
       el('span', { class: 'crumb crumb-sep', 'aria-hidden': 'true' }, '›'),
@@ -1005,6 +1009,7 @@ function renderPlay() {
 
 let view = null;          // the game or a page, while one is open
 let routed = null;        // the hash last drawn, so one move draws once
+let askingLanguage = false;   // the first visit's language picker is open
 
 function page() {
   const [first, kind] = location.hash.replace(/^#/, '').split('/');
@@ -1151,6 +1156,11 @@ window.addEventListener('resize', onGlassScroll);
 
 function renderAll() {
   const p = page();
+  // An ask or a buy left open belongs to the page it was on: cancelled, or
+  // its button would still act from the next page (step 9.0's audit). The
+  // first visit's language picker belongs to none, so it stays.
+  if (!askingLanguage) closeAsk();
+  closeBuy();
   // A game closing for a page of its own keeps a game just over, so Close
   // comes back to its result; the play page forgets it (js/play/screen.js).
   if (view) { view.destroy({ keep: PAGES.has(p.name) }); view = null; }
@@ -1219,6 +1229,7 @@ window.addEventListener('hashchange', route);
 // change it any time.
 async function askLanguage() {
   if (save.settings.langAsked) return;
+  askingLanguage = true;
   const device = detect();
   const order = [...LANGUAGES].sort((a, b) => (b.id === device) - (a.id === device));
   const pick = await ask({
@@ -1227,6 +1238,7 @@ async function askLanguage() {
     options: order.map((l) => ({ id: l.id, name: l.name, desc: tIn(l.id, 'welcome.lang.play'), lang: l.id })),
     cancel: t('welcome.lang.later')
   });
+  askingLanguage = false;
   store.update((s) => {
     s.settings.langAsked = true;
     if (pick) s.settings.lang = pick;

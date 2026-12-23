@@ -10,6 +10,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { loadData } from '../js/engine/data.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(join(ROOT, path), 'utf8');
@@ -55,14 +56,42 @@ test('modulepreload lists exactly the modules app.js imports', () => {
     'index.html: add a <link rel="modulepreload" href="…"> for each missing module, and remove the extra ones');
 });
 
-test('the data preloads are the files loadData() fetches, in fetch mode', () => {
-  const src = read('js/engine/data.js');
-  const base = src.match(/loadData\(base = '([^']+)'\)/)[1];
-  const fetched = [...src.matchAll(/get\('([^']+)'\)/g)].map(([, p]) => base + p).sort();
-  const preloads = links.filter((l) => l.rel === 'preload' && l.as === 'fetch');
-  assert.deepEqual(preloads.map((l) => l.href).sort(), fetched);
-  // fetch() is a CORS request, so a preload without crossorigin isn't reused.
-  preloads.forEach((l) => assert.ok('crossorigin' in l, `${l.href} needs crossorigin`));
+// js/data-early.js run as the page runs it, with this fetch.
+function early(fetch) {
+  const window = {};
+  vm.runInNewContext(read('js/data-early.js'), { window, fetch, Error });
+  return window.KANJIRU_DATA;
+}
+
+test('the head starts the data loading before the stylesheets, and only once', () => {
+  const at = head.indexOf('<script src="js/data-early.js"></script>');
+  assert.ok(at > 0, 'js/data-early.js is in the head, as a classic script');
+  assert.ok(at < head.indexOf('rel="stylesheet"'), 'before the stylesheets, which would hold it up');
+  assert.deepEqual(links.filter((l) => l.rel === 'preload' && l.as === 'fetch'), [], 'no preload of the same files');
+});
+
+test('the data started early is what loadData() takes, each file asked for once', async () => {
+  const asked = [];
+  const answer = (path) => ({ ok: true, status: 200, json: async () => JSON.parse(read(path)) });
+  const fetch = async (path) => { asked.push(path); return answer(path); };
+  const real = globalThis.fetch;
+  globalThis.fetch = fetch;
+  try {
+    globalThis.KANJIRU_DATA = early(fetch);
+    const data = await loadData();
+    assert.ok(Object.keys(data.kanji).length > 1000 && data.tiles.length > 200);
+    assert.equal(asked.length, 3);
+    assert.equal(new Set(asked).size, 3);
+    // Nothing handed over (review/keys.html), or a file that failed: fetched here.
+    await loadData();
+    assert.equal(asked.length, 6);
+    globalThis.KANJIRU_DATA = early(async () => { throw new Error('offline'); });
+    assert.ok((await loadData()).tiles.length > 200);
+    assert.equal(asked.length, 9);
+  } finally {
+    globalThis.fetch = real;
+    delete globalThis.KANJIRU_DATA;
+  }
 });
 
 test('the manifest and its icons', () => {

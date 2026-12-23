@@ -66,12 +66,15 @@ test('the average return stays under the price whatever looks are owned', () => 
 
 test('many draws give back what averageReturn says, the guarantee included', () => {
   const rng = seeded(42);
-  const book = {};
+  // The ledger holds only the draws since the last good one: all the
+  // guarantee looks at. Sorting every draw so far, each time, took minutes.
+  let book = {};
   const n = 20000;
   let won = 0;
   for (let i = 0; i < n; i += 1) {
     const r = omikuji.draw(OMIKUJI, { ledger: book, looks: [], hints: FULL, rng });
     won += r.won;
+    if (rank(r.tier) <= bar) book = {};
     ledger.add(book, 'omikuji', { pts: r.pts, what: r.tier, draw: { stick: r.stick, time: i } });
   }
   const expected = omikuji.averageReturn(OMIKUJI, { looks: [], hints: FULL });

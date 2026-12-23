@@ -152,7 +152,20 @@ body [lang="ja"], .kanji { font-family: var(--font-family-kanji); }
   font-weight: var(--font-weight-regular);
 }
 
-.crumb-page { min-width: 0; }
+.crumb-page { min-width: 0; white-space: nowrap; }
+/* A long answer beside the points (data-answer: how many kanji): four are a
+   size down on a phone, and three or four another, with less space round
+   them, on the narrowest. Room for a balance of six figures. */
+@media (max-width: 389px) {
+  .app-header[data-answer="4"] .crumb-page { font-size: var(--font-size-lg); }
+  .app-header[data-answer="4"] .head-btn:not(.is-icon) { padding-right: var(--spacing-sm); }
+}
+@media (max-width: 359px) {
+  .app-header:is([data-answer="3"], [data-answer="4"]) .crumb-page { font-size: var(--font-size-md); }
+  .app-header:is([data-answer="3"], [data-answer="4"]) .brand { font-size: var(--font-size-lg); }
+  .app-header:is([data-answer="3"], [data-answer="4"]) :is(.brand, .brand-link, .header-actions) { gap: var(--spacing-xs); }
+  .app-header:is([data-answer="3"], [data-answer="4"]) .head-btn:not(.is-icon) { padding-right: var(--spacing-sm); }
+}
 
 .header-actions {
   display: flex;
@@ -1081,6 +1094,14 @@ summary.history-summary::-webkit-details-marker { display: none; }
   gap: var(--spacing-md);
   padding: var(--spacing-sm) 0 var(--spacing-md);
 }
+/* Small glyphs on small tiles (here, and the board's smallest cells): the
+   deeper green and yellow, for contrast. */
+.history-board,
+:is(.board, .game-result)[data-cell="xs"] {
+  --color-feedback-hit: var(--color-feedback-hitSmall);
+  --color-feedback-near: var(--color-feedback-nearSmall);
+  --color-feedback-other: var(--color-feedback-nearSmall);
+}
 
 .history-frames {
   display: flex;
@@ -1165,28 +1186,23 @@ summary.history-summary::-webkit-details-marker { display: none; }
 
 .history-result.is-won { color: var(--color-text-accent); }
 
-/* Every game's squares fit the same box, the size a full 6 × 6 board
-   takes: each square as big as its columns and rows let it be, the
-   grid centred in the box, so the column of grids lines up. */
+/* Every game's grid is the same width and every guess the same height,
+   whatever the answer's length, so the grids read as one size (2026-12-23,
+   the user asked): fewer parts make wider cells, not bigger ones. The box
+   is a full 6 × 6 board's, whose cells are square. */
 .history-grid {
   --box: calc(6 * var(--spacing-sm) + 5 * var(--stroke-thick));
-  --sq: min(
-    calc((var(--box) - (var(--cols) - 1) * var(--stroke-thick)) / var(--cols)),
-    calc((var(--box) - (var(--rows) - 1) * var(--stroke-thick)) / var(--rows)));
   display: grid;
-  grid-template-columns: repeat(var(--cols), var(--sq));
-  grid-auto-rows: var(--sq);
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: var(--spacing-sm);
   gap: var(--stroke-thick);
   align-content: center;
-  justify-content: center;
   width: var(--box);
-  height: var(--box);
+  min-height: var(--box);
   flex-shrink: 0;
 }
 
 .history-sq {
-  width: var(--sq);
-  height: var(--sq);
   border-radius: var(--stroke-thick);
 }
 
@@ -1261,7 +1277,8 @@ summary.history-summary::-webkit-details-marker { display: none; }
     transform var(--transition-press) var(--transition-ease);
 }
 
-.btn:disabled { opacity: var(--opacity-disabled); }
+.btn:disabled,
+.btn[aria-disabled="true"] { opacity: var(--opacity-disabled); }
 
 .btn-large { font-size: var(--font-size-lg); }
 
@@ -2274,7 +2291,7 @@ a.btn { text-decoration: none; }
   transform: translateY(-50%);
   min-width: var(--spacing-lg);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
   font-variant-numeric: tabular-nums;
   line-height: var(--font-lineHeight-tight);
@@ -3871,6 +3888,10 @@ button.clue-chip {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--spacing-sm);
+}
+/* On a narrow phone they'd wrap: a size down. */
+@media (max-width: 359px) {
+  .answer.is-kanji .answer-kanji { font-size: var(--font-size-3xl); }
 }
 
 /* A one-kanji answer's word (選 → 選ぶ), over its meaning. */
@@ -5851,6 +5872,9 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   font-size: var(--font-size-xs);
   color: var(--color-shrine-slipMuted);
 }
+/* View in Points: the slip is white in dark mode too, so its button takes
+   the slip's red, not the skin's accent. */
+.slip .btn-secondary { color: var(--color-shrine-slipRule); }
 .slip-note { font-size: var(--font-size-xs); color: var(--color-shrine-slipMuted); line-height: var(--font-lineHeight-snug); }
 
 /* The odds: each fortune, its chance and its prize. */
@@ -6271,8 +6295,8 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   line-height: 1;
   transform: rotate(-4deg);
 }
-@media (hover: hover) { .seg:hover .word .v { color: var(--color-scroll-seal); } }
-.seg:active .word .v { color: var(--color-scroll-seal); }
+@media (hover: hover) { .seg:hover .word .v { color: var(--color-scroll-wordOn); } }
+.seg:active .word .v { color: var(--color-scroll-wordOn); }
 
 /* A lost game: rain, its picture faded and grey, its seal only outlined. */
 .is-loss .pic { opacity: var(--opacity-disabled); }
@@ -6498,11 +6522,12 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   border-radius: var(--radius-md);
   background: var(--color-bg-raised);
   color: var(--color-text-primary);
-  cursor: pointer;
 }
+button.stroke-box { cursor: pointer; }
 .stroke-box:focus-visible { outline: var(--stroke-thick) solid var(--color-border-focus); outline-offset: var(--stroke-thick); }
 .stroke-plain { font-size: var(--font-size-2xl); }
 .strokes { width: 100%; height: 100%; overflow: visible; }
+/* In KanjiVG's own units (a 109 × 109 square, scaled to the box), not px. */
 .strokes-guide { fill: none; stroke: var(--color-border-subtle); stroke-width: 0.8; stroke-dasharray: 2 2; }
 .strokes .stroke { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .strokes .stroke-n { fill: var(--color-text-accent); font-family: var(--font-family-ui); font-size: 10px; font-weight: var(--font-weight-bold); }
@@ -6532,6 +6557,11 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   gap: var(--spacing-lg);
   padding: var(--spacing-sm) 0;
   background: var(--color-bg-page);
+}
+/* On a phone on its side it would hide the looks: it scrolls with the page
+   (each look's card shows the Daruma wearing it). */
+@media (max-height: 479px) {
+  .shop-preview { position: static; }
 }
 .shop-stage {
   padding: var(--spacing-sm);
@@ -6755,6 +6785,8 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   transform: translate(-50%, calc(-50% + var(--stroke-thick) / 2)) rotate(225deg);
 }
 .tour-tip.is-loose .tour-arrow { display: none; }
+/* A phone on its side (js/news.js place()): clear of its notch. */
+.tour-tip.is-side { right: max(var(--tour-margin), env(safe-area-inset-right, 0px)); }
 /* The album's stand-in, before a first game: a dashed card under the mode
    cards, where the album's card will appear (app.js NEWS_TARGETS). */
 .album-ghost {

@@ -3,11 +3,12 @@
  *
  *   save.playing[modeId].daily     { start, log, done }   today's daily. It stays once done,
  *                                  so its result shows again until the next daily
- *   save.playing[modeId].practice  { start, log, clock }  the practice game on the go;
- *                                  clock: { row, used, at }, the seconds the
- *                                  row being entered had used (a timed game)
- *                                  at that moment (ms), so leaving or a reload
- *                                  doesn't restart it and time away counts
+ *   save.playing[modeId].practice  { start, log }         the practice game on the go
+ *
+ * A timed game's clock is kept apart from the save (js/store.js getClock()):
+ * { seed, row, used, at }, the seconds the row being entered had used at
+ * that moment (ms), so leaving or a reload doesn't restart it and time away
+ * counts.
  *
  * A game is saved as its start and log, and engine.replay() rebuilds it, so
  * a reload or a closed tab carries on where it left off. The start holds
@@ -110,36 +111,34 @@ function atLevel(mode, saved) {
   if (moved && !offered) return null;
   const timed = mode.timer ? { timed: currentTimed(mode) } : {};
   if (moved || (saved.start.level === level && (!mode.timer || saved.start.timed === timed.timed))) return saved;
-  const { clock, ...rest } = saved;
-  return { ...rest, start: { ...saved.start, level, ...timed } };
+  return { ...saved, start: { ...saved.start, level, ...timed } };
 }
 
-// Saves a game on the go. The row's clock stays while the row does.
+// Saves a game on the go.
 function keep(modeId, kind, game) {
   store.update((s) => {
     s.playing[modeId] = s.playing[modeId] || {};
-    const old = s.playing[modeId][kind];
-    const sameRow = old && old.clock && old.start && old.start.answer === game.start.answer
-      && old.clock.row === game.state.guesses.length && !game.done;
-    s.playing[modeId][kind] = {
-      start: game.start, log: game.state.log, ...(game.done ? { done: true } : {}), ...(sameRow ? { clock: old.clock } : {})
-    };
+    s.playing[modeId][kind] = { start: game.start, log: game.state.log, ...(game.done ? { done: true } : {}) };
   });
 }
 
-// The clock of the row being entered in a timed game: { row, used, at },
-// or null.
-export function savedClock(mode, kind) {
-  const saved = (store.get().playing[mode.id] || {})[kind];
-  return (saved && saved.clock) || null;
+// The clock of the row being entered in a timed game, { row, used, at }, or
+// null. start: the game's; another game's clock, or an earlier row's, isn't
+// this one's.
+const clockName = (mode, kind) => `${mode.id}/${kind}`;
+
+export function savedClock(mode, kind, start, row) {
+  const saved = store.getClock(clockName(mode, kind));
+  return saved && saved.seed === start.seed && saved.row === row ? saved : null;
 }
 
-// Keeps the row's clock (the game screen, now and then and on leaving).
-export function keepClock(mode, kind, clock) {
-  store.update((s) => {
-    const saved = (s.playing[mode.id] || {})[kind];
-    if (saved && !saved.done) saved.clock = clock;
-  });
+// Keeps the row's clock (the game screen, now and then and on leaving). A
+// tab still on an earlier row doesn't write over the clock of the row
+// another tab is on.
+export function keepClock(mode, kind, start, clock) {
+  const old = store.getClock(clockName(mode, kind));
+  if (old && old.seed === start.seed && old.row > clock.row) return;
+  store.setClock(clockName(mode, kind), { seed: start.seed, ...clock });
 }
 
 // Today's daily, or null when the mode has none (no answers yet).

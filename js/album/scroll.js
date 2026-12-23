@@ -27,12 +27,11 @@ import { ALBUM } from '../config/album.js';
 import { games as allGames } from '../engine/stats.js';
 import { keyTime } from '../engine/daily.js';
 
-// Item heights, in page pixels: the head (the Daruma, the pool and the
-// caption), a segment at least, and a chapter's mark.
-export const H = { head: 372, seg: 184, mark: 176 };
+// Item heights, in page pixels (js/config/album.js sizes).
+export const H = ALBUM.sizes;
 
 // The word's size by its length (kanji): a longer word is smaller.
-export const wordSize = (len) => (len <= 1 ? 52 : len === 2 ? 44 : len === 3 ? 36 : 32);
+export const wordSize = (len) => ALBUM.sizes.word[Math.min(Math.max(len, 1), ALBUM.sizes.word.length) - 1];
 
 // A number from 0 to 1 for a string, always the same (FNV-1a).
 export function hash(s) {

@@ -280,6 +280,32 @@ export function useEpoch(date) {
   return changed;
 }
 
+// ── The guess timer's clock ──────────────────────────────────────────
+//
+// The seconds used on the row being entered in each timed game, under a key
+// of its own: it's written every few seconds, and inside the save each
+// write would make the other tabs draw again, and they'd write theirs in
+// turn (step 9.0's audit). It stays on this device: it isn't in an export.
+//
+//   { [modeId/kind]: { seed, row, used, at } }   seed: which game it is
+
+export const CLOCK_KEY = `${SAVE_KEY}-clock`;
+
+function readClocks() {
+  try {
+    const all = JSON.parse(localStorage.getItem(CLOCK_KEY));
+    return isObject(all) ? all : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+export const getClock = (name) => readClocks()[name] || null;
+
+export function setClock(name, clock) {
+  try { localStorage.setItem(CLOCK_KEY, JSON.stringify({ ...readClocks(), [name]: clock })); } catch (e) { /* no storage: the row's time restarts on a reload */ }
+}
+
 export function get() {
   return state || load();
 }
@@ -405,16 +431,18 @@ export function clearLooksAndHints(lockedNow = () => []) {
 
 // Everything goes: games, points, hints, looks, achievements. The language
 // (its first-visit answer, and its tip at the gear) and light or dark stay,
-// since they belong to the device. The welcome bonus comes again, and its
-// tip with it.
+// since they belong to the device; so does What's new, once seen. The
+// welcome bonus comes again, and its tip with it.
 export function resetAll() {
   const before = get().settings;
   state = fresh();
   state.settings.lang = before.lang;
   state.settings.langAsked = !!before.langAsked;
   state.settings.langTipSeen = !!before.langTipSeen;
+  state.settings.newsSeen = before.newsSeen || null;
   state.settings.scheme = before.scheme;
   persist();
+  try { localStorage.removeItem(CLOCK_KEY); } catch (e) { /* no storage: none kept */ }
   return state;
 }
 

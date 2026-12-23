@@ -1,23 +1,48 @@
-name: Deploy to Bluehost
+name: Test and deploy to Bluehost
 
-# Every push to main uploads the changed files to public_html/apps/kanjiru/.
+# Every pull request and every push to main runs the tests. A push to main
+# that passes uploads the changed files to public_html/apps/kanjiru/.
 # Needs the FTP_USERNAME and FTP_PASSWORD repo secrets: the same FTP login
 # the other apps use, whose root folder is public_html.
 
 on:
+  pull_request:
   push:
     branches:
       - main
   workflow_dispatch:
 
-# Never run two deploys at once
-concurrency:
-  group: deploy
-  cancel-in-progress: false
+# The jobs only read the repo
+permissions:
+  contents: read
 
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Test the engine and the pages
+        run: node --test
+
+      - name: Test the data tools
+        run: python3 -I -X utf8 -m unittest discover -s tools
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # Never run two deploys at once
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
     # Actions are pinned to exact commits so a moved tag can't swap in code
     # that sees the FTP password.
     steps:

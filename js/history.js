@@ -181,7 +181,7 @@ export function gameItem(g, data, engine, glyph, onDelete) {
         el('span', { class: `history-result${g.won ? ' is-won' : ''}` }, resultText(g)),
         [modeName, level, dayText(g.date)].filter(Boolean).map((x) => [sep, x]))),
     marks ? el('span', {
-      class: 'history-grid', 'aria-hidden': 'true', style: { '--cols': marks[0].length, '--rows': marks.length }
+      class: 'history-grid', 'aria-hidden': 'true', style: { '--cols': marks[0].length }
     }, marks.flat().map((mark) => el('span', { class: `history-sq is-${mark}-bg` }))) : el('span'),
     el('span', { class: 'fold-chevron', 'aria-hidden': 'true' }));
   // Opens to the final board (where its guesses can be scored again) and
