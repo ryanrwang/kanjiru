@@ -74,7 +74,7 @@ import { renderClues, hintsFor, whyNot, openHints, closeHints, meaningText } fro
 import { kanjiFrame, strokesLine, frameLabel, guideShown as framesShow, knownKanji } from './frame.js';
 import { showCard, playOnBoard } from './reveal.js';
 import { renderResult } from './result.js';
-import { describe } from './rewards.js';
+import { describe, describeAll } from './rewards.js';
 import { keyCodes, keyLabel, matchKey, readLayout } from './keys.js';
 import { powerOffer, buyPower } from '../shop.js';
 import { toast } from '../toast.js';
@@ -1696,7 +1696,8 @@ export function openGame(root, ctx) {
     }
     if (fresh && !ui.toasted) {
       ui.toasted = true;
-      rewards.forEach((entry) => toast(describe(entry)));
+      const note = describeAll(rewards);
+      if (note) toast(note);
     }
     // At midnight a finished daily makes way for the new one.
     const day = localDate();

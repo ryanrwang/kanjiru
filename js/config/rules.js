@@ -122,6 +122,10 @@ export const RULES = {
     ]
   },
 
+  // Undo (js/store.js, step 9.2): how many days the save from before a
+  // Replace, a Merge, Reset achievements or Delete all data is kept.
+  undo: { days: 7 },
+
   // Debug mode is hidden (2026-11-10, the user asked): tapping About's
   // title in Settings this many times within `within` ms shows its section
   // and turns it on (js/settings.js).

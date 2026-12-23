@@ -70,6 +70,7 @@ import { DEFAULT_LOOK, SKINS } from './config/skins.js';
 import { DEFAULT_ALBUM_LOOK } from './config/album.js';
 import { ECONOMY } from './config/economy.js';
 import { DEFAULT_LEVEL } from './config/levels.js';
+import { RULES } from './config/rules.js';
 import { POWERS } from './config/powers.js';
 import { puzzleNumber, addDays, isDailyKey } from './engine/daily.js';
 import * as ledger from './ledger.js';
@@ -173,6 +174,7 @@ let epoch = null;         // the date of puzzle 1, once the game data says (useE
 let stored = null;        // the save's text as last read from or written to storage (sync)
 
 export function load() {
+  dropOldCopy();
   let raw = null;
   try {
     raw = localStorage.getItem(SAVE_KEY);
@@ -349,12 +351,14 @@ export function enter(save, why, fields) {
 
 function persist() {
   if (memoryOnly) return;
+  const text = JSON.stringify(state);
+  const write = () => { localStorage.setItem(SAVE_KEY, text); stored = text; };
   try {
-    const text = JSON.stringify(state);
-    localStorage.setItem(SAVE_KEY, text);
-    stored = text;
+    write();
   } catch (e) {
-    memoryOnly = true;
+    // No room: the copy kept for Undo gives up its place to the save.
+    dropCopy();
+    try { write(); } catch (again) { memoryOnly = true; }
   }
 }
 
@@ -377,6 +381,83 @@ export async function keepSafe() {
     if (storage.persisted && await storage.persisted()) return;
     await storage.persist();
   } catch (e) { /* not supported, or refused */ }
+}
+
+// ── Undo ─────────────────────────────────────────────────────────────
+//
+// Before anything replaces the save (Replace, Merge, Reset achievements,
+// Delete all data) the whole of it is kept under a key of its own, for
+// rules.js undo.days (step 9.2). One copy at a time, the latest. A save
+// with no progress isn't worth one, so it never pushes out a copy that is.
+// It stays on this device: it isn't in an export.
+//
+//   { at, why, save, clock }   why: 'replace', 'merge', 'achievements' or
+//                              'all'; clock: the guess timer's (CLOCK_KEY)
+
+export const UNDO_KEY = `${SAVE_KEY}-undo`;
+const DAY = 24 * 60 * 60 * 1000;
+let canUndo = false;   // the last replacing change kept its copy
+
+function readCopy(now = Date.now()) {
+  try {
+    const copy = JSON.parse(localStorage.getItem(UNDO_KEY));
+    if (!isObject(copy) || !isObject(copy.save) || !Number.isFinite(copy.at)) return null;
+    return now < copy.at + RULES.undo.days * DAY ? copy : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Removes the copy at once (Delete for good, and once it's restored).
+export function dropCopy() {
+  try { localStorage.removeItem(UNDO_KEY); } catch (e) { /* no storage: none kept */ }
+}
+
+// A copy past its days, or one that can't be read, goes as the save loads.
+function dropOldCopy() {
+  try {
+    if (localStorage.getItem(UNDO_KEY) !== null && !readCopy()) dropCopy();
+  } catch (e) { /* no storage: none kept */ }
+}
+
+// The copy waiting, for Settings: { at, why, until }, or null.
+export function undoCopy(now = Date.now()) {
+  const copy = readCopy(now);
+  return copy ? { at: copy.at, why: copy.why, until: copy.at + RULES.undo.days * DAY } : null;
+}
+
+// Whether the last change that replaced the save can be undone.
+export const undoable = () => canUndo;
+
+// Runs a change that replaces the save, keeping a copy from before it. With
+// no room beside the old save, it tries again beside the new one.
+function withCopy(why, change) {
+  const copy = !memoryOnly && hasProgress()
+    ? JSON.stringify({ at: Date.now(), why, save: get(), clock: readClocks() }) : null;
+  const keep = () => {
+    try { localStorage.setItem(UNDO_KEY, copy); return true; } catch (e) { return false; }
+  };
+  if (copy) keep();
+  const out = change();
+  // Asked of the storage itself: writing the save may have pushed it out.
+  const kept = () => { try { return localStorage.getItem(UNDO_KEY) === copy; } catch (e) { return false; } };
+  canUndo = !!copy && (kept() || keep());
+  return out;
+}
+
+// Puts the copy back in the save's place, and uses it up. Returns the save,
+// or null when there's no copy to put back (expired, or another tab did).
+export function restoreCopy() {
+  const copy = readCopy();
+  if (!copy) return null;
+  let save = null;
+  try { save = readSave(JSON.stringify(copy.save)); } catch (e) { return null; }
+  state = save;
+  persist();
+  try { localStorage.setItem(CLOCK_KEY, JSON.stringify(isObject(copy.clock) ? copy.clock : {})); } catch (e) { /* the row's time restarts */ }
+  dropCopy();
+  canUndo = false;
+  return state;
 }
 
 // ── Starting over (Settings) ─────────────────────────────────────────
@@ -405,11 +486,11 @@ function localDay(ms) {
 // achievement unlocked lock again, so any in use go back to the default.
 // lockedNow(save) → the slots whose look is now locked.
 export function resetAchievements(lockedNow = () => [], now = Date.now()) {
-  return update((s) => {
+  return withCopy('achievements', () => update((s) => {
     s.resets = { ...(isObject(s.resets) ? s.resets : {}), achievements: now };
     s.achievements = {};
     lockedNow(s).forEach((slot) => { s.settings[slot] = LOOK_DEFAULTS[slot]; });
-  });
+  }));
 }
 
 // Debug mode's Clear looks and hints (the user asked, 2026-12-18, to test
@@ -434,16 +515,18 @@ export function clearLooksAndHints(lockedNow = () => []) {
 // since they belong to the device; so does What's new, once seen. The
 // welcome bonus comes again, and its tip with it.
 export function resetAll() {
-  const before = get().settings;
-  state = fresh();
-  state.settings.lang = before.lang;
-  state.settings.langAsked = !!before.langAsked;
-  state.settings.langTipSeen = !!before.langTipSeen;
-  state.settings.newsSeen = before.newsSeen || null;
-  state.settings.scheme = before.scheme;
-  persist();
-  try { localStorage.removeItem(CLOCK_KEY); } catch (e) { /* no storage: none kept */ }
-  return state;
+  return withCopy('all', () => {
+    const before = get().settings;
+    state = fresh();
+    state.settings.lang = before.lang;
+    state.settings.langAsked = !!before.langAsked;
+    state.settings.langTipSeen = !!before.langTipSeen;
+    state.settings.newsSeen = before.newsSeen || null;
+    state.settings.scheme = before.scheme;
+    persist();
+    try { localStorage.removeItem(CLOCK_KEY); } catch (e) { /* no storage: none kept */ }
+    return state;
+  });
 }
 
 // Delete all data then reloads the page on home (js/settings.js); this
@@ -451,14 +534,16 @@ export function resetAll() {
 // user asked). In sessionStorage: it's for this tab only, and never synced.
 const STARTED_OVER_KEY = 'kanjiru-started-over';
 export function markStartedOver() {
-  try { sessionStorage.setItem(STARTED_OVER_KEY, '1'); } catch (e) { /* no storage: no message */ }
+  try { sessionStorage.setItem(STARTED_OVER_KEY, canUndo ? 'undo' : 'done'); } catch (e) { /* no storage: no message */ }
 }
-// Whether this load follows Delete all data; true once only.
+// Whether this load follows Delete all data; true once only. undoable()
+// then answers for that change, as it did before the reload.
 export function takeStartedOver() {
   try {
-    const was = sessionStorage.getItem(STARTED_OVER_KEY) === '1';
+    const was = sessionStorage.getItem(STARTED_OVER_KEY);
     sessionStorage.removeItem(STARTED_OVER_KEY);
-    return was;
+    if (was) canUndo = was === 'undo' && !!undoCopy();
+    return !!was;
   } catch (e) {
     return false;
   }
@@ -510,12 +595,15 @@ export function hasProgress(save = get()) {
   });
 }
 
-// how: 'replace' (this device's save is thrown away) or 'merge'.
+// how: 'replace' (this device's save makes way) or 'merge'. Either can be
+// undone (withCopy()).
 export function importSave(text, how = 'replace') {
   const theirs = readSave(text);
-  state = how === 'merge' ? mergeSaves(get(), theirs) : theirs;
-  persist();
-  return state;
+  return withCopy(how, () => {
+    state = how === 'merge' ? mergeSaves(get(), theirs) : theirs;
+    persist();
+    return state;
+  });
 }
 
 // ── Merging ──────────────────────────────────────────────────────────

@@ -51,6 +51,7 @@ import { openShrine, BOX as OMIKUJI_BOX } from './js/shrine.js';
 import { anyNew } from './js/shop.js';
 import { tipDue, platform, canPrompt, promptInstall, onInstallChange, installSteps } from './js/install.js';
 import { toast, bump } from './js/toast.js';
+import { offerUndo, onUndone } from './js/undo.js';
 import { coin } from './js/coin.js';
 import { ask, closeAsk } from './js/confirm.js';
 import { loadData, loadList, listCount, listPending } from './js/engine/data.js';
@@ -59,7 +60,7 @@ import { localDate, msToNextDaily } from './js/engine/daily.js';
 import { glyphMaker } from './js/play/glyph.js';
 import { openGame, askEnd, forgetEnded } from './js/play/screen.js';
 import { dailyStatus, practiceStatus, currentLevel, setLevel, currentTimed, setTimed, openPractice, skipPractice, finish } from './js/play/session.js';
-import { earnAchievements, describe } from './js/play/rewards.js';
+import { earnAchievements, describeAll } from './js/play/rewards.js';
 import { howTo } from './js/howto.js';
 import { historyCard } from './js/history.js';
 import { games, streaks, modeStreak } from './js/engine/stats.js';
@@ -380,11 +381,12 @@ document.addEventListener('click', (event) => {
 });
 
 // Achievements the history has earned and the save hasn't yet (a save from
-// before they existed, or one just merged): earned now, with their toasts.
+// before they existed, or one just merged): earned now, in one toast.
 function catchUp() {
   let earned = [];
   store.update((s) => { earned = earnAchievements(s, { date: localDate() }); });
-  earned.forEach((entry) => toast(describe(entry)));
+  const note = describeAll(earned);
+  if (note) toast(note);
   return earned.length > 0;
 }
 
@@ -392,11 +394,21 @@ function catchUp() {
 // arrived from another device: the header takes it; Settings redraws itself.
 function settingsChanged() {
   save = store.get();
-  catchUp();
   setLang(save.settings.lang);
+  catchUp();
   applyLook();
   renderHeader();
 }
+
+// Undo put the save from before back (js/undo.js): Settings redraws where it
+// is, any other page is drawn again from the save, and so forgets a game just
+// over that the save may not have.
+onUndone(() => {
+  settingsChanged();
+  forgetEnded();
+  if (page().name === 'settings' && view) view.refresh();
+  else renderAll();
+});
 
 // Another tab changed the save, or the home-screen app did (on Android it
 // shares Chrome's storage): this one takes it and draws again, so its next
@@ -413,6 +425,8 @@ function saveChangedElsewhere() {
 }
 window.addEventListener('storage', (event) => {
   if (event.key === null || event.key === store.SAVE_KEY) saveChangedElsewhere();
+  // The copy kept for Undo came or went: Settings shows whether there's one.
+  if (event.key === store.UNDO_KEY && page().name === 'settings' && view) view.refresh();
 });
 window.addEventListener('pageshow', (event) => { if (event.persisted) saveChangedElsewhere(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) saveChangedElsewhere(); });
@@ -532,7 +546,8 @@ async function endFromCard(mode) {
       icon: '🏳️', title: t('play.gaveUp', { answer: r.state.answer }),
       body: done.paid && done.points.total > 0 ? t('reward.points', { n: done.points.total }) : ''
     });
-    done.rewards.forEach((entry) => toast(describe(entry)));
+    const note = describeAll(done.rewards);
+    if (note) toast(note);
   }
   renderCards();
   renderHistory();
@@ -1259,7 +1274,7 @@ catchUp();
 applyLook();
 renderAll();
 // Just after Delete all data (js/settings.js), which reloads the page here.
-if (store.takeStartedOver()) toast({ icon: '🌱', title: t('reset.all.done') });
+if (store.takeStartedOver()) offerUndo({ icon: '🌱', title: t('reset.all.done') });
 askLanguage();
 // The play cards wait for the data. Dailies it moved to keep playing
 // (useEpoch, on the first visit after launch) change the Points page's

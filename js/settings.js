@@ -14,7 +14,9 @@
  *     Save text  the whole save as text to copy, or paste one in: a backup
  *                that needs no server
  *   Start over  reset achievements (one ask), or delete everything (three
- *               asks, the last one typed): js/confirm.js
+ *               asks, the last one typed): js/confirm.js; on top, for the
+ *               days the save from before either, or a Merge or Replace, is
+ *               kept: Undo, and Delete for good (js/undo.js)
  *   Debug       for testing: the answer on the game's keys and every hint
  *               free in a game (js/play/screen.js), and, while it's on, a
  *               box to add any number of points. Hidden until About's
@@ -45,6 +47,7 @@
 import { t, has, lang, LANGUAGES } from './i18n.js';
 import { ECONOMY, LOOKS, ACHIEVEMENTS, RULES, OMIKUJI } from './registry.js';
 import { toast } from './toast.js';
+import { offerUndo, undo, forgetCopy } from './undo.js';
 import { el, switchRow, segmented, smoothFold, crossfade } from './dom.js';
 import * as store from './store.js';
 import { sendSave, receiveSave, normalizeCode } from './transfer.js';
@@ -278,9 +281,59 @@ function renderReset() {
       el('button', { class: `btn ${id === 'all' ? 'btn-danger' : 'btn-secondary'}`, type: 'button', 'data-id': `reset-${id}`, onclick },
         t(`reset.${id}.button`))));
   return fold('reset', 'reset.title',
+    renderUndo(),
     row('achievements', resetAchievements),
-    row('all', resetAll),
-    renderStatus('reset'));
+    row('all', resetAll));
+}
+
+// The save from before the last change that replaced it, while it's kept:
+// Undo puts it back, Delete for good removes it now. Each asks first, since
+// neither can be undone itself.
+function renderUndo() {
+  const copy = store.undoCopy();
+  if (!copy) return null;
+  const what = t(`undo.what.${copy.why}`);
+  return el('div', { class: 'sheet-sub', role: 'group', 'aria-labelledby': 'undo-title' },
+    el('h3', { class: 'sheet-sub-title', id: 'undo-title' }, t('undo.title', { what })),
+    el('p', { class: 'sheet-note' }, t('undo.note', { date: moment(copy.at), until: moment(copy.until) })),
+    el('div', { class: 'btn-row' },
+      el('button', { class: 'btn btn-primary', type: 'button', 'data-id': 'undo', onclick: () => undoFromHere(copy, what) }, t('undo.button')),
+      el('button', { class: 'btn btn-secondary', type: 'button', 'data-id': 'undo-forget', onclick: () => forgetFromHere(what) }, t('undo.forget'))));
+}
+
+// A date and time in the interface's language: "Dec 23, 2:05 PM".
+const moment = (ms) => new Intl.DateTimeFormat(lang(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
+
+async function undoFromHere(copy, what) {
+  const pick = await confirm({
+    icon: '↩️',
+    title: t('undo.ask.title', { what }),
+    body: t('undo.ask.body', { date: moment(copy.at) }),
+    options: [{ id: 'undo', name: t('undo.ask.yes'), desc: t('undo.ask.desc') }]
+  });
+  if (pick !== 'undo') return;
+  undo();
+  focusFold();
+}
+
+async function forgetFromHere(what) {
+  const pick = await confirm({
+    icon: '🗑️',
+    title: t('undo.forgetAsk.title'),
+    body: t('undo.forgetAsk.body', { what }),
+    options: [{ id: 'forget', name: t('undo.forget'), desc: t('undo.forgetAsk.desc'), danger: true }]
+  });
+  if (pick !== 'forget') return;
+  forgetCopy();
+  toast({ icon: '🗑️', title: t('undo.forgotten') });
+  render();
+  focusFold();
+}
+
+// The buttons just used are gone: the focus goes to their section's title.
+function focusFold() {
+  const title = page && page.querySelector('[data-id="reset-fold"]');
+  if (title) title.focus({ preventScroll: true });
 }
 
 // The slots whose look in use is locked in a save (after a reset).
@@ -293,18 +346,18 @@ async function resetAchievements() {
   const pick = await confirm({
     icon: ECONOMY.rewardIcons.achievement,
     title: t('reset.achievements.title'),
-    body: [t('reset.achievements.body'), t('reset.achievements.keep')],
+    body: [t('reset.achievements.body'), t('reset.achievements.keep'), t('undo.promise', { days: RULES.undo.days })],
     options: [{ id: 'reset', name: t('reset.achievements.confirm'), desc: t('reset.achievements.confirmDesc'), danger: true }]
   });
   if (pick !== 'reset') return;
   store.resetAchievements(lockedLooks);
-  ui.status.reset = { kind: 'ok', text: t('reset.achievements.done') };
   changed();
+  offerUndo({ icon: ECONOMY.rewardIcons.achievement, title: t('reset.achievements.done') });
 }
 
 // Three asks: what goes, are you sure, then type the word. The last
 // button says what follows: everything goes, and the page reloads on home,
-// where a toast says it's done (2026-11-11, the user asked).
+// where a toast says it's done (2026-11-11, the user asked) and offers Undo.
 async function resetAll() {
   const save = store.get();
   const shown = ACHIEVEMENTS.filter((a) => !a.retired || save.achievements[a.id]);
@@ -325,7 +378,7 @@ async function resetAll() {
   const two = await confirm({
     step: { n: 2, of }, icon: '⚠️',
     title: t('reset.all.title2'),
-    body: [t('reset.all.body2'), t('reset.all.backup')],
+    body: [t('reset.all.body2', { days: RULES.undo.days }), t('reset.all.backup')],
     options: [{ id: 'sure', name: t('reset.all.sure'), desc: t('reset.all.sureDesc', { word: t('reset.all.word') }), danger: true }]
   });
   if (two !== 'sure') return;
@@ -550,7 +603,7 @@ function startReceive() {
     ui.receive.busy = true;
     render();
     try {
-      apply('receive', await receiveSave(code), how);
+      apply(await receiveSave(code), how);
       ui.receive.code = '';
     } catch (error) {
       ui.status.receive = errorStatus(error);
@@ -638,7 +691,7 @@ function startPaste() {
   setStatus('text', null);
   ask('text', (how) => {
     try {
-      apply('text', text, how);
+      apply(text, how);
       ui.text = { mode: null, value: '' };
     } catch (error) {
       ui.status.text = errorStatus(error);
@@ -670,7 +723,7 @@ function renderAsk() {
     }
   },
     el('span', { class: 'ask-option-name' }, t(`transfer.ask.${how}`)),
-    el('span', { class: 'ask-option-desc' }, t(`transfer.ask.${how}Desc`))
+    el('span', { class: 'ask-option-desc' }, t(`transfer.ask.${how}Desc`, { days: RULES.undo.days }))
   );
   return el('div', { class: 'ask', role: 'group', 'aria-labelledby': 'ask-title' },
     el('p', { class: 'ask-title', id: 'ask-title' }, t('transfer.ask.title')),
@@ -682,10 +735,11 @@ function renderAsk() {
   );
 }
 
-// Puts a received save in, then lets the page redraw. The message comes
-// after the redraw, which may have switched to the save's language.
-function apply(sectionId, text, how) {
+// Puts a received save in, then lets the page redraw. The toast comes after
+// onChange(), which may have switched to the save's language; it offers Undo
+// when this device had progress of its own.
+function apply(text, how) {
   store.importSave(text, how);
   onChange();
-  ui.status[sectionId] = { kind: 'ok', text: t(how === 'merge' ? 'transfer.done.merged' : 'transfer.done.received') };
+  offerUndo({ icon: '📥', title: t(how === 'merge' ? 'transfer.done.merged' : 'transfer.done.received') });
 }

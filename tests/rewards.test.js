@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { payGame, earnAchievements, describe, skinsFor } from '../js/play/rewards.js';
+import { payGame, earnAchievements, describe, describeAll, skinsFor } from '../js/play/rewards.js';
 import { fresh, points, held, get } from '../js/store.js';
 import { ECONOMY, ACHIEVEMENT, ACHIEVEMENTS, SKINS, POWER } from '../js/registry.js';
 import { t } from '../js/i18n.js';
@@ -111,4 +111,31 @@ test('describe: a hint’s emoji shows in the text only in the Emoji icons look'
   } finally {
     settings.icons = before;
   }
+});
+
+test('several rewards read as one toast: how many, their names, what they give in all', () => {
+  assert.equal(describeAll([]), null);
+  const paying = ACHIEVEMENTS.filter((a) => a.reward && a.reward.points).slice(0, 2);
+  const entries = paying.map((a) => ({ why: 'achievement', what: a.id, pts: a.reward.points }));
+  assert.deepEqual(describeAll([entries[0]]), describe(entries[0]), 'one alone reads as itself');
+
+  const both = describeAll(entries);
+  assert.equal(both.title, t('reward.achievements', { n: 2 }));
+  assert.equal(both.icon, ECONOMY.rewardIcons.achievement);
+  paying.forEach((a) => assert.ok(both.body[0].includes(t(`achievement.${a.id}.name`))));
+  assert.ok(both.body[1].includes(t('reward.points', { n: paying[0].reward.points + paying[1].reward.points })));
+
+  // With a streak or a bonus hint among them, they're rewards; the same
+  // hint twice is one line with its count.
+  const id = Object.keys(POWER).find((p) => !POWER[p].retired);
+  const mixed = describeAll([{ why: 'streak', what: '3', pts: 5, hints: { [id]: 1 } }, { why: 'drop', hints: { [id]: 1 } }, entries[0]]);
+  assert.equal(mixed.title, t('reward.several', { n: 3 }));
+  assert.ok(mixed.body[0].includes(t('reward.drop')));
+  assert.ok(mixed.body[1].includes('×2'));
+  assert.ok(mixed.body[1].includes(t('reward.points', { n: 5 + entries[0].pts })));
+});
+
+test('rewards that give nothing (earned again after a reset) leave no empty line', () => {
+  const none = ACHIEVEMENTS.filter((a) => !skinsFor(a.id).length).slice(0, 2).map((a) => ({ why: 'achievement', what: a.id }));
+  assert.equal(describeAll(none).body.length, 1);
 });
