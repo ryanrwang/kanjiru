@@ -2,9 +2,10 @@
 # security headers, and caching for pages, CSS, JS (rechecked every visit)
 # and images (kept 30 days). api/ has its own .htaccess.
 
-# The web app manifest's type.
+# Types Apache may not know: the web app manifest and the fonts.
 <IfModule mod_mime.c>
   AddType application/manifest+json .webmanifest
+  AddType font/woff2 .woff2
 </IfModule>
 
 # Gzip the game's data: the JSON files are about 340 KB, 100 KB gzipped.
@@ -24,4 +25,18 @@
   <FilesMatch "\.(?i:json|webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
+</IfModule>
+
+# The fonts' names have a hash of what's in them (tools/make_fonts.py), so a
+# changed font is a new file and browsers may keep each for a year.
+<IfModule mod_headers.c>
+  <FilesMatch "\.[0-9a-f]{8}\.woff2$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+# No page may show the game in a frame. The rest of the content security
+# policy is a <meta> tag in index.html, where this rule isn't allowed.
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy "frame-ancestors 'none'"
 </IfModule>

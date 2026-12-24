@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Only the game's own files load or run (step 9.4), first so it covers
+       everything after it. Inline styles are allowed: tokens.js writes a
+       <style>. What may frame the game is in .htaccess (a header only). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kanjiru · 漢じる</title>
   <meta name="description" content="A kanji word puzzle: guess the word from its parts.">
@@ -35,11 +39,8 @@
        stylesheets, which would hold a script up. -->
   <script src="js/data-early.js"></script>
 
-  <!-- Both fonts are variable: one file per slice covers every weight, so a
-       weight range keeps the stylesheet to 60 KB (a list of weights made it 150). -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Noto+Serif+JP:wght@500..900&display=swap" rel="stylesheet" crossorigin>
+  <!-- The game's own fonts, cut and named by tools/make_fonts.py. -->
+  <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="styles.css">
 
   <!-- Fetch every module at once, instead of one wave of imports at a time.

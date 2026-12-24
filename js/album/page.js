@@ -31,22 +31,12 @@ import { loadScenery, drawItem, waterDefs, brocadeUrl, rollerUrl } from './draw.
 import { loadDaruma, albumLook } from './daruma.js';
 import { openCard, closeCard } from './card.js';
 
-// The word's brush font, from Google Fonts, the first time the album opens.
-let fontAsked = false;
-export function loadBrushFont() {
-  if (fontAsked || !ALBUM.font) return;
-  fontAsked = true;
-  const family = encodeURIComponent(ALBUM.font).replace(/%20/g, '+');
-  document.head.append(el('link', { rel: 'stylesheet', crossorigin: '', href: `https://fonts.googleapis.com/css2?family=${family}&display=swap` }));
-}
-
 const ROLLER_H = ALBUM.sizes.roller;   // its knobs keep their shape
 
 export function openAlbum(root, ctx) {
   let save = store.get();
   let look = albumLook(save);
   const scenery = (LOOKS.scenery || []).find((x) => x.id === look.scenery) || LOOKS.scenery[0];
-  loadBrushFont();
 
   const paper = el('div', { class: 'scroll-paper', role: 'list', 'aria-label': t('album.list') });
   const defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

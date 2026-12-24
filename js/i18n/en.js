@@ -662,7 +662,8 @@ export default {
       kanjidic: { name: 'KANJIDIC2', by: 'EDRDG', use: 'Each kanji’s meanings, readings, stroke count and frequency.' },
       kanjivg: { name: 'KanjiVG', by: 'Ulrich Apel and contributors', use: 'Each kanji’s parts, their places and writing order, drawings of parts some fonts lack, and the stroke order on the album’s cards.' },
       waller: { name: 'JLPT lists', by: 'Jonathan Waller (JLPT Resources). JMdict links by Stephen Kraus (yomitan-jlpt-vocab)', use: 'Which kanji and words are N5 to N3, so answers stay learnable.' },
-      noto: { name: 'Noto Sans JP and Noto Serif JP', by: 'Google', use: 'The fonts, and the 金 on the points’ coin.' }
+      noto: { name: 'Noto Sans CJK JP and Noto Serif CJK JP', by: 'Adobe and Google', use: 'The fonts, cut to the game’s characters and renamed, and the 金 on the points’ coin.' },
+      yuji: { name: 'Yuji Syuku', by: 'The Yuji Project Authors (Kinuta Font Factory)', use: 'The brush font of the album’s words, cut to them and renamed.' }
     },
     link: {
       project: 'Project page',
@@ -671,7 +672,8 @@ export default {
       json: 'jmdict-simplified',
       site: 'tanos.co.uk (archived)',
       lists: 'yomitan-jlpt-vocab',
-      fonts: 'Google Fonts',
+      noto: 'noto-cjk',
+      yuji: 'Yuji',
       code: 'Source code'
     }
   },

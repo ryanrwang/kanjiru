@@ -145,8 +145,23 @@ test('the service worker never touches the transfer API or the review page', () 
   // The game's own files are network first.
   ['', 'app.js', 'js/store.js', 'data/game/answers.json', 'styles.css', 'manifest.webmanifest']
     .forEach((path) => assert.equal(answers(app + path), true, path));
-  assert.equal(answers('https://fonts.gstatic.com/s/notosansjp/v57/x.woff2'), true);
+  assert.equal(answers(`${app}fonts/fonts.css`), true);
+  assert.equal(answers(`${app}fonts/sans-latin.0123abcd.woff2`), true);
   assert.equal(answers('https://example.com/other.js'), false);
+});
+
+test('the service worker takes a kept font without asking, and everything else from the network', async () => {
+  const listeners = {}, asked = [];
+  const self = { location: new URL('https://www.ryanrwang.com/apps/kanjiru/sw.js'), addEventListener: (type, fn) => { listeners[type] = fn; } };
+  const cache = { match: async () => 'kept', put: async () => {} };
+  const fetch = async (request) => { asked.push(request.url); return { ok: false, clone() { return this; } }; };
+  vm.runInNewContext(read('sw.js'), { self, URL, caches: { open: async () => cache }, fetch, console });
+  for (const path of ['fonts/serif-parts.0123abcd.woff2', 'fonts/fonts.css', 'app.js']) {
+    let answer;
+    listeners.fetch({ request: { url: `https://www.ryanrwang.com/apps/kanjiru/${path}`, method: 'GET', mode: 'cors' }, respondWith: (a) => { answer = a; } });
+    await answer;
+  }
+  assert.deepEqual(asked.map((url) => url.split('/').pop()), ['fonts.css', 'app.js']);
 });
 
 test('the service worker works from a worktree folder too', () => {

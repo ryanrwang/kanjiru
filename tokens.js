@@ -165,9 +165,12 @@
       64: '64px', 80: '80px', 96: '96px', 128: '128px'
     },
 
+    // The game's own fonts, Noto and Yuji Syuku cut to its characters
+    // (tools/make_fonts.py, fonts/fonts.css); the rest are fallbacks.
     fontFamily: {
-      ui:    "'Noto Sans JP', system-ui, -apple-system, 'Segoe UI', sans-serif",
-      kanji: "'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', serif"
+      ui:    "'Kanjiru Sans', 'Noto Sans JP', system-ui, -apple-system, 'Segoe UI', sans-serif",
+      kanji: "'Kanjiru Serif', 'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', serif",
+      brush: "'Kanjiru Brush', 'Kanjiru Serif', 'Noto Serif JP', serif"   // the album's words
     },
     // 14 is off the 4px grid, for type only (step 9.3, the user agreed).
     fontSize: {
@@ -444,7 +447,7 @@
     },
 
     font: {
-      family: { ui: primitives.fontFamily.ui, kanji: primitives.fontFamily.kanji },
+      family: { ui: primitives.fontFamily.ui, kanji: primitives.fontFamily.kanji, brush: primitives.fontFamily.brush },
       // Text. xs: tags, eyebrows and uppercase labels only; sm: notes,
       // descriptions and second lines; md: everything else.
       size: {

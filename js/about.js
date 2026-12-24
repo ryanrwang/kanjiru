@@ -29,7 +29,9 @@ const SOURCES = [
   { id: 'kanjivg', links: [['project', 'https://kanjivg.tagaini.net']], licence: ['CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0/'] },
   // tanos.co.uk is offline; the archive keeps it, and Waller's "Use my data!" page.
   { id: 'waller', links: [['site', 'https://web.archive.org/web/2020/http://www.tanos.co.uk/jlpt/'], ['lists', 'https://github.com/stephenmk/yomitan-jlpt-vocab']], licence: ['CC BY', 'https://web.archive.org/web/20251114165345/http://www.tanos.co.uk/jlpt/sharing/'] },
-  { id: 'noto', links: [['fonts', 'https://fonts.google.com/noto']], licence: ['SIL OFL 1.1', 'https://openfontlicense.org/'] }
+  // The fonts' own notices and the licence are in fonts/OFL.txt.
+  { id: 'noto', links: [['noto', 'https://github.com/notofonts/noto-cjk']], licence: ['SIL OFL 1.1', 'fonts/OFL.txt'] },
+  { id: 'yuji', links: [['yuji', 'https://github.com/Kinutafontfactory/Yuji']], licence: ['SIL OFL 1.1', 'fonts/OFL.txt'] }
 ];
 
 const out = (href, text) => el('a', { href, target: '_blank', rel: 'noopener' }, text);

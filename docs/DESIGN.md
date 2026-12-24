@@ -2,7 +2,7 @@
 
 The decisions so far, and why, so any new thread can pick up the game without the original conversation. Status of each: **Decided** (the user chose it), **Proposed** (suggested, not yet confirmed — confirm before building on it), or **Open**.
 
-Last updated: 2026-11-12.
+Last updated: 2026-12-24.
 
 ## The game
 
@@ -566,11 +566,17 @@ Every jōyō kanji has `parts` in `data/candidates.json`: palette tiles in strok
 - **Decided — Positions:** left, right, top, bottom, outer, inner, whole or none. The kanji's first split decides, so 語's 五 and 口 are both right.
   - Enclosures are outer and what they hold is inner (国 = 囗 outer + 玉 inner).
   - none is for parts that cross (中 = 口 + 丨).
-- **Decided — The parts Noto lacks match the font (2026-11-12):** the user found the 5 drawn parts too unlike the font (thin even lines, round ends, a blob at 12 px). Each is now cut from Noto Serif JP Bold, from a kanji that has it (龵 看, 龶 青, 㐄 降, 业 並, 𢆉 幸), and filled like text: the font's weight, thick and thin strokes, serifs and brush ends. It keeps its size from that kanji, centred like the font's own parts; 㐄, small in 降, is scaled 1.5 times from a lighter weight (450) so its strokes stay as thick as the rest (`tools/make_outlines.py`).
-- **Decided — Fonts (2026-11-10):** only the 5 glyphs Noto Sans/Serif JP lack are drawn from KanjiVG's strokes: 龵 龶 㐄 业 𢆉. Everything else shows as text in Noto, which the game loads from Google Fonts on every device (`DRAW_NON_JIS` in `tools/build_data.py`).
+- **Decided — The parts Noto lacks match the font (2026-11-12):** the user found the 5 drawn parts too unlike the font (thin even lines, round ends, a blob at 12 px). Each is now cut from Noto Serif JP Bold, from a kanji that has it (龵 看, 龶 青, 㐄 降, 业 並, 𢆉 幸), and filled like text: the font's weight, thick and thin strokes, serifs and brush ends. It keeps its size from that kanji, centred like the font's own parts; 㐄, small in 降, is scaled 1.5 times from a lighter weight (450) so its strokes stay as thick as the rest. Since step 9.4 these shapes are in the game's own font, at every weight (`CUT` in `tools/make_fonts.py`), so they're text like any other part.
+- **Built — The game's own fonts (step 9.4, 2026-12-24):** Kanjiru Serif, Kanjiru Sans and Kanjiru Brush (the album's words) are Noto Serif CJK JP, Noto Sans CJK JP and Yuji Syuku, cut to the characters the game can show and served from `fonts/`. Nothing comes from Google now, and no part needs a drawing.
+  - **Why:** Google's Japanese cuts of Noto lack 5 parts, a visit told Google about each player, and the content security policy ("Hosting") can then allow this site only. A first visit also downloads far less: 237 KB of fonts for a Classic game in English, against about 1,450 KB (docs/ROADMAP.md, 9.4).
+  - **In slices:** each font is split by character, common kanji together, and a page downloads only the slices it uses (`unicode-range`). The brand, the modes' names and How to play's example have a slice of their own, so a first visit stays small.
+  - **Names:** "Noto" is a trademark, so the changed copies have names of their own. The licence is `fonts/OFL.txt`, credited on the About page.
+  - **New characters:** `tests/fonts.test.js` names any character the fonts miss; run `tools/make_fonts.py` again.
+  - A part the fonts ever lack still falls back to KanjiVG's strokes (`svg` in `data/parts.json`).
+- **Decided — Font, not drawings (2026-11-10; the 5 drawings went in step 9.4):** only the 5 glyphs Noto Sans/Serif JP lack were drawn: 龵 龶 㐄 业 𢆉. Everything else shows as text in the fonts the game loads on every device (`DRAW_NON_JIS` in `tools/build_data.py`).
   - **Why:** the user checked the drawings on their phones and found the font looks much better. The game never relies on a phone's own fonts for these, so being outside JIS X 0213 doesn't matter.
   - **Before:** 18 were drawn: those 5, and 13 outside JIS X 0213 in case a phone's fonts lacked them (𠂊 ⺌ ⺍ ⺗ ⺧ ⺷ 卌 丷 㔾 牜 ⻊ ⺮ 夹). Tested in Chromium, Noto draws all 13.
-  - **Risk:** on a phone whose own fonts lack one of those 13, it shows as a box until Noto loads (the service worker keeps the font files for offline play).
+  - **Risk:** on a phone whose own fonts lack one of those 13, it shows as a box until the game's font loads (the service worker keeps the font files for offline play).
   - `review/parts.html` tests the device's own fonts.
 - **Hand fixes:** 25 kanji in `data/parts-overrides.json`: 万 円 年 寒 声 勤 無 舞 (step 1), 産 着 表 号 母 (step 4b) and 内 両 画 在 存 乗 謄 塞 僅 謹 衆 脊 (parts audit). 三 実 重 動 種 平 犯 left: the audit's rules give them now.
 
@@ -590,13 +596,14 @@ Every jōyō kanji has `parts` in `data/candidates.json`: palette tiles in strok
 
 - **Look-alikes:** settled in step 2: 未 末 招 leave the one-kanji answers ("Scoring", "Winning").
 - **Clumsy breakdowns:** 129 N3-or-easier kanji still have single-stroke parts (150 before the audit). Most read naturally (主 = 丶 + 王, 千 = 丿 + 十, 失 = 丿 + 夫); a few are shapes with no name a reader would use (段's left, 候's middle, 旅's lower right). Words with a loose stroke stay out of the main list ("The puzzle"). Flag them on the parts check page, then fix them in `data/parts-overrides.json`. `docs/PARTS-AUDIT.md` lists what was left alone and why.
-- **Phones:** check `review/parts.html` on iOS and Android to confirm which glyphs need the drawings.
+- **Phones:** settled in step 9.4: the game's own fonts have every part, so no glyph needs a drawing.
 
 ## Hosting
 
 - **Live:** https://www.ryanrwang.com/apps/kanjiru/ (also clearful.net). Each push to `main` runs both test suites and, if they pass, deploys by FTPS (`.github/workflows/deploy.yml`); a pull request runs the tests only (step 9.1).
-- **Decided — Offline, never stale (step 8a):** a service worker (`sw.js`) fetches every file from the network first and keeps a copy, used only when the network fails, so a deploy reaches players on their next visit and a daily still plays offline. It never handles `api/`, `review/`, any `.php` or anything but GET. Google's font files, whose URLs never change, come from the copy first.
-- **Caching (step 8a):** the site's root `.htaccess` has pages, CSS and JS rechecked on every visit; the app's own `.htaccess` does the same for the JSON data and the manifest, and gzips them. Images are kept 30 days, so a changed icon needs a new file name.
+- **Decided — Offline, never stale (step 8a):** a service worker (`sw.js`) fetches every file from the network first and keeps a copy, used only when the network fails, so a deploy reaches players on their next visit and a daily still plays offline. It never handles `api/`, `review/`, any `.php` or anything but GET. The font files, whose names have a hash of what's in them, come from the copy first.
+- **Caching (step 8a):** the site's root `.htaccess` has pages, CSS and JS rechecked on every visit; the app's own `.htaccess` does the same for the JSON data and the manifest, and gzips them. Images are kept 30 days, so a changed icon needs a new file name. The font files are kept a year: a changed font is a new name (step 9.4).
+- **Built — Content security policy (step 9.4, 2026-12-24):** a `<meta>` tag, first in `index.html`'s `<head>`, lets the page load and call this site only: no outside or inline scripts, no outside fonts, images or requests, no form posts. Inline styles are allowed, because `tokens.js` writes a `<style>`. `frame-ancestors 'none'` (no other site may show the game in a frame) only works as a header, so it's in `.htaccess`. A meta tag also applies under `php -S`, so it can be tested locally. `tests/fonts.test.js` checks it.
 - **First load (step 8a):** `index.html` preloads every module (`modulepreload`), so they come at once instead of in waves of imports. A new module needs its line there; `tests/head.test.js` says which. The three data files start from `js/data-early.js`, a small script in the `<head>` that hands them to `loadData()`, so each is asked for once (step 9.1).
 - **Share previews (step 8a):** Open Graph and Twitter tags in `index.html`, with `icons/share.png` (1200 × 630): the seal, 漢じる, the tagline in both languages, and two rows of the worked example.
 - **Not deployed:** `tools/`, `review/`, `tests/`, `package.json`, the data working files (`data/candidates.json`, `data/review.json`, `data/meanings-ja.json`) and `*.md`. The game loads `data/game/` and `data/parts.json`.

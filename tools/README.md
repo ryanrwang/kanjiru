@@ -4,14 +4,14 @@
 
 Builds `data/candidates.json` (the Kanjiru answers, with each kanji's info and parts) and `data/parts.json` (the parts palette).
 
-1. Downloads the sources into `tools/sources/`: KANJIDIC2, KanjiVG, JMdict (common words), Jonathan Waller's JLPT vocab and kanji lists, and the Google Fonts CSS for Noto Sans JP and Noto Serif JP (to see which glyphs those fonts have). A file that is already there is reused. Credits and versions are in `data/ATTRIBUTION.md`.
+1. Downloads the sources into `tools/sources/`: KANJIDIC2, KanjiVG, JMdict (common words), and Jonathan Waller's JLPT vocab and kanji lists. It also reads `fonts/fonts.css`, to see which glyphs the game's fonts have. A file that is already there is reused. Credits and versions are in `data/ATTRIBUTION.md`.
    Waller's kanji lists leave out a few common kanji (分, 無, 的), so `data/jlpt-kanji-added.json` adds their levels by hand, each with a `why`; the build stops if Waller lists one of them. See `data/ATTRIBUTION.md`, "Gaps".
 2. Splits every jōyō kanji into palette tiles (see "Parts" below), using `data/parts-overrides.json` where a hand fix exists.
 3. Writes `data/candidates.json`:
    - `kanji`: every jōyō kanji with strokes, grade, JLPT level, frequency, meanings, readings, `parts`, `atomic` (it is a tile itself) and `override` (its parts come from the overrides file).
    - `parts`: a list of `{el, pos}` in stroke order. `el` is the tile, `pos` is where it sits in the whole kanji, and `form` is added when the glyph shown differs from the tile (氵 for 水).
    - `words`: every N5 to N3 kanji that isn't a tile itself, plus the common JMdict words of 2 to 4 kanji that use only N5 to N3 kanji.
-4. Writes `data/parts.json`: `tiles`, each with `id`, `strokes`, `uses` (jōyō kanji containing it) and `forms`. Each form has a `glyph`, its own `strokes` and `uses`, `jis: false` when it's not in JIS X 0213, and `font: false` when it's not in Noto Sans/Serif JP, with `svg`: KanjiVG's strokes to draw instead (`viewBox` and `paths`; stroke them, no fill), and `outline` when `data/part-outlines.json` has it (see make_outlines.py below), which the game draws in their place. The game loads Noto, so only glyphs Noto lacks are drawn (`DRAW_NON_JIS` brings back drawings for glyphs outside JIS X 0213).
+4. Writes `data/parts.json`: `tiles`, each with `id`, `strokes`, `uses` (jōyō kanji containing it) and `forms`. Each form has a `glyph`, its own `strokes` and `uses`, `jis: false` when it's not in JIS X 0213, and `font: false` when the game's own fonts lack it (see make_fonts.py below; none do now), with `svg`: KanjiVG's strokes to draw instead (`viewBox` and `paths`; stroke them, no fill). The game loads its fonts on every device, so only glyphs they lack are drawn (`DRAW_NON_JIS` brings back drawings for glyphs outside JIS X 0213).
 5. Prints a summary: the palette, parts per kanji, positions, single strokes, atomic answers, look-alike kanji, hand overrides, the kanji flagged on the review page (from `data/review.json`, read only), counts per length, and run time.
 
 Python 3.10 or later, standard library only. Run it from the project folder (`-X utf8` lets Windows print the kanji in the summary):
@@ -31,7 +31,7 @@ python -I -X utf8 tools/build_data.py --parts-only
 ```
 
 - It reads each kanji's info (strokes, grade, JLPT level, frequency, meanings, readings) and the words from the `data/candidates.json` already there, so it needs a full build to have run once.
-- It downloads only KanjiVG and the Noto stylesheet (GitHub and Google Fonts), or reuses them from `tools/sources/`.
+- It downloads only KanjiVG (GitHub), or reuses it from `tools/sources/`.
 - It recomputes every kanji's `parts`, `atomic` and `override`, rewrites `data/parts.json`, and rewrites `data/candidates.json` with everything else as it was. One-kanji words are listed again from the JLPT levels, so a kanji that becomes a tile leaves the answers, as in a full build.
 - The summary ends with how many kanji changed parts against the file it replaced.
 
@@ -149,16 +149,20 @@ python -I -X utf8 tools/build_idioms.py
 
 Tests: `test_build_idioms.py`, on a made-up JMdict, plus a check of the real file when it's there.
 
-## make_outlines.py
+## make_fonts.py
 
-Cuts the parts Noto lacks (`font: false`) out of Noto Serif JP itself, so they match the font on the keys: its weight, thick and thin strokes, serifs and brush ends. Each comes from a kanji that has it (龵 from 看, 龶 from 青, 㐄 from 降, 业 from 並, 𢆉 from 幸), as the outlines of the strokes it's made of (`PARTS` at the top):
+Makes the game's own fonts (step 9.4): `fonts/*.woff2` and `fonts/fonts.css`, which names them.
 
 ```
-python -I -X utf8 tools/make_outlines.py [--serif PATH]
-python -I -X utf8 tools/make_outlines.py --list 看   # number a kanji's outlines
+pip install fonttools brotli
+python -X utf8 tools/make_fonts.py
 ```
 
-It writes `data/part-outlines.json` and copies each outline into `data/parts.json`; `build_data.py` copies them too on a rebuild. It needs fontTools (`pip install fonttools`; run it without `-I` if fontTools is in a folder on `PYTHONPATH`) and the Noto Serif JP variable font (Windows has it in `C:/Windows/Fonts`). A new part Noto lacks needs an entry in `PARTS`: its host kanji and which outlines are the part. The test `RealOutlines` fails until it has one.
+- **When to run it:** when `tests/fonts.test.js` names a character the fonts miss, which `compile_game.py`, `build_data.py` or new text in `js/i18n/` can bring. Commit `fonts/`. It takes about 15 seconds, and the same input always makes the same files.
+- **Sources:** the variable Noto Serif CJK JP 2.003 and Noto Sans CJK JP 2.004, and Yuji Syuku 3.002, pinned and checked by their SHA-256 (`FAMILIES`), downloaded once into `tools/sources/` (about 100 MB). Versions and licences are in `data/ATTRIBUTION.md`.
+- **Slices:** each font is cut to the characters the game can show, then split (Latin, kana, the parts, then kanji by how often they show), so a page downloads only the slices it uses. `HOME` is what the play page shows, in a slice of its own. Each file holds every weight, and its name has a hash of what's in it, so browsers may keep it for good.
+- **Parts:** 龵 龶 㐄 业 𢆉 are cut from kanji that have them (看 青 降 並 幸; `CUT`: which outlines, and from which weight), so they match the font on the keys. No Noto has 𢆉; the full Noto's own 㐄 leans and its 龶 sits high.
+- **Python:** it needs fontTools and brotli, so run it without `-I` if they're a user install. The game and the tests need neither.
 
 ## make_images.py
 
