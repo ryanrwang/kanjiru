@@ -28,7 +28,7 @@
  * and a history row.
  */
 import { t } from '../i18n.js';
-import { el } from '../dom.js';
+import { el, tileMark } from '../dom.js';
 import { RULES } from '../registry.js';
 import { kanjiInfo } from '../engine/palette.js';
 
@@ -99,7 +99,7 @@ export function zoneCount(known) {
 export function kanjiFrame(known, { glyph = (text) => text, isNew = () => false, build = null, label = '' } = {}) {
   const img = { role: 'img', 'aria-label': label || null };
   if (known.solved) {
-    return el('span', { class: `kanji-frame is-solved kanji${isNew('solved') ? ' is-new' : ''}`, lang: 'ja', ...img }, known.kanji);
+    return el('span', { class: `kanji-frame is-solved kanji${isNew('solved') ? ' is-new' : ''}`, lang: 'ja', ...img }, known.kanji, tileMark('hit'));
   }
   if (!drawsParts(known)) return el('span', { class: 'kanji-frame is-plain', ...img });
   const { parts } = known;

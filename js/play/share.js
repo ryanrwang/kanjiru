@@ -20,8 +20,9 @@ export function shareGrid(state, marks, split = true) {
 }
 
 // t: the i18n t(). share: rules.js share. url: added on its own line, if given.
+// colourBlind: the player's colour-blind mode is on, so its squares.
 // The level's name comes from t('level.<id>.name').
-export function shareText({ state, mode, t, share, url = '', split = true }) {
+export function shareText({ state, mode, t, share, url = '', split = true, colourBlind = false }) {
   const score = state.status === 'won' ? state.guesses.length : 'X';
   const head = t(state.daily ? 'share.daily' : 'share.practice', {
     numeral: mode.numeral,
@@ -30,5 +31,5 @@ export function shareText({ state, mode, t, share, url = '', split = true }) {
     score: `${score}/${mode.guesses}`,
     hints: state.powers.length ? ` ${share.hints}` : ''
   });
-  return [head, shareGrid(state, share.marks, split), url].filter(Boolean).join('\n');
+  return [head, shareGrid(state, colourBlind ? share.marksColourBlind : share.marks, split), url].filter(Boolean).join('\n');
 }

@@ -22,7 +22,7 @@
  */
 import { LEVEL, POWER, MODE, RULES } from './registry.js';
 import { t, lang } from './i18n.js';
-import { el, smoothFold } from './dom.js';
+import { el, tileMark, smoothFold } from './dom.js';
 import { games } from './engine/stats.js';
 import { keyTime } from './engine/daily.js';
 import { scoreOrder, scoreKanji, nearWays, nearKanjiWays } from './engine/score.js';
@@ -136,7 +136,7 @@ function finalBoard(g, data, glyph, scored) {
   const marked = (x) => !!x.part && !!RULES.partMark.show;
   const tile = (tileOf, way) => el('span', { class: `tile is-cell is-${tileOf.mark}${way ? ' has-way' : ''}${marked(tileOf) ? ' has-part' : ''}`, lang: 'ja' },
     whole ? tileOf.form : glyph(tileOf.form), way ? el('span', { class: `tile-way is-${way}`, 'aria-hidden': 'true' }) : null,
-    marked(tileOf) ? el('span', { class: 'tile-part', 'aria-hidden': 'true' }) : null);
+    marked(tileOf) ? el('span', { class: 'tile-part', 'aria-hidden': 'true' }) : null, tileMark(tileOf.mark));
   const rows = scored.map((guess, i) => {
     const ways = !pointed ? null : whole ? nearKanjiWays(guess) : nearWays(guess, answer);
     const tiles = guess.map((slot, s) => slot.tiles.map((x, k) => tile(x, ways && ways[s][k])));
@@ -179,10 +179,10 @@ export function gameItem(g, data, engine, glyph, onDelete) {
         meaning ? el('span', { lang: meaningLang }, meaning) : null),
       el('p', { class: 'history-meta' },
         el('span', { class: `history-result${g.won ? ' is-won' : ''}` }, resultText(g)),
-        [modeName, level, dayText(g.date)].filter(Boolean).map((x) => [sep, x]))),
+        [modeName, level, dayText(g.date)].filter(Boolean).map((x) => [sep, el('span', { class: 'history-bit' }, x)]))),
     marks ? el('span', {
       class: 'history-grid', 'aria-hidden': 'true', style: { '--cols': marks[0].length }
-    }, marks.flat().map((mark) => el('span', { class: `history-sq is-${mark}-bg` }))) : el('span'),
+    }, marks.flat().map((mark) => el('span', { class: `history-sq is-${mark}-bg` }, tileMark(mark)))) : el('span'),
     el('span', { class: 'fold-chevron', 'aria-hidden': 'true' }));
   // Opens to the final board (where its guesses can be scored again) and
   // Delete, drawn the first time it's opened.

@@ -16,6 +16,9 @@ review/album-art/*/*.jpg
 review/album-art/*/*.jpeg
 review/album-art/*/*.webp
 
+# Step 9.3's screenshots (review/look.html)
+review/look-shots/
+
 # Source dictionaries downloaded by tools/build_data.py (large, re-downloadable)
 tools/sources/
 

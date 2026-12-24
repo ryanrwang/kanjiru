@@ -168,7 +168,9 @@ export function validate() {
   if (!Array.isArray(RULES.palette.always)) say('rules.palette.always needs a list of tiles');
   if (!Array.isArray(RULES.palette.strokeKeys)) say('rules.palette.strokeKeys needs a list of tiles');
   ['miss', ...MARK_POINTS].forEach((mark) => {
-    if (!(RULES.share && RULES.share.marks && RULES.share.marks[mark])) say(`rules.share.marks.${mark} needs a square`);
+    ['marks', 'marksColourBlind'].forEach((set) => {
+      if (!(RULES.share && RULES.share[set] && RULES.share[set][mark])) say(`rules.share.${set}.${mark} needs a square`);
+    });
   });
 
   // Looks: the skins and the album shop's

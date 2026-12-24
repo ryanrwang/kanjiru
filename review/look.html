@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look (step 9.3) · Kanjiru</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<script src="../tokens.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Noto+Serif+JP:wght@700..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* Dev-only (step 9.3): screenshots of the new look, for the user's review
+     before it merges: each screen with colour-blind mode off and on, on a
+     phone, a phone on its side and a desktop, light and dark, in English
+     and Japanese. The pictures (look-shots/) stay out of Git. */
+  body { padding: var(--spacing-md); }
+  h1 { font-size: var(--font-size-xl); }
+  h2 { font-size: var(--font-size-md); margin-bottom: var(--spacing-sm); }
+  .lead { margin: var(--spacing-xs) 0 var(--spacing-md); color: var(--color-text-secondary); }
+  .bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: var(--spacing-sm); margin: 0 calc(var(--spacing-md) * -1) var(--spacing-md); padding: var(--spacing-sm) var(--spacing-md); background: var(--color-bg-page); }
+  .shots { display: flex; flex-direction: column; gap: var(--spacing-xl); }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-md); }
+  .shots[data-size="phone"] { flex-flow: row wrap; }
+  .shots[data-size="phone"] .shot { flex: 1 1 calc(var(--layout-maxWidth) + var(--spacing-md)); max-width: calc(2 * 390px + var(--spacing-md)); }
+  @media (max-width: 599px) { .shots:not([data-size="phone"]) .pair { grid-template-columns: minmax(0, 1fr); } }
+  figure { margin: 0; }
+  figcaption { margin-bottom: var(--spacing-xs); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+  .shot img { display: block; width: 100%; height: auto; border: var(--stroke-thin) solid var(--color-border-default); border-radius: var(--radius-md); }
+</style>
+</head>
+<body>
+<h1>Look: step 9.3</h1>
+<p class="lead">Each screen with colour-blind mode off, then on. Tap a picture for its full size.</p>
+<div class="bar" id="bar"></div>
+<main class="shots" id="shots"></main>
+<script>
+  var PICKS = {
+    size: { side: 'Phone on its side', phone: 'Phone', desktop: 'Desktop' },
+    scheme: { light: 'Light', dark: 'Dark' },
+    lang: { en: 'English', ja: '日本語' }
+  };
+  var DIMS = { phone: [780, 1688], side: [1688, 780], desktop: [1440, 900] };
+  var SCREENS = { classic: 'Classic, Stroke count used', reverse: 'Reverse, Guided', idioms: 'Idioms', result: 'A win', play: 'Play page', points: 'Points page', settings: 'Settings' };
+  var pick = { size: 'side', scheme: 'light', lang: 'en' };
+  function node(tag, props, kids) {
+    var n = Object.assign(document.createElement(tag), props);
+    (kids || []).forEach(function (k) { n.append(k); });
+    return n;
+  }
+  function draw() {
+    TOKENS.applyLook('default', pick.scheme);
+    var bar = document.getElementById('bar');
+    bar.replaceChildren.apply(bar, Object.keys(PICKS).map(function (key) {
+      return node('div', { className: 'segmented' }, Object.keys(PICKS[key]).map(function (v) {
+        var b = node('button', { type: 'button', className: 'segment', textContent: PICKS[key][v], onclick: function () { pick[key] = v; draw(); } });
+        b.setAttribute('aria-pressed', String(pick[key] === v));
+        return b;
+      }));
+    }));
+    var shots = document.getElementById('shots');
+    shots.dataset.size = pick.size;
+    shots.replaceChildren.apply(shots, Object.keys(SCREENS).map(function (id) {
+      return node('section', { className: 'shot' }, [
+        node('h2', { textContent: SCREENS[id] }),
+        node('div', { className: 'pair' }, ['off', 'on'].map(function (mode) {
+          var src = 'look-shots/' + [pick.size, pick.scheme, pick.lang, mode, id].join('-') + '.webp';
+          return node('figure', {}, [
+            node('figcaption', { textContent: 'Colour-blind mode ' + mode }),
+            node('a', { href: src }, [node('img', { src: src, width: DIMS[pick.size][0], height: DIMS[pick.size][1], alt: SCREENS[id] + ', colour-blind mode ' + mode })])
+          ]);
+        }))
+      ]);
+    }));
+  }
+  draw();
+</script>
+</body>
+</html>

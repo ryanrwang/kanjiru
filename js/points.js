@@ -31,7 +31,7 @@
  */
 import { OFFERED_POWERS, SLOTS, SKINS, ECONOMY, ACHIEVEMENT, MODES, OMIKUJI } from './registry.js';
 import { t, lang } from './i18n.js';
-import { el, openSheet, closeSheet, dismissable, growIn, shrinkOut, crossfade, motion, scrollToCentre } from './dom.js';
+import { el, tileMark, openSheet, closeSheet, dismissable, growIn, shrinkOut, crossfade, motion, scrollToCentre } from './dom.js';
 import * as store from './store.js';
 import { isUnlocked, powerOffer, skinOffer, buyPower, buySkin, onShelf, wear, isNew } from './shop.js';
 import { stats, progress, modeStreak, statsFor, listedAchievements } from './engine/stats.js';
@@ -111,7 +111,7 @@ function play(stage) {
 }
 
 const miniTiles = (tiles) => tiles.map(([part, mark], i) => {
-  const tile = el('span', { class: `tile is-${mark}`, lang: 'ja' }, part);
+  const tile = el('span', { class: `tile is-${mark}`, lang: 'ja' }, part, tileMark(mark));
   tile.style.setProperty('--i', i);
   return tile;
 });
@@ -412,7 +412,7 @@ export function openPoints(root, ctx) {
   }
 
   const previewTiles = (list) => list.map(([part, mark], i) => {
-    const tile = el('span', { class: `tile is-cell is-${mark}`, lang: 'ja' }, part);
+    const tile = el('span', { class: `tile is-cell is-${mark}`, lang: 'ja' }, part, tileMark(mark));
     tile.style.setProperty('--i', i);
     return tile;
   });
@@ -474,14 +474,14 @@ export function openPoints(root, ctx) {
     // Board paper: the paper itself, three tiles on it (styles.css "Board paper").
     if (slot === 'paper') {
       return el('span', { class: 'swatch-preview paper-stage', 'data-paper': item.id, 'aria-hidden': 'true' },
-        SWATCH.map(([part, mark]) => el('span', { class: `swatch-tile is-${mark}-bg`, lang: 'ja' }, part)));
+        SWATCH.map(([part, mark]) => el('span', { class: `swatch-tile is-${mark}-bg`, lang: 'ja' }, part, tileMark(mark))));
     }
     // Key style: three keys drawn the game's way (styles.css "Key style").
     if (slot === 'keys') {
       return el('span', { class: 'swatch-preview keys-stage', 'data-keys': item.id, 'aria-hidden': 'true' },
         el('span', { class: 'palette' }, KEYS.map(([part, mark]) => el('span', {
           class: `tile palette-tile${mark ? ` is-${mark}` : ''}`, lang: 'ja'
-        }, part))));
+        }, part, tileMark(mark)))));
     }
     if (slot === 'coin') {
       return el('span', { class: 'swatch-preview coin-stage', 'aria-hidden': 'true' }, coin(item.id));
@@ -495,7 +495,7 @@ export function openPoints(root, ctx) {
       return el('span', { class: 'swatch-preview', 'aria-hidden': 'true', style: { background: c.bg.page, borderColor: c.border.subtle } },
         SWATCH.map(([part, mark]) => el('span', {
           class: 'swatch-tile', lang: 'ja', style: { background: c.feedback[mark], color: c.feedback.text }
-        }, part)));
+        }, part, tileMark(mark))));
     }
     // The same pieces a game plays (js/play/effects.js).
     const stage = slot === 'tiles'

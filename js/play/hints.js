@@ -12,7 +12,7 @@
  */
 import { POWERS, OFFERED_POWERS, MODE } from '../registry.js';
 import { t, lang } from '../i18n.js';
-import { el, openSheet, closeSheet, dismissable } from '../dom.js';
+import { el, tileMark, openSheet, closeSheet, dismissable } from '../dom.js';
 import { bump } from '../toast.js';
 import { coin } from '../coin.js';
 import { hintIcon } from './hint-art.js';
@@ -71,7 +71,7 @@ export function meaningText(clues) {
 // A part as a tile with its position underneath.
 export function partTile(part, glyph, mark = '') {
   return el('span', { class: 'part-chip' },
-    el('span', { class: `tile is-cell${mark ? ` is-${mark}` : ''}`, lang: 'ja' }, glyph(part.form || part.el)),
+    el('span', { class: `tile is-cell${mark ? ` is-${mark}` : ''}`, lang: 'ja' }, glyph(part.form || part.el), tileMark(mark)),
     el('span', { class: 'part-pos' }, t(`pos.${part.pos}`)));
 }
 

@@ -15,7 +15,7 @@
  * screen readers.
  */
 import { t } from './i18n.js';
-import { el, smoothFold } from './dom.js';
+import { el, tileMark, smoothFold } from './dom.js';
 
 const ANSWER = '時間';
 // Each guess: [part, mark] per cell, and the line shown after its reveal.
@@ -43,7 +43,7 @@ export function howTo({ open = true, tiles = 'flip' } = {}) {
   // user asked), and read out: the board itself is hidden from readers.
   const legend = el('ul', { class: 'demo-legend' },
     ['hit', 'near', 'miss'].map((state) =>
-      el('li', {}, el('span', { class: `legend-dot is-${state}-bg`, 'aria-hidden': 'true' }), t(`howto.${state}`))));
+      el('li', {}, el('span', { class: `legend-dot is-${state}-bg`, 'aria-hidden': 'true' }, tileMark(state)), t(`howto.${state}`))));
 
   // It eases open and shut (js/dom.js smoothFold()).
   const details = smoothFold(el('details', { class: 'card fold howto', open },
@@ -80,7 +80,7 @@ export function howTo({ open = true, tiles = 'flip' } = {}) {
   function fill(r, marks) {
     cellsOf(r).forEach((cell, i) => {
       const [part, mark] = ROWS[r].parts[i];
-      cell.textContent = part;
+      cell.replaceChildren(part, ...(marks ? [tileMark(mark)].filter(Boolean) : []));
       cell.className = `tile is-cell demo-cell${marks ? ` is-${mark}` : ' is-typed'}`;
     });
   }

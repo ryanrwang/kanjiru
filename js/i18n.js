@@ -26,6 +26,22 @@ export const LANGUAGES = [
 const BASE = LANGUAGES[0];
 let current = BASE;
 
+// What the text calls the tiles' colours: {hit}, {near} and so on in any
+// text are filled from tileWords.plain, or tileWords.colourBlind while
+// colour-blind mode is on (green and yellow become orange and blue).
+let tileWords = 'plain';
+export function setTileWords(colourBlind) {
+  tileWords = colourBlind ? 'colourBlind' : 'plain';
+}
+
+function fill(text, strings, params) {
+  return text.replace(/\{(\w+)\}/g, (match, name) => {
+    if (name in params) return String(params[name]);
+    const word = lookup(strings, `tileWords.${tileWords}.${name}`);
+    return typeof word === 'string' ? word : match;
+  });
+}
+
 function lookup(strings, key) {
   return key.split('.').reduce(
     (node, part) => (node && typeof node === 'object' ? node[part] : undefined),
@@ -36,20 +52,18 @@ function lookup(strings, key) {
 // t('play.meta', { guesses: 6, mult: 1.5 }) → "6 guesses · ×1.5 pts"
 // Falls back to English, then to the key itself, so a gap never breaks the page.
 export function t(key, params = {}) {
-  let text = lookup(current.strings, key);
-  if (typeof text !== 'string') text = lookup(BASE.strings, key);
-  if (typeof text !== 'string') return key;
-  return text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match));
+  return textIn(current, key, params);
 }
 
 // Text in a given language, whatever the page's: the first visit's
 // language picker offers each language in its own words (app.js).
 export function tIn(langId, key, params = {}) {
-  const language = LANGUAGES.find((l) => l.id === langId) || BASE;
-  let text = lookup(language.strings, key);
-  if (typeof text !== 'string') text = lookup(BASE.strings, key);
-  if (typeof text !== 'string') return key;
-  return text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match));
+  return textIn(LANGUAGES.find((l) => l.id === langId) || BASE, key, params);
+}
+
+function textIn(language, key, params) {
+  const strings = [language.strings, BASE.strings].find((s) => typeof lookup(s, key) === 'string');
+  return strings ? fill(lookup(strings, key), strings, params) : key;
 }
 
 export function has(langId, key) {

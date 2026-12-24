@@ -16,7 +16,7 @@
  */
 import { RULES, LEVEL, ECONOMY } from '../registry.js';
 import { t, lang } from '../i18n.js';
-import { el } from '../dom.js';
+import { el, tileMark } from '../dom.js';
 import { bump } from '../toast.js';
 import { withCoin } from '../coin.js';
 import { msToNextDaily } from '../engine/daily.js';
@@ -94,7 +94,7 @@ function giftPanel(power, quick, fresh) {
 // cells are.
 function solutionRow(answer, data, glyph, tiles, reveal, whole = false) {
   let i = 0;
-  const tile = (child) => el('span', { class: 'tile is-cell is-hit', lang: 'ja', style: { '--i': i++ } }, child);
+  const tile = (child) => el('span', { class: 'tile is-cell is-hit', lang: 'ja', style: { '--i': i++ } }, child, tileMark('hit'));
   return el('div', { class: `result-solution${reveal ? ' is-new' : ''}${whole ? ' is-kanji' : ''}`, 'data-tiles': tiles, 'aria-hidden': 'true' },
     whole ? el('span', { class: 'result-solution-kanji' }, [...answer].map((ch) => tile(ch)))
       : [...answer].map((ch) => el('span', { class: 'result-solution-kanji' },
@@ -117,7 +117,7 @@ export function renderResult({ engine, data, mode, game, points, streak, modeStr
   const url = `${location.origin}${location.pathname}`;
   // The squares keep the kanji apart only where the board did (levels.js showSplit).
   const level = LEVEL[state.level];
-  const text = shareText({ state, mode, t, share: RULES.share, url, split: !level || level.guess !== 'parts' || level.showSplit });
+  const text = shareText({ state, mode, t, share: RULES.share, url, split: !level || level.guess !== 'parts' || level.showSplit, colourBlind: window.TOKENS.look().colourBlind });
 
   const status = el('p', { class: 'status-line', role: 'status' });
   const preview = el('pre', { class: 'share-preview' }, text);

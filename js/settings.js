@@ -3,7 +3,8 @@
  * header; Close in the header goes back where you came from (app.js).
  *
  *   Language    the interface language (follows the device until picked)
- *   Appearance  light, dark, or the device's (a skin with one scheme fixes it)
+ *   Appearance  light, dark, or the device's (a skin with one scheme fixes
+ *               it), and colour-blind mode
  *   Hints       whether buying a hint asks first (Don't ask again turns it off)
  *   Omikuji     whether a draw asks first (the same)
  *   Home screen how to add Kanjiru to it (js/install.js), with the browser's
@@ -181,7 +182,13 @@ function renderScheme() {
       options: ['auto', 'light', 'dark'].map((id) => ({ id, label: t(`settings.scheme.${id}`) })),
       onPick: (id) => crossfade(() => { store.update((s) => { s.settings.scheme = id === 'auto' ? null : id; }); changed(); })
     }),
-    fixed ? el('p', { class: 'sheet-note sheet-row-note' }, t('settings.scheme.fixed', { name: t(`skin.theme.${look.theme}`) })) : null);
+    fixed ? el('p', { class: 'sheet-note sheet-row-note' }, t('settings.scheme.fixed', { name: t(`skin.theme.${look.theme}`) })) : null,
+    // The tiles' colours: orange and blue, each with a mark (step 9.3).
+    el('div', { class: 'sheet-row-full' }, switchRow({
+      id: 'colour-blind', name: t('settings.colourBlind.name'), note: t('settings.colourBlind.note'),
+      on: !!store.get().settings.colourBlind,
+      onChange: (value) => crossfade(() => { store.update((s) => { s.settings.colourBlind = value; }); changed(); })
+    })));
 }
 
 // ── Hints ────────────────────────────────────────────────────────────

@@ -1,11 +1,11 @@
 /*
  * The save: one JSON object in localStorage under "kanjiru".
- * tokens.js also reads settings.theme and settings.scheme from it before
- * first paint, so keep those two names.
+ * tokens.js also reads settings.theme, scheme and colourBlind from it before
+ * first paint, so keep those names.
  *
  * Shape (v3: v2's shape, every save started afresh at the launch)
  *   v             schema version
- *   settings      { theme, tiles, effect, scheme, lang, level, levels, timed, mode, debug,
+ *   settings      { theme, tiles, effect, scheme, colourBlind, lang, level, levels, timed, mode, debug,
  *                 hat, outfit, held, face, pose, brocade, scenery,
  *                 installLater, confirmHintBuy, confirmOmikuji, langAsked,
  *                 langTipSeen, hintTipSeen }
@@ -111,7 +111,7 @@ export function fresh() {
     // the gear tapped. hintTipSeen: the first game's welcome bonus card,
     // pointing at the hints button, has been used or closed (app.js,
     // js/play/screen.js).
-    settings: { ...DEFAULT_LOOK, ...DEFAULT_ALBUM_LOOK, scheme: null, lang: null, level: DEFAULT_LEVEL, levels: {}, timed: {}, mode: null, debug: false, installLater: null, confirmHintBuy: true, confirmOmikuji: true, langAsked: false, langTipSeen: false, hintTipSeen: false, newsSeen: null },
+    settings: { ...DEFAULT_LOOK, ...DEFAULT_ALBUM_LOOK, scheme: null, colourBlind: false, lang: null, level: DEFAULT_LEVEL, levels: {}, timed: {}, mode: null, debug: false, installLater: null, confirmHintBuy: true, confirmOmikuji: true, langAsked: false, langTipSeen: false, hintTipSeen: false, newsSeen: null },
     ledger: start,
     unlocked: {},
     tried: {},
@@ -511,9 +511,9 @@ export function clearLooksAndHints(lockedNow = () => []) {
 }
 
 // Everything goes: games, points, hints, looks, achievements. The language
-// (its first-visit answer, and its tip at the gear) and light or dark stay,
-// since they belong to the device; so does What's new, once seen. The
-// welcome bonus comes again, and its tip with it.
+// (its first-visit answer, and its tip at the gear), light or dark and
+// colour-blind mode stay, since they belong to the device; so does What's
+// new, once seen. The welcome bonus comes again, and its tip with it.
 export function resetAll() {
   return withCopy('all', () => {
     const before = get().settings;
@@ -523,6 +523,7 @@ export function resetAll() {
     state.settings.langTipSeen = !!before.langTipSeen;
     state.settings.newsSeen = before.newsSeen || null;
     state.settings.scheme = before.scheme;
+    state.settings.colourBlind = !!before.colourBlind;
     persist();
     try { localStorage.removeItem(CLOCK_KEY); } catch (e) { /* no storage: none kept */ }
     return state;
