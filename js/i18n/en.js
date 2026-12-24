@@ -25,6 +25,13 @@ export default {
     close: 'Close'
   },
 
+  // What the tiles' colours are called, for {hit}, {near} … in any text
+  // (js/i18n.js): plain, and while colour-blind mode is on.
+  tileWords: {
+    plain: { hit: 'green', Hit: 'Green', hits: 'greens', Hits: 'Greens', near: 'yellow', Near: 'Yellow' },
+    colourBlind: { hit: 'orange', Hit: 'Orange', hits: 'orange tiles', Hits: 'Orange tiles', near: 'blue', Near: 'Blue' }
+  },
+
   currency: {
     name: 'Koban',
     amount: '{n} pts',
@@ -44,7 +51,7 @@ export default {
     // The lines under the little game, one per step (js/howto.js).
     step: {
       type: 'Tap parts to fill a row, in writing order.',
-      colours: 'Green: right spot. Yellow: wrong spot. Grey: not in the word.',
+      colours: '{Hit}: right spot. {Near}: wrong spot. Grey: not in the word.',
       use: 'Use the colours for the next guess.',
       closer: 'Three right. Two parts are in the word, in other cells.',
       split: 'Where one kanji ends is up to you to work out.',
@@ -96,7 +103,7 @@ export default {
       name: 'Hard',
       body: 'Guesses must make real kanji and keep what you’ve found.',
       // Idioms' Hard (whole kanji): Wordle's hard mode.
-      bodyKanji: 'Greens stay put, and kanji you’ve found are used again.'
+      bodyKanji: '{Hits} stay put, and kanji you’ve found are used again.'
     },
     guided: {
       name: 'Guided',
@@ -225,12 +232,12 @@ export default {
       left: 'You have {n}. {left} left after this.',
       used: '{name} used.',
       swept: 'Swept away {n} parts that aren’t in the answer.',
-      pointed: '{n} yellow tiles now point the way to their part.',
-      pointLater: 'From now on, yellow tiles point the way to their part.',
+      pointed: '{n} {near} tiles now point the way to their part.',
+      pointLater: 'From now on, {near} tiles point the way to their part.',
       // Idioms (whole kanji).
       sweptKanji: 'Swept away {n} kanji that aren’t in the answer.',
-      pointedKanji: '{n} yellow kanji now point the way to their cell.',
-      pointLaterKanji: 'From now on, yellow kanji point the way to their cell.',
+      pointedKanji: '{n} {near} kanji now point the way to their cell.',
+      pointLaterKanji: 'From now on, {near} kanji point the way to their cell.',
       partShown: 'A part of kanji {n} is in its frame above the board.',
       bought: 'Bought. You have {n}.',
       why: {
@@ -473,6 +480,10 @@ export default {
       light: 'Light',
       dark: 'Dark',
       fixed: '{name} has one colour scheme only.'
+    },
+    colourBlind: {
+      name: 'Colour-blind mode',
+      note: 'Orange and blue tiles in place of green and yellow, each with its own mark.'
     },
     hints: {
       title: 'Hints',
@@ -741,11 +752,11 @@ export default {
   level: {
     easy: { name: 'Easy', desc: 'Guess kanji from a list the parts make, with meanings. (Retired.)' },
     normal: { name: 'Normal', desc: 'The word’s parts in writing order, one per cell. You work out where each kanji starts.' },
-    hard: { name: 'Hard', desc: 'Every guess must make real kanji, and use what you’ve found: greens stay put, and parts found are used again.' },
+    hard: { name: 'Hard', desc: 'Every guess must make real kanji, and use what you’ve found: {hits} stay put, and parts found are used again.' },
     guided: { name: 'Guided', desc: 'Shows each kanji’s cells and places, a frame per kanji with the parts found, and dims the parts that can’t go in the cell.' },
     'guided-hard': { name: 'Guided · Hard', desc: 'Guided and Hard together.' },
     kanji: { name: 'Normal', desc: 'Four whole kanji a guess, from the kanji keys.' },
-    'kanji-hard': { name: 'Hard', desc: 'Use what you’ve found: greens stay put, and kanji found are used again.' }
+    'kanji-hard': { name: 'Hard', desc: 'Use what you’ve found: {hits} stay put, and kanji found are used again.' }
   },
 
   slot: {
@@ -1053,7 +1064,7 @@ export default {
     },
     arrows: {
       name: 'Arrows',
-      desc: 'Each yellow tile shows an arrow: move it left or right. Lasts the whole game.'
+      desc: 'Each {near} tile shows an arrow: move it left or right. Lasts the whole game.'
     },
     sweep: {
       name: 'Sweep',
@@ -1062,12 +1073,12 @@ export default {
     },
     'reveal-part': {
       name: 'Reveal a part',
-      desc: 'Puts one part of the answer in its cell, green. Use it any time.',
+      desc: 'Puts one part of the answer in its cell, {hit}. Use it any time.',
       descKanji: 'Shows one part of a kanji you haven’t found, in the frame over its cell. Use it any time.'
     },
     'head-start': {
       name: 'Head start',
-      desc: 'Puts 2 parts in their cells, green, before your first guess.'
+      desc: 'Puts 2 parts in their cells, {hit}, before your first guess.'
     },
     'extra-guess': {
       name: 'Extra guess',
@@ -1075,7 +1086,7 @@ export default {
     },
     'reveal-kanji': {
       name: 'Reveal a kanji',
-      desc: 'Fills in one whole kanji of the word, green.'
+      desc: 'Fills in one whole kanji of the word, {hit}.'
     }
   },
 

@@ -30,6 +30,15 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// Colour-blind mode's mark in a coloured tile's corner: a wedge for the
+// right spot, a ring for the wrong one (styles.css .tile-mark, which shows
+// them only while the mode is on). A grey or unscored tile has none. It
+// goes last inside whatever carries the colour: a tile, a key, a square.
+export function tileMark(mark) {
+  const shape = { hit: 'hit', near: 'near', other: 'near' }[mark];
+  return shape ? el('span', { class: `tile-mark is-${shape}`, 'aria-hidden': 'true' }) : null;
+}
+
 // A switch: a checkbox drawn as a sliding toggle (styles.css .switch), after
 // its name, an optional tag (a points multiplier) and an optional note. The
 // whole row toggles it. data-id lets a redraw put the focus back.

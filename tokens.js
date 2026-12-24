@@ -130,7 +130,13 @@
         // are too small for the floor above: 4.5:1.
         hitSmall:  '#457F39',  // white 4.8:1
         nearSmall: '#966C0E',  // white 4.7:1
-        miss: '#7A7366'   // not in the answer       — white 4.7:1
+        miss: '#7A7366',  // not in the answer       — white 4.7:1
+        // Colour-blind mode (step 9.3): orange and blue in place of green
+        // and yellow. Far apart under protanopia, deuteranopia and
+        // tritanopia, in hue and in lightness (tests/colour-blind.test.js).
+        blindHit:      '#DB6A00',  // white 3.5:1
+        blindNear:     '#2064AE',  // white 6.0:1
+        blindHitSmall: '#BF5700'   // white 4.6:1; the blue already has it
       },
       status: {
         info:    '#3A6EA5',
@@ -163,8 +169,9 @@
       ui:    "'Noto Sans JP', system-ui, -apple-system, 'Segoe UI', sans-serif",
       kanji: "'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', serif"
     },
+    // 14 is off the 4px grid, for type only (step 9.3, the user agreed).
     fontSize: {
-      12: '12px', 16: '16px', 20: '20px', 24: '24px', 32: '32px',
+      12: '12px', 14: '14px', 16: '16px', 20: '20px', 24: '24px', 32: '32px',
       40: '40px', 48: '48px', 64: '64px', 96: '96px'
     },
     fontWeight: { regular: '400', medium: '500', bold: '700', black: '900' },
@@ -211,6 +218,8 @@
   var c = primitives.color;
   var s = primitives.spacing;
   var f = primitives.fontSize;
+  // Text sizes in rem, so they follow the reader's own text size.
+  function rem(px) { return parseFloat(px) / 16 + 'rem'; }
 
   // A coin design's colours from a palette with coin's stops (js/coin.js).
   function coinSet(p) {
@@ -436,7 +445,22 @@
 
     font: {
       family: { ui: primitives.fontFamily.ui, kanji: primitives.fontFamily.kanji },
+      // Text. xs: tags, eyebrows and uppercase labels only; sm: notes,
+      // descriptions and second lines; md: everything else.
       size: {
+        xs:      rem(f[12]),
+        sm:      rem(f[14]),
+        md:      rem(f[16]),
+        lg:      rem(f[20]),
+        xl:      rem(f[24]),
+        '2xl':   rem(f[32]),
+        '3xl':   rem(f[48]),
+        display: rem(f[64]),
+        hero:    rem(f[96])
+      },
+      // Glyphs and marks in a box of a fixed size (tiles, keys, frames,
+      // seals, icons): px, since the box doesn't grow with the text.
+      glyph: {
         xs:      f[12],
         md:      f[16],
         lg:      f[20],
@@ -832,17 +856,38 @@
     return ['light', 'dark'].filter(function (sch) { return !!t[sch]; });
   }
 
+  // The look on the page now (applyLook).
+  var current = { theme: 'default', scheme: 'light', colourBlind: false };
+
   // The scheme a theme will really show for a requested scheme.
   function effectiveScheme(themeId, scheme) {
     var has = schemesOf(themeId);
     return has.indexOf(scheme) !== -1 ? scheme : has[0];
   }
 
-  // Full semantic token set for a theme + scheme.
-  function resolve(themeId, scheme) {
+  // Colour-blind mode (Settings, Appearance): the guess colours, over any
+  // skin and scheme. The hint badges that match them follow.
+  var COLOUR_BLIND = {
+    color: {
+      feedback: {
+        hit:       c.feedback.blindHit,
+        near:      c.feedback.blindNear,
+        hitSmall:  c.feedback.blindHitSmall,
+        nearSmall: c.feedback.blindNear,
+        other:     c.feedback.blindNear
+      },
+      hint: { badge: { hit: c.feedback.blindHit, near: c.feedback.blindNear } }
+    }
+  };
+
+  // Full semantic token set for a theme + scheme, with colour-blind mode's
+  // colours when it's on (left out: as the page is now).
+  function resolve(themeId, scheme, colourBlind) {
     var id = THEMES[themeId] ? themeId : 'default';
     var sch = effectiveScheme(id, scheme);
-    return merge(BASE[sch], THEMES[id][sch]);
+    var set = merge(BASE[sch], THEMES[id][sch]);
+    var blind = colourBlind === undefined ? current.colourBlind : colourBlind;
+    return blind ? merge(set, COLOUR_BLIND) : set;
   }
 
   function flattenToCssVars(obj, prefix, out) {
@@ -862,20 +907,22 @@
     var lines = Object.keys(vars).map(function (k) {
       return '  ' + k + ': ' + vars[k] + ';';
     });
-    lines.push('  color-scheme: ' + scheme + ';');
+    if (scheme) lines.push('  color-scheme: ' + scheme + ';');
     return selector + ' {\n' + lines.join('\n') + '\n}\n';
   }
 
   function buildCss() {
-    var css = buildCssBlock(':root', resolve('default', 'light'), 'light') +
-              buildCssBlock('[data-scheme="dark"]', resolve('default', 'dark'), 'dark');
+    var css = buildCssBlock(':root', resolve('default', 'light', false), 'light') +
+              buildCssBlock('[data-scheme="dark"]', resolve('default', 'dark', false), 'dark');
     Object.keys(THEMES).forEach(function (id) {
       if (id === 'default') return;
       ['light', 'dark'].forEach(function (sch) {
         var sel = '[data-theme="' + id + '"]' + (sch === 'dark' ? '[data-scheme="dark"]' : '');
-        css += buildCssBlock(sel, resolve(id, sch), effectiveScheme(id, sch));
+        css += buildCssBlock(sel, resolve(id, sch, false), effectiveScheme(id, sch));
       });
     });
+    // Last, and as specific as a skin's dark block, so it wins over any.
+    css += buildCssBlock(':root[data-colour-blind="on"]', COLOUR_BLIND, null);
     return css;
   }
 
@@ -890,7 +937,7 @@
   }
 
   // ──────────────────────────────────────────────────────────────────
-  // Applying a look (theme + scheme)
+  // Applying a look (theme + scheme, and colour-blind mode)
   // ──────────────────────────────────────────────────────────────────
 
   function systemScheme() {
@@ -909,15 +956,15 @@
     }
   }
 
-  var current = { theme: 'default', scheme: 'light' };
-
-  function applyLook(theme, scheme) {
+  function applyLook(theme, scheme, colourBlind) {
     var id = THEMES[theme] ? theme : 'default';
     var sch = effectiveScheme(id, scheme === 'dark' || scheme === 'light' ? scheme : systemScheme());
     var root = document.documentElement;
     root.setAttribute('data-theme', id);
     root.setAttribute('data-scheme', sch);
-    current = { theme: id, scheme: sch };
+    if (colourBlind) root.setAttribute('data-colour-blind', 'on');
+    else root.removeAttribute('data-colour-blind');
+    current = { theme: id, scheme: sch, colourBlind: !!colourBlind };
 
     // The phone's address bar takes the page colour.
     var meta = document.querySelector('meta[name="theme-color"]');
@@ -938,10 +985,10 @@
     primitives: primitives,
     semantic: semanticLight,        // base light layer
     themes: THEMES,
-    resolve: resolve,               // (themeId, scheme) → semantic set
+    resolve: resolve,               // (themeId, scheme, colourBlind) → semantic set
     schemesOf: schemesOf,           // themeId → ['light', 'dark']
     systemScheme: systemScheme,
-    applyLook: applyLook,           // (themeId, scheme|null) → { theme, scheme }
+    applyLook: applyLook,           // (themeId, scheme|null, colourBlind) → { theme, scheme, colourBlind }
     look: function () { return current; },
     active: function () { return resolve(current.theme, current.scheme); }
   };
@@ -950,5 +997,5 @@
   // paint, so the page never shows without its colours.
   injectTokens();
   var look = savedLook();
-  applyLook(look.theme, look.scheme);
+  applyLook(look.theme, look.scheme, look.colourBlind);
 })();

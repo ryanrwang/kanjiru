@@ -41,7 +41,7 @@
  * Close goes back one, and the phone's Back does the same.
  */
 import { MODES, MODE, LEVEL, ECONOMY, RULES, ALBUM, settingsLevel, validate, OMIKUJI, slotPage } from './js/registry.js';
-import { t, tIn, setLang, lang, detect, LANGUAGES } from './js/i18n.js';
+import { t, tIn, setLang, setTileWords, lang, detect, LANGUAGES } from './js/i18n.js';
 import { el, switchRow, motion, smoothFold, growIn, shrinkOut, crossfade } from './js/dom.js';
 import * as store from './js/store.js';
 import { openSettings } from './js/settings.js';
@@ -102,7 +102,8 @@ const TIP_ARROW = `<svg class="head-tip-arrow" viewBox="0 0 20 12" aria-hidden="
 // from <html>: the board's paper, the keys and the coin (step 10.1).
 const HTML_LOOKS = ['paper', 'keys', 'coin'];
 function applyLook() {
-  TOKENS.applyLook(save.settings.theme, save.settings.scheme);
+  TOKENS.applyLook(save.settings.theme, save.settings.scheme, save.settings.colourBlind);
+  setTileWords(save.settings.colourBlind);
   HTML_LOOKS.forEach((slot) => { document.documentElement.dataset[slot] = save.settings[slot]; });
 }
 

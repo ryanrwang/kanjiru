@@ -209,7 +209,7 @@ body [lang="ja"], .kanji { font-family: var(--font-family-kanji); }
   color: var(--color-text-secondary);
 }
 /* An emoji in place of a drawn icon (the shrine's ⛩️), at the icons' size. */
-.head-btn.is-emoji { font-size: var(--font-size-lg); font-weight: var(--font-weight-regular); }
+.head-btn.is-emoji { font-size: var(--font-glyph-lg); font-weight: var(--font-weight-regular); }
 
 @media (hover: hover) {
   .head-btn:hover {
@@ -376,7 +376,7 @@ body [lang="ja"], .kanji { font-family: var(--font-family-kanji); }
   padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-sm) var(--spacing-md);
 }
 
-.head-tip-icon { font-size: var(--font-size-lg); }
+.head-tip-icon { font-size: var(--font-glyph-lg); }
 
 .head-tip-text {
   flex: 1 1 auto;
@@ -403,7 +403,7 @@ body [lang="ja"], .kanji { font-family: var(--font-family-kanji); }
   justify-content: center;
   width: var(--layout-hintBox);
   height: var(--layout-seal);
-  font-size: var(--font-size-3xl);
+  font-size: var(--font-glyph-3xl);
   line-height: var(--font-lineHeight-tight);
   background: radial-gradient(closest-side, color-mix(in srgb, var(--color-hint-bulb) calc(var(--opacity-soft) * 100%), transparent), transparent);
 }
@@ -566,8 +566,11 @@ body:not([data-page="play"]) .app-footer { display: none; }
   color: var(--color-text-muted);
 }
 
+/* It takes the room its title leaves, so the title never wraps for it. */
 .section-note {
-  font-size: var(--font-size-xs);
+  flex: 1 1 0;
+  text-align: right;
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
   text-transform: none;
   letter-spacing: var(--font-tracking-none);
@@ -654,7 +657,7 @@ body:not([data-page="play"]) .app-footer { display: none; }
   border-radius: var(--radius-lg);
   background: var(--seal-bg, var(--color-action-primary-bg));
   color: var(--seal-text, var(--color-action-primary-text));
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-glyph-2xl);
   font-weight: var(--font-weight-black);
   line-height: var(--font-lineHeight-tight);
   box-shadow: var(--shadow-sm);
@@ -769,14 +772,14 @@ body:not([data-page="play"]) .app-footer { display: none; }
 /* "Continue Classic" with the row it's on under it. */
 .play-main { flex-direction: column; gap: 0; }
 .btn-sub {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-regular);
 }
 
 .play-countdown {
   display: flex;
   justify-content: space-between;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: var(--font-lineHeight-snug);
   color: var(--color-text-secondary);
 }
@@ -800,7 +803,7 @@ body:not([data-page="play"]) .app-footer { display: none; }
   color: var(--color-text-primary);
 }
 .game-brief-size {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
@@ -879,7 +882,7 @@ body:not([data-page="play"]) .app-footer { display: none; }
 /* With a mouse, a line under the little game: the keys can be typed. */
 .howto-keys {
   display: none;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: var(--font-lineHeight-snug);
   text-align: center;
   color: var(--color-text-secondary);
@@ -931,7 +934,7 @@ body:not([data-page="play"]) .app-footer { display: none; }
 }
 
 .demo-answer {
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-glyph-2xl);
   line-height: var(--layout-cell);
   color: var(--color-text-accent);
   visibility: hidden;
@@ -952,7 +955,7 @@ body:not([data-page="play"]) .app-footer { display: none; }
   min-height: calc(var(--font-size-md) * var(--font-lineHeight-snug) * 2);
   margin-top: var(--spacing-xs);
   max-width: var(--layout-powerMin);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: var(--font-lineHeight-snug);
   text-align: center;
   color: var(--color-text-secondary);
@@ -972,7 +975,7 @@ body:not([data-page="play"]) .app-footer { display: none; }
   padding: var(--spacing-md) 0 0;
   border-top: var(--stroke-thin) solid var(--color-border-subtle);
   list-style: none;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: var(--font-lineHeight-snug);
   text-align: center;
   color: var(--color-text-secondary);
@@ -1010,7 +1013,7 @@ body:not([data-page="play"]) .app-footer { display: none; }
 }
 
 .history-count {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
 
@@ -1080,14 +1083,14 @@ summary.history-summary::-webkit-details-marker { display: none; }
    ended (js/play/frame.js), over every guess's tiles. */
 .history-board {
   --board-frame: var(--layout-cellMd);
-  --frame-1: var(--font-size-md);
-  --frame-2: var(--font-size-xs);
-  --frame-3: var(--font-size-xs);
-  --frame-4: var(--font-size-xs);
-  --frame-cover: var(--font-size-xl);
-  --frame-inner: var(--font-size-xs);
+  --frame-1: var(--font-glyph-md);
+  --frame-2: var(--font-glyph-xs);
+  --frame-3: var(--font-glyph-xs);
+  --frame-4: var(--font-glyph-xs);
+  --frame-cover: var(--font-glyph-xl);
+  --frame-inner: var(--font-glyph-xs);
   --frame-inset: var(--spacing-sm);
-  --frame-solved: var(--font-size-xl);
+  --frame-solved: var(--font-glyph-xl);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1136,13 +1139,13 @@ summary.history-summary::-webkit-details-marker { display: none; }
   width: var(--layout-cellSm);
   height: var(--layout-cellSm);
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-md);
+  font-size: var(--font-glyph-md);
 }
 
 /* Idioms: each frame a cell, over its column, as on the board. */
 .history-board.is-kanji {
   --board-frame: var(--layout-cellSm);
-  --frame-solved: var(--font-size-md);
+  --frame-solved: var(--font-glyph-md);
 }
 
 .history-board.is-kanji .history-frames { gap: var(--spacing-xs); }
@@ -1166,7 +1169,7 @@ summary.history-summary::-webkit-details-marker { display: none; }
   flex-direction: column;
   gap: var(--stroke-thick);
   min-width: 0;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: var(--font-lineHeight-snug);
 }
 
@@ -1206,6 +1209,10 @@ summary.history-summary::-webkit-details-marker { display: none; }
   border-radius: var(--stroke-thick);
 }
 
+/* A game's mode, level and day each stay whole as their line wraps. */
+.history-bit { white-space: nowrap; }
+@media (max-width: 359px) { .history-summary { gap: var(--spacing-sm); } }
+
 /* ── Tiles ─────────────────────────────────────────────────────────── */
 
 .tile {
@@ -1219,7 +1226,7 @@ summary.history-summary::-webkit-details-marker { display: none; }
   background: var(--color-tile-bg);
   color: var(--color-tile-text);
   font-family: var(--font-family-kanji);
-  font-size: var(--font-size-xl);
+  font-size: var(--font-glyph-xl);
   font-weight: var(--font-weight-bold);
   line-height: var(--font-lineHeight-tight);
 }
@@ -1285,7 +1292,7 @@ summary.history-summary::-webkit-details-marker { display: none; }
 .btn-small {
   min-height: var(--spacing-xl);
   padding: var(--spacing-xs) var(--spacing-md);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
 
 .btn-primary {
@@ -1443,7 +1450,8 @@ a.btn { text-decoration: none; }
   justify-content: space-between;
 }
 
-.sheet-row-note { flex-basis: 100%; }
+.sheet-row-note,
+.sheet-row-full { flex-basis: 100%; }
 
 /* A section that folds to its title (Home screen, Move your progress,
    Start over; js/settings.js fold()): the title row is the toggle, reaching
@@ -1521,7 +1529,7 @@ a.btn { text-decoration: none; }
 }
 
 .switch-note {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: var(--font-lineHeight-snug);
   color: var(--color-text-secondary);
 }
@@ -1584,7 +1592,7 @@ a.btn { text-decoration: none; }
 .switch:focus-visible { border-radius: var(--radius-full); }
 
 .sheet-note {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
@@ -1602,7 +1610,7 @@ a.btn { text-decoration: none; }
   padding: 0 var(--spacing-md);
   border-radius: var(--radius-full);
   font-family: var(--font-family-ui);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-secondary);
   transition:
@@ -1644,7 +1652,7 @@ a.btn { text-decoration: none; }
 }
 
 .transfer-countdown {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -1685,7 +1693,7 @@ a.btn { text-decoration: none; }
 .save-text {
   width: 100%;
   padding: var(--spacing-sm);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: var(--font-lineHeight-snug);
   word-break: break-all;
   resize: vertical;
@@ -1708,7 +1716,7 @@ a.btn { text-decoration: none; }
 .transfer-status {
   padding-left: var(--spacing-sm);
   border-left: var(--stroke-thick) solid var(--color-border-default);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
 
 .transfer-status:empty { display: none; }
@@ -1764,7 +1772,7 @@ a.btn { text-decoration: none; }
 .ask-option.is-replace .ask-option-name { color: var(--color-text-accent); }
 
 .ask-option-desc {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
@@ -1831,7 +1839,7 @@ a.btn { text-decoration: none; }
 .status-line {
   padding-left: var(--spacing-sm);
   border-left: var(--stroke-thick) solid var(--color-border-default);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
@@ -1909,7 +1917,7 @@ a.btn { text-decoration: none; }
 .tile.is-cell {
   width: var(--layout-cell);
   height: var(--layout-cell);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-glyph-lg);
 }
 
 /* The Arrows hint: a chevron at a yellow tile's left or right edge, in
@@ -1969,6 +1977,65 @@ a.btn { text-decoration: none; }
   width: var(--spacing-xs);
   height: var(--spacing-xs);
 }
+/* Colour-blind mode (Settings, Appearance; tokens.js data-colour-blind):
+   orange and blue tiles, each with a mark of its own in the bottom-right
+   corner, in the tile's text colour (js/dom.js tileMark()). Right spot: a
+   wedge filling the corner. Wrong spot: a ring. Neither can pass for a
+   stroke of the kanji, as a dot or a bar would (大 and 犬, 王 and 玉), and
+   no other mark uses that corner: the arrows sit at the sides, a key's
+   other form top right, its letter bottom left, debug mode's dots top left. */
+.tile-mark { display: none; }
+[data-colour-blind="on"] :is(.tile, .swatch-tile, .legend-dot, .history-sq, .kanji-frame.is-solved):has(> .tile-mark) { position: relative; }
+[data-colour-blind="on"] .tile-mark {
+  --mark-size: calc(var(--spacing-sm) + var(--spacing-xs));    /* 12 px */
+  --mark-gap: var(--stroke-thick);
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: block;
+  width: var(--mark-size);
+  height: var(--mark-size);
+  color: var(--color-feedback-text);
+  pointer-events: none;
+}
+[data-colour-blind="on"] .tile-mark.is-hit {
+  border-bottom-right-radius: var(--radius-sm);
+  background: linear-gradient(to top left, currentColor 50%, transparent 50%);
+}
+[data-colour-blind="on"] .tile-mark.is-near {
+  right: var(--mark-gap);
+  bottom: var(--mark-gap);
+  width: calc(var(--mark-size) - var(--spacing-xs));
+  height: calc(var(--mark-size) - var(--spacing-xs));
+  border: var(--stroke-thick) solid currentColor;
+  border-radius: var(--radius-full);
+}
+/* Small tiles (32 px or less, and the examples' and history's): smaller,
+   so the kanji stays clear. */
+[data-colour-blind="on"] :is(.history-board, .board[data-cell="xs"], .board[data-cell="sm"], .picker[data-keys="sm"], .swatch-preview, .legend-dot, .demo-row, .game-result[data-cell="xs"], .game-result[data-cell="sm"]) .tile-mark { --mark-size: var(--spacing-sm); --mark-gap: var(--stroke-thin); }
+[data-colour-blind="on"] :is(.history-board, .board[data-cell="xs"], .board[data-cell="sm"], .picker[data-keys="sm"], .swatch-preview, .legend-dot, .demo-row, .game-result[data-cell="xs"], .game-result[data-cell="sm"]) .tile-mark.is-near {
+  width: calc(var(--spacing-xs) + var(--stroke-thick));    /* 6 px */
+  height: calc(var(--spacing-xs) + var(--stroke-thick));
+  border-width: var(--stroke-thin);
+}
+/* History's 8 px squares hold no kanji: the ring sits in the middle. */
+[data-colour-blind="on"] .history-sq .tile-mark { --mark-size: calc(var(--spacing-xs) + var(--stroke-thick)); }
+[data-colour-blind="on"] .history-sq .tile-mark.is-near {
+  inset: 0;
+  width: var(--spacing-xs);
+  height: var(--spacing-xs);
+  margin: auto;
+  border-width: var(--stroke-thin);
+}
+/* In a reveal the mark waits for its tile's colour. */
+[data-colour-blind="on"] :is(.board-row.is-new, .demo-row.is-new, .look-preview.is-new, .result-solution.is-new, .reveal-stage.is-playing) .tile-mark {
+  animation: part-dot-in var(--transition-hover) var(--transition-ease) both;
+  animation-delay: calc(var(--reveal-wait, 0s) + var(--i, 0) * var(--reveal-stagger) + var(--reveal-time));
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-colour-blind="on"] :is(.board-row.is-new, .demo-row.is-new, .look-preview.is-new, .result-solution.is-new, .reveal-stage.is-playing) .tile-mark { animation: none; }
+}
+
 /* Used: each arrow slides out from the middle toward its edge and nudges. */
 .tile-way.is-pointed {
   animation: way-point var(--transition-reveal) var(--transition-bounce) var(--at, 0ms) both;
@@ -1992,66 +2059,66 @@ a.btn { text-decoration: none; }
 .board {
   position: relative;   /* the win effect plays over it (.fx-board) */
   --board-cell: var(--layout-cell);
-  --board-font: var(--font-size-lg);
-  --board-kanji: var(--font-size-2xl);
+  --board-font: var(--font-glyph-lg);
+  --board-kanji: var(--font-glyph-2xl);
   --board-frame: var(--layout-frame);
-  --frame-1: var(--font-size-lg);
-  --frame-2: var(--font-size-md);
-  --frame-3: var(--font-size-xs);
-  --frame-4: var(--font-size-xs);
-  --frame-cover: var(--font-size-3xl);
-  --frame-inner: var(--font-size-xs);
+  --frame-1: var(--font-glyph-lg);
+  --frame-2: var(--font-glyph-md);
+  --frame-3: var(--font-glyph-xs);
+  --frame-4: var(--font-glyph-xs);
+  --frame-cover: var(--font-glyph-3xl);
+  --frame-inner: var(--font-glyph-xs);
   --frame-inset: var(--spacing-md);
-  --frame-solved: var(--font-size-2xl);
+  --frame-solved: var(--font-glyph-2xl);
 }
 
 /* The result card's answer row takes the board's cell size too
    (js/play/screen.js sizeResult()). */
 .game-result {
   --board-cell: var(--layout-cell);
-  --board-font: var(--font-size-lg);
+  --board-font: var(--font-glyph-lg);
 }
 
 :is(.board, .game-result)[data-cell="xs"] {
   --board-cell: var(--layout-cellXs);
-  --board-font: var(--font-size-md);
-  --board-kanji: var(--font-size-lg);
+  --board-font: var(--font-glyph-md);
+  --board-kanji: var(--font-glyph-lg);
 }
 
 :is(.board, .game-result)[data-cell="sm"] {
   --board-cell: var(--layout-cellSm);
-  --board-kanji: var(--font-size-xl);
+  --board-kanji: var(--font-glyph-xl);
 }
 
 :is(.board, .game-result)[data-cell="md"] {
   --board-cell: var(--layout-cellMd);
-  --board-font: var(--font-size-xl);
+  --board-font: var(--font-glyph-xl);
 }
 
 :is(.board, .game-result)[data-cell="lg"] {
   --board-cell: var(--layout-cellLg);
-  --board-font: var(--font-size-2xl);
-  --board-kanji: var(--font-size-3xl);
+  --board-font: var(--font-glyph-2xl);
+  --board-kanji: var(--font-glyph-3xl);
 }
 
 /* With a mouse and the room (fitBoard()'s DESKTOP_SIZES). */
 :is(.board, .game-result)[data-cell="2xl"] {
   --board-cell: var(--layout-cell2xl);
-  --board-font: var(--font-size-3xl);
-  --board-kanji: var(--font-size-3xl);
+  --board-font: var(--font-glyph-3xl);
+  --board-kanji: var(--font-glyph-3xl);
 }
 
 :is(.board, .game-result)[data-cell="xl"] {
   --board-cell: var(--layout-cellXl);
-  --board-font: var(--font-size-2xl);
-  --board-kanji: var(--font-size-3xl);
+  --board-font: var(--font-glyph-2xl);
+  --board-kanji: var(--font-glyph-3xl);
 }
 
 .board[data-frame="sm"] {
   --board-frame: var(--layout-frameSm);
-  --frame-1: var(--font-size-md);
-  --frame-2: var(--font-size-xs);
-  --frame-cover: var(--font-size-2xl);
+  --frame-1: var(--font-glyph-md);
+  --frame-2: var(--font-glyph-xs);
+  --frame-cover: var(--font-glyph-2xl);
   --frame-inset: var(--spacing-sm);
 }
 
@@ -2079,7 +2146,7 @@ a.btn { text-decoration: none; }
   justify-content: center;
   min-width: var(--layout-cell);
   height: var(--layout-cell);
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-glyph-2xl);
   line-height: var(--font-lineHeight-tight);
 }
 
@@ -2103,7 +2170,7 @@ a.btn { text-decoration: none; }
 
 .shape-place {
   width: calc(var(--board-cell) * var(--n, 1) + var(--spacing-xs) * (var(--n, 1) - 1));
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
   line-height: var(--font-lineHeight-snug);
   color: var(--color-text-muted);
   text-align: center;
@@ -2160,7 +2227,7 @@ a.btn { text-decoration: none; }
 .row-meaning {
   flex: 1 1 var(--spacing-3xl);
   min-width: 0;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: var(--font-lineHeight-snug);
   color: var(--color-text-muted);
   display: -webkit-box;
@@ -2209,7 +2276,7 @@ a.btn { text-decoration: none; }
   border-radius: var(--radius-sm);
   background: var(--color-bg-raised);
   box-shadow: var(--shadow-md);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: var(--font-lineHeight-snug);
   color: var(--color-text-primary);
   translate: -50% 0;
@@ -2291,7 +2358,7 @@ a.btn { text-decoration: none; }
   transform: translateY(-50%);
   min-width: var(--spacing-lg);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-md);
+  font-size: var(--font-glyph-md);
   font-weight: var(--font-weight-medium);
   font-variant-numeric: tabular-nums;
   line-height: var(--font-lineHeight-tight);
@@ -2351,7 +2418,7 @@ a.btn { text-decoration: none; }
   width: var(--spacing-2xl);
   margin-left: var(--spacing-sm);
   transform: translateY(-50%);
-  font-size: var(--font-size-md);
+  font-size: var(--font-glyph-md);
   line-height: var(--font-lineHeight-tight);
   color: var(--color-text-secondary);
 }
@@ -2431,7 +2498,7 @@ button.frame-slot:focus-visible .kanji-frame {
    counts. Plain text, never a badge (a red dot reads as a notification). */
 .frame-strokes {
   height: var(--spacing-md);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
   line-height: var(--spacing-md);
   color: var(--color-text-secondary);
   white-space: nowrap;
@@ -2681,7 +2748,7 @@ button.frame-slot:focus-visible .kanji-frame {
     border-radius: var(--radius-sm);
     background: var(--color-bg-raised);
     font-family: var(--font-family-ui);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-glyph-xs);
     font-weight: var(--font-weight-bold);
     line-height: var(--font-lineHeight-tight);
     color: var(--color-text-muted);
@@ -2714,11 +2781,11 @@ button.frame-slot:focus-visible .kanji-frame {
   height: var(--key-height);
 }
 
-.picker.is-keyboard[data-keys="sm"] .palette-tile { font-size: var(--font-size-md); }
+.picker.is-keyboard[data-keys="sm"] .palette-tile { font-size: var(--font-glyph-md); }
 
 /* Idioms: whole kanji on the keys, a size up so their strokes read. */
-.picker.is-kanji .palette-tile { font-size: var(--font-size-xl); }
-.picker.is-kanji[data-keys="sm"] .palette-tile { font-size: var(--font-size-lg); }
+.picker.is-kanji .palette-tile { font-size: var(--font-glyph-xl); }
+.picker.is-kanji[data-keys="sm"] .palette-tile { font-size: var(--font-glyph-lg); }
 
 /* Delete and Guess, keys like the rest. */
 .picker.is-keyboard .palette .btn {
@@ -3089,7 +3156,7 @@ button.clue-chip {
 }
 
 .clue-chip.is-meaning { flex: 1 1 0; }
-.clue-chip.is-soon { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.clue-chip.is-soon { font-size: var(--font-size-sm); color: var(--color-text-muted); }
 
 .clue-chip-icon { display: flex; flex: 0 0 auto; }
 
@@ -3137,7 +3204,7 @@ button.clue-chip {
 }
 
 .reading-label {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-muted);
 }
@@ -3155,7 +3222,7 @@ button.clue-chip {
 .hints-head .sheet-title { flex: 1; }
 
 .hints-points {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-secondary);
   white-space: nowrap;
@@ -3183,11 +3250,11 @@ button.clue-chip {
   justify-content: center;
   width: var(--art-size);
   height: var(--art-size);
-  font-size: var(--font-size-xl);
+  font-size: var(--font-glyph-xl);
   line-height: var(--font-lineHeight-tight);
   vertical-align: middle;
 }
-.hint-art.is-lg { --art-size: var(--spacing-2xl); font-size: var(--font-size-3xl); }
+.hint-art.is-lg { --art-size: var(--spacing-2xl); font-size: var(--font-glyph-3xl); }
 .hint-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
 .hint-art.is-illustrated { --art-ink: var(--color-text-primary); }
@@ -3270,14 +3337,14 @@ button.clue-chip {
 
 .hint-desc {
   grid-area: desc;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
 .hint-why,
 .hint-note {
   grid-area: line;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
 
@@ -3307,7 +3374,7 @@ button.clue-chip {
   align-items: center;
   gap: var(--spacing-sm);
   min-height: var(--spacing-xl);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   cursor: pointer;
 }
@@ -3384,17 +3451,22 @@ button.clue-chip {
 .reveal-items,
 .board[data-frame="lg"] {
   --board-frame: var(--layout-frameLg);
-  --frame-1: var(--font-size-2xl);
-  --frame-2: var(--font-size-xl);
-  --frame-3: var(--font-size-md);
-  --frame-4: var(--font-size-xs);
-  --frame-cover: var(--font-size-3xl);
-  --frame-inner: var(--font-size-md);
+  --frame-1: var(--font-glyph-2xl);
+  --frame-2: var(--font-glyph-xl);
+  --frame-3: var(--font-glyph-md);
+  --frame-4: var(--font-glyph-xs);
+  --frame-cover: var(--font-glyph-3xl);
+  --frame-inner: var(--font-glyph-md);
   --frame-inset: var(--spacing-lg);
-  --frame-solved: var(--font-size-3xl);
+  --frame-solved: var(--font-glyph-3xl);
 }
 
 .board[data-frame="lg"] .frame-row { gap: var(--spacing-lg); }
+
+/* On its small cells (a phone on its side, or a very small one upright) a
+   stroke count is its number alone, which its cell's width holds. */
+.board.is-kanji:is([data-cell="xs"], [data-cell="sm"], [data-cell="base"], [data-cell="md"]) .frame-strokes { font-size: 0; }
+.board.is-kanji:is([data-cell="xs"], [data-cell="sm"], [data-cell="base"], [data-cell="md"]) .frame-strokes-n { font-size: var(--font-glyph-xs); }
 
 /* Idioms: a cell is a kanji, so each frame is a cell, as far apart as the
    cells, and sits straight over its column; the guide never outweighs the
@@ -3409,7 +3481,7 @@ button.clue-chip {
 
 .board[data-frame="lg"] .frame-strokes {
   height: var(--spacing-lg);
-  font-size: var(--font-size-md);
+  font-size: var(--font-glyph-md);
   line-height: var(--spacing-lg);
 }
 
@@ -3430,13 +3502,13 @@ button.clue-chip {
 .reveal-items[data-count="3"],
 .reveal-items[data-count="4"] {
   --board-frame: var(--layout-frame);
-  --frame-1: var(--font-size-lg);
-  --frame-2: var(--font-size-md);
-  --frame-3: var(--font-size-xs);
-  --frame-cover: var(--font-size-2xl);
-  --frame-inner: var(--font-size-xs);
+  --frame-1: var(--font-glyph-lg);
+  --frame-2: var(--font-glyph-md);
+  --frame-3: var(--font-glyph-xs);
+  --frame-cover: var(--font-glyph-2xl);
+  --frame-inner: var(--font-glyph-xs);
   --frame-inset: var(--spacing-md);
-  --frame-solved: var(--font-size-2xl);
+  --frame-solved: var(--font-glyph-2xl);
   gap: var(--spacing-md);
 }
 
@@ -3471,20 +3543,20 @@ button.clue-chip {
 /* The stroke count, as under the board's frames, a size up. */
 .reveal-item .frame-strokes {
   height: auto;
-  font-size: var(--font-size-md);
+  font-size: var(--font-glyph-md);
   line-height: var(--font-lineHeight-tight);
 }
 
 .reveal-item .frame-strokes-n {
   display: inline-block;
-  font-size: var(--font-size-xl);
+  font-size: var(--font-glyph-xl);
   font-weight: var(--font-weight-black);
 }
 
 .reveal-items[data-count="3"] .frame-strokes,
-.reveal-items[data-count="4"] .frame-strokes { font-size: var(--font-size-xs); }
+.reveal-items[data-count="4"] .frame-strokes { font-size: var(--font-glyph-xs); }
 .reveal-items[data-count="3"] .frame-strokes-n,
-.reveal-items[data-count="4"] .frame-strokes-n { font-size: var(--font-size-lg); }
+.reveal-items[data-count="4"] .frame-strokes-n { font-size: var(--font-glyph-lg); }
 
 .frame-strokes-n.is-done {
   animation: points-pop var(--transition-reveal) var(--transition-bounce) both;
@@ -3758,7 +3830,7 @@ button.clue-chip {
   top: 0;
   right: var(--stroke-thin);
   display: inline-flex;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
   font-weight: var(--font-weight-regular);
   line-height: var(--font-lineHeight-tight);
   opacity: var(--opacity-strong);
@@ -3785,7 +3857,7 @@ button.clue-chip {
   color: var(--color-action-primary-text);
   box-shadow: var(--shadow-sm);
   font-family: var(--font-family-ui);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
   font-weight: var(--font-weight-bold);
   line-height: var(--spacing-md);
   text-align: center;
@@ -3903,7 +3975,7 @@ button.clue-chip {
 
 .answer-meanings { font-weight: var(--font-weight-bold); }
 .answer-meanings.is-second {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-regular);
   color: var(--color-text-secondary);
 }
@@ -3939,7 +4011,7 @@ button.clue-chip {
   flex: 0 0 auto;
   align-items: center;
   height: var(--layout-cell);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-glyph-lg);
   line-height: var(--font-lineHeight-tight);
 }
 
@@ -3993,7 +4065,7 @@ button.clue-chip {
 }
 
 .result-why {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
@@ -4042,7 +4114,7 @@ button.clue-chip {
 }
 
 .gift-box {
-  font-size: var(--font-size-3xl);
+  font-size: var(--font-glyph-3xl);
   line-height: var(--font-lineHeight-tight);
   opacity: var(--opacity-hidden);
 }
@@ -4073,7 +4145,7 @@ button.clue-chip {
 .gift-name { font-weight: var(--font-weight-bold); }
 
 .gift-why {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
@@ -4165,7 +4237,7 @@ button.clue-chip {
 .achievement-icon {
   flex: 0 0 auto;
   width: var(--spacing-lg);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-glyph-lg);
   line-height: var(--font-lineHeight-snug);
   text-align: center;
 }
@@ -4182,7 +4254,7 @@ button.clue-chip {
 
 .result-reward-body,
 .toast-body {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
@@ -4193,7 +4265,7 @@ button.clue-chip {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--spacing-xs) var(--spacing-md);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
@@ -4207,7 +4279,7 @@ button.clue-chip {
 /* The dictionary credit, small, under the card (EDRDG's terms). */
 .result-source {
   padding: 0 var(--spacing-md);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
   text-align: center;
 }
@@ -4240,7 +4312,7 @@ button.clue-chip {
 }
 
 .countdown {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   text-align: center;
 }
@@ -4288,7 +4360,7 @@ button.clue-chip {
   gap: var(--spacing-xs);
 }
 
-.wallet-icon { font-size: var(--font-size-md); }
+.wallet-icon { font-size: var(--font-glyph-md); }
 
 .has-bump { position: relative; }
 
@@ -4427,7 +4499,7 @@ button.clue-chip {
 
 .wallet-coin {
   align-self: center;
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-glyph-2xl);
 }
 
 .wallet-number {
@@ -4452,7 +4524,7 @@ button.clue-chip {
 
 .wallet-modes {
   margin: var(--spacing-sm) 0 0;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   text-align: center;
 }
@@ -4467,6 +4539,9 @@ button.clue-chip {
   background: var(--color-bg-sunken);
 }
 
+/* Larger text: a long name breaks rather than leave its box. */
+.wallet-stat dt,
+.wallet-stat dd { overflow-wrap: anywhere; }
 .wallet-stat dt {
   font-size: var(--font-size-xs);
   line-height: var(--font-lineHeight-snug);
@@ -4524,7 +4599,7 @@ button.clue-chip {
 
 .look-preview .fx-kanji {
   height: var(--layout-cell);
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-glyph-2xl);
   line-height: var(--layout-cell);
 }
 
@@ -4544,7 +4619,7 @@ button.clue-chip {
   height: var(--layout-cellSm);
   margin-left: calc((var(--layout-cellSm) + var(--spacing-xs)) * -1);
   margin-bottom: calc(var(--spacing-sm) * -1);
-  font-size: var(--font-size-md);
+  font-size: var(--font-glyph-md);
   box-shadow: var(--shadow-md);
 }
 
@@ -4628,8 +4703,8 @@ button.clue-chip {
 }
 
 .swatch-badge svg {
-  width: var(--font-size-xs);
-  height: var(--font-size-xs);
+  width: var(--font-glyph-xs);
+  height: var(--font-glyph-xs);
 }
 
 /* A look owned but never put on (js/shop.js isNew): New on its corner, in
@@ -4723,7 +4798,7 @@ button.clue-chip {
   justify-content: center;
   aspect-ratio: 1;
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
   font-weight: var(--font-weight-bold);
   line-height: var(--font-lineHeight-tight);
 }
@@ -4780,7 +4855,7 @@ button.clue-chip {
   aspect-ratio: 1;
   border-width: var(--stroke-thin);
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
 }
 
 /* The tile reveals' examples play the board's own rules ("Tile reveal",
@@ -4826,7 +4901,7 @@ button.clue-chip {
 /* Brush draw: the answer written out from its top left. */
 .fx-kanji {
   height: var(--layout-cellXs);
-  font-size: var(--font-size-xl);
+  font-size: var(--font-glyph-xl);
   line-height: var(--layout-cellXs);
   color: var(--color-text-primary);
 }
@@ -4846,14 +4921,14 @@ button.clue-chip {
 .fx-board .fx-kanji {
   display: block;
   height: auto;
-  font-size: var(--font-size-hero);
+  font-size: var(--font-glyph-hero);
   line-height: var(--font-lineHeight-tight);
   white-space: nowrap;
 }
 
 /* Three or four kanji: smaller, to fit a phone's board. */
 .fx-board .fx-kanji[data-len="3"],
-.fx-board .fx-kanji[data-len="4"] { font-size: var(--font-size-display); }
+.fx-board .fx-kanji[data-len="4"] { font-size: var(--font-glyph-display); }
 
 @keyframes brush-draw {
   0%   { clip-path: polygon(0 0, 0 0, 0 0); }
@@ -4915,7 +4990,7 @@ button.clue-chip {
   border-radius: var(--radius-sm);
   background: var(--color-action-primary-bg);
   color: var(--color-action-primary-text);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
   font-weight: var(--font-weight-black);
   line-height: var(--font-lineHeight-tight);
   transform: rotate(-12deg);
@@ -4927,7 +5002,7 @@ button.clue-chip {
   width: var(--layout-seal);
   height: var(--layout-seal);
   border-radius: var(--radius-lg);
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-glyph-2xl);
   box-shadow: var(--shadow-md);
 }
 
@@ -5079,13 +5154,13 @@ button.clue-chip {
 .offer-name .btn { flex-shrink: 0; }
 
 .offer-price {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-accent);
   white-space: nowrap;
 }
 
 .offer-line {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
@@ -5120,7 +5195,7 @@ button.clue-chip {
   flex: 0 0 auto;
   justify-content: center;
   min-width: var(--spacing-lg);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-glyph-lg);
   line-height: var(--font-lineHeight-snug);
 }
 
@@ -5147,7 +5222,7 @@ button.clue-chip {
   border-radius: var(--radius-sm);
   background: var(--seal-bg);
   color: var(--seal-text);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
   font-weight: var(--font-weight-black);
   line-height: var(--font-lineHeight-tight);
 }
@@ -5225,7 +5300,7 @@ button.clue-chip {
 
 .achievement-desc,
 .achievement-reward,
-.achievement-state { font-size: var(--font-size-xs); }
+.achievement-state { font-size: var(--font-size-sm); }
 
 .achievement-desc { color: var(--color-text-secondary); }
 .achievement-reward { color: var(--color-text-accent); }
@@ -5240,7 +5315,7 @@ button.clue-chip {
   padding: var(--spacing-sm);
   border-radius: var(--radius-md);
   background: var(--color-bg-sunken);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
 
 
@@ -5458,7 +5533,7 @@ html[data-paper="newyear"] body.is-game::after {
   height: var(--layout-cellXs);
   border-width: var(--stroke-thin);
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
 }
 .keys-stage .palette-tile.is-miss::after { inset: var(--stroke-thick); }
 
@@ -5517,7 +5592,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 
 /* ── Coin design: its example (step 10.1) ──────────────────────────── */
 
-.coin-stage { font-size: var(--font-size-2xl); }
+.coin-stage { font-size: var(--font-glyph-2xl); }
 
 /* A seasonal look's window, under its name (js/points.js). */
 .swatch-season {
@@ -5537,7 +5612,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   gap: var(--spacing-md);
   padding: var(--spacing-md);
 }
-.shrine-link-icon { font-size: var(--font-size-2xl); line-height: var(--font-lineHeight-tight); }
+.shrine-link-icon { font-size: var(--font-glyph-2xl); line-height: var(--font-lineHeight-tight); }
 .shrine-link-body {
   flex: 1 1 auto;
   min-width: 0;
@@ -5546,7 +5621,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   gap: var(--spacing-xs);
 }
 .shrine-link-title { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
-.shrine-link-note { font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: var(--font-lineHeight-snug); }
+.shrine-link-note { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--font-lineHeight-snug); }
 .shrine-link .btn { flex: 0 0 auto; white-space: nowrap; }
 
 .shrine-page {
@@ -5616,7 +5691,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   text-align: center;
 }
 .shrine-why { color: var(--color-text-secondary); }
-.shrine-guarantee { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.shrine-guarantee { font-size: var(--font-size-sm); color: var(--color-text-muted); }
 
 /* The box: a six-sided wooden box seen a little from above, with brass
    bands, a hole in its lid and a red label with a gilt edge (an SVG,
@@ -5665,7 +5740,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 .omikuji-stick-number {
   color: var(--color-shrine-stickText);
   font-family: var(--font-family-kanji);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
   font-weight: var(--font-weight-bold);
   line-height: var(--font-lineHeight-tight);
   writing-mode: vertical-rl;
@@ -5683,7 +5758,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   background: var(--color-shrine-label);
   color: var(--color-shrine-labelText);
   font-family: var(--font-family-kanji);
-  font-size: var(--font-size-md);
+  font-size: var(--font-glyph-md);
   font-weight: var(--font-weight-bold);
   line-height: var(--font-lineHeight-tight);
   writing-mode: vertical-rl;
@@ -5809,7 +5884,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 .slip-kanji {
   color: var(--color-shrine-slipRule);
   font-family: var(--font-family-kanji);
-  font-size: var(--font-size-3xl);
+  font-size: var(--font-glyph-3xl);
   font-weight: var(--font-weight-black);
   line-height: var(--font-lineHeight-tight);
 }
@@ -5871,7 +5946,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   align-items: center;
   justify-content: center;
   min-height: var(--layout-headBtn);
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-glyph-2xl);
   line-height: var(--font-lineHeight-tight);
 }
 .slip-cell-value {
@@ -5884,20 +5959,20 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   flex-direction: column;
   align-items: center;
   gap: var(--spacing-xs);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-shrine-slipMuted);
 }
 /* View in Points: the slip is white in dark mode too, so its button takes
    the slip's red, not the skin's accent. */
 .slip .btn-secondary { color: var(--color-shrine-slipRule); }
-.slip-note { font-size: var(--font-size-xs); color: var(--color-shrine-slipMuted); line-height: var(--font-lineHeight-snug); }
+.slip-note { font-size: var(--font-size-sm); color: var(--color-shrine-slipMuted); line-height: var(--font-lineHeight-snug); }
 
 /* The odds: each fortune, its chance and its prize. */
 .odds-card { padding: var(--spacing-xs) var(--spacing-md); }
 .odds {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: var(--font-lineHeight-snug);
 }
 .odds th,
@@ -5933,8 +6008,8 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   white-space: nowrap;
 }
 .odds-chip.is-none { background: transparent; padding: 0; font-weight: var(--font-weight-regular); }
-.odds-chip-icon { display: inline-flex; font-size: var(--font-size-xs); }
-.odds-chip-icon svg { width: var(--font-size-md); height: var(--font-size-md); }
+.odds-chip-icon { display: inline-flex; font-size: var(--font-glyph-xs); }
+.odds-chip-icon svg { width: var(--font-glyph-md); height: var(--font-glyph-md); }
 
 /* The chance: the number, and under it a bar as long as its share of the
    likeliest fortune's. */
@@ -5957,15 +6032,20 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   padding: var(--spacing-sm) 0;
   border-top: var(--stroke-thin) solid var(--color-border-subtle);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
 .odds-kanji {
   display: block;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-glyph-lg);
   font-weight: var(--font-weight-bold);
   line-height: var(--font-lineHeight-tight);
 }
 .odds-reading { color: var(--color-text-secondary); }
+/* The smallest phones: the fortunes' readings take a second line. */
+@media (max-width: 359px) {
+  .odds-card { padding-inline: var(--spacing-sm); }
+  .odds tbody th { white-space: normal; word-break: keep-all; }
+}
 .odds .odds-share { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Past fortunes, newest first. */
@@ -5994,7 +6074,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: var(--font-lineHeight-snug);
 }
 .fortune-head { color: var(--color-text-secondary); }
@@ -6078,7 +6158,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 }
 
 .install-note {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
@@ -6093,7 +6173,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   padding: var(--spacing-lg);
 }
 
-.about-by { font-size: var(--font-size-xs); }
+.about-by { font-size: var(--font-size-sm); }
 
 .about-lead {
   font-size: var(--font-size-lg);
@@ -6132,7 +6212,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 .credit-name { font-weight: var(--font-weight-bold); }
 
 .credit-by,
-.credit-links { font-size: var(--font-size-xs); }
+.credit-links { font-size: var(--font-size-sm); }
 
 .credit-by { color: var(--color-text-secondary); }
 .credit-use { line-height: var(--font-lineHeight-snug); }
@@ -6305,7 +6385,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   background: var(--color-scroll-seal);
   color: var(--color-scroll-sealText);
   font-family: var(--font-family-kanji);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
   font-weight: var(--font-weight-black);
   line-height: 1;
   transform: rotate(-4deg);
@@ -6331,7 +6411,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   background: var(--color-scroll-seal);
   color: var(--color-scroll-sealText);
   font-family: var(--font-family-kanji);
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-glyph-2xl);
   font-weight: var(--font-weight-black);
 }
 .em-text { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-family-kanji); font-weight: var(--font-weight-black); line-height: 1; }
@@ -6344,7 +6424,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   border-radius: var(--radius-full);
   background: var(--sc-paper);
   color: var(--sc-ink-soft);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
   letter-spacing: var(--font-tracking-caps);
   text-transform: uppercase;
   white-space: nowrap;
@@ -6370,8 +6450,8 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   white-space: nowrap;
   transform: translateX(-50%);
 }
-.head-cap .c1 { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); color: var(--sc-ink); }
-.head-cap .c2 { font-size: var(--font-size-xs); color: var(--sc-ink-soft); }
+.head-cap .c1 { font-size: var(--font-glyph-md); font-weight: var(--font-weight-bold); color: var(--sc-ink); }
+.head-cap .c2 { font-size: var(--font-glyph-xs); color: var(--sc-ink-soft); }
 .album-empty {
   position: absolute;
   left: 0;
@@ -6471,14 +6551,14 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   font-weight: var(--font-weight-black);
   color: var(--color-text-accent);
 }
-.album-card-line { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.album-card-line { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .album-card-go { color: var(--color-text-muted); font-size: var(--font-size-xl); line-height: 1; }
 .album-card .head-dot { top: var(--spacing-sm); right: var(--spacing-sm); }
 
 /* ── A word's card (js/album/card.js) ── */
 .word-card-body { position: relative; display: flex; flex-direction: column; gap: var(--spacing-sm); }
 .card-close { position: absolute; top: var(--spacing-sm); right: var(--spacing-sm); }
-.card-mode { display: flex; align-items: center; gap: var(--spacing-sm); padding-right: var(--spacing-2xl); color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.card-mode { display: flex; align-items: center; gap: var(--spacing-sm); padding-right: var(--spacing-2xl); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .card-badge {
   display: inline-grid;
   place-items: center;
@@ -6486,7 +6566,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   height: var(--spacing-lg);
   border-radius: var(--radius-sm);
   font-family: var(--font-family-kanji);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-glyph-xs);
   font-weight: var(--font-weight-black);
 }
 .card-badge.is-shu { background: var(--color-seal-shu-bg); color: var(--color-seal-shu-text); }
@@ -6498,8 +6578,8 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 .card-form { font-size: var(--font-size-lg); }
 .card-read { display: flex; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-md); color: var(--color-text-secondary); }
 .card-mean { line-height: var(--font-lineHeight-snug); }
-.card-mean.is-second { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
-.card-picture { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.card-mean.is-second { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.card-picture { color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .card-section {
   display: flex;
   flex-direction: column;
@@ -6517,9 +6597,9 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 }
 .card-kanji-list { display: flex; flex-direction: column; gap: var(--spacing-md); margin: 0; padding: 0; list-style: none; }
 .card-kanji { display: flex; align-items: flex-start; gap: var(--spacing-md); }
-.card-kanji-info { display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; font-size: var(--font-size-xs); line-height: var(--font-lineHeight-snug); }
+.card-kanji-info { display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; font-size: var(--font-size-sm); line-height: var(--font-lineHeight-snug); }
 .card-kanji-head { display: flex; align-items: baseline; gap: var(--spacing-sm); }
-.card-kanji-char { font-size: var(--font-size-xl); font-weight: var(--font-weight-black); line-height: 1; }
+.card-kanji-char { font-size: var(--font-glyph-xl); font-weight: var(--font-weight-black); line-height: 1; }
 .card-kanji-facts { color: var(--color-text-muted); }
 .card-kanji-read { display: flex; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-md); color: var(--color-text-secondary); }
 .card-kanji-mean { color: var(--color-text-secondary); }
@@ -6540,7 +6620,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
 }
 button.stroke-box { cursor: pointer; }
 .stroke-box:focus-visible { outline: var(--stroke-thick) solid var(--color-border-focus); outline-offset: var(--stroke-thick); }
-.stroke-plain { font-size: var(--font-size-2xl); }
+.stroke-plain { font-size: var(--font-glyph-2xl); }
 .strokes { width: 100%; height: 100%; overflow: visible; }
 /* In KanjiVG's own units (a 109 × 109 square, scaled to the box), not px. */
 .strokes-guide { fill: none; stroke: var(--color-border-subtle); stroke-width: 0.8; stroke-dasharray: 2 2; }
@@ -6595,9 +6675,9 @@ button.stroke-box { cursor: pointer; }
 }
 .shop-paper .daruma { width: 100%; height: 100%; }
 .shop-wallet { display: flex; align-items: center; gap: var(--spacing-xs); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); }
-.shop-wallet .wallet-icon { display: inline-flex; width: var(--font-size-xl); height: var(--font-size-xl); }
+.shop-wallet .wallet-icon { display: inline-flex; width: var(--font-glyph-xl); height: var(--font-glyph-xl); }
 .shop-side { display: flex; flex-direction: column; gap: var(--spacing-xs); max-width: calc(var(--layout-darumaShop) + var(--spacing-3xl)); }
-.shop-side .shop-note { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.shop-side .shop-note { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .daruma-stage { height: var(--layout-darumaCard); padding: 0; }
 .daruma-stage .daruma { width: var(--layout-darumaCard); height: var(--layout-darumaCard); }
 .brocade-stage {
@@ -6611,7 +6691,7 @@ button.stroke-box { cursor: pointer; }
 .offer-own { display: inline-flex; align-items: center; gap: var(--spacing-xs); color: var(--color-text-secondary); }
 .offer-own.is-owned { color: var(--color-text-primary); font-weight: var(--font-weight-bold); }
 .offer-own-tick { display: inline-flex; color: var(--color-text-accent); }
-.offer-own-tick svg { width: var(--font-size-xs); height: var(--font-size-xs); }
+.offer-own-tick svg { width: var(--font-glyph-xs); height: var(--font-glyph-xs); }
 
 /* The Points page's way to the album's shop, under its looks. */
 .album-shop-row {
@@ -6622,7 +6702,7 @@ button.stroke-box { cursor: pointer; }
   gap: var(--spacing-sm);
   margin-top: var(--spacing-sm);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
 
 /* ── The Daruma on the result card (js/play/result.js) ── */
@@ -6705,7 +6785,7 @@ button.stroke-box { cursor: pointer; }
 /* The shrine's box, sitting in the hero rather than filling its own stage. */
 .news-omikuji .omikuji-art { position: static; inset: auto; }
 .news-seals { display: flex; gap: var(--spacing-md); }
-.news-seals .play-seal { font-size: var(--font-size-2xl); }
+.news-seals .play-seal { font-size: var(--font-glyph-2xl); }
 .news-body {
   display: flex;
   flex-direction: column;
@@ -6717,7 +6797,7 @@ button.stroke-box { cursor: pointer; }
   font-weight: var(--font-weight-bold);
 }
 .news-desc {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: var(--font-lineHeight-normal);
   color: var(--color-text-secondary);
 }
@@ -6815,7 +6895,7 @@ button.stroke-box { cursor: pointer; }
   background: var(--color-bg-sunken);
 }
 .album-ghost-title { font-weight: var(--font-weight-bold); }
-.album-ghost-line { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.album-ghost-line { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
 .tour-step {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
@@ -6837,4 +6917,146 @@ button.stroke-box { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .tour-target { animation: none; }
   .tour-tip, .tour-tip.is-above { transform: none; transition: none; }
+}
+
+/* ── A phone on its side ───────────────────────────────────────────── */
+
+/* A phone on its side (step 9.3): the board on the left, the keyboard on
+   the right, and the result card in the keyboard's column when the game
+   ends. Told by its height (a desktop's window is taller), so desktops keep
+   one column. js/play/screen.js fitBoard() reads --game-side, so what
+   counts as sideways is set here only, and sizes each column on its own:
+   --side-top, where the board starts, and --side-h, the height from there
+   to the screen's foot. Both sides of the board's column stick, so the
+   board stays as it was played while a tall result card scrolls beside it.
+   The site header is slimmer on every page, for the room. */
+@media (orientation: landscape) and (max-height: 479px) and (min-width: 480px) {
+  .app-header {
+    padding-top: var(--spacing-sm);
+    padding-bottom: var(--spacing-sm);
+  }
+  body.is-game :is(.app-header, .app-main) { max-width: none; }
+  /* Modals take nearly the whole height, and an ask sits closer, so its
+     title and its buttons show at once. */
+  .sheet { max-height: calc(100% - var(--spacing-sm) * 2); }
+  .ask-sheet .sheet-body { gap: var(--spacing-sm); padding-block: var(--spacing-md); }
+  .ask-sheet-body { font-size: var(--font-size-sm); }
+
+  .game {
+    --game-side: 1;
+    display: grid;
+    /* The keyboard's column a little wider: fewer rows of keys, so there's
+       room over them for the kanji guide. */
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto 1fr;
+    gap: 0 var(--spacing-lg);
+    align-items: start;
+  }
+  .game > :is(.game-brief, .board) {
+    grid-column: 1;
+    position: sticky;
+    min-width: 0;
+  }
+  .game > .game-brief {
+    grid-row: 1;
+    top: var(--side-head, 0px);
+    margin-bottom: 0;
+    padding-bottom: var(--spacing-sm);
+  }
+  .game > .board,
+  .game > .board.is-parts.is-held {
+    grid-row: 2;
+    top: var(--side-top, 0px);
+    min-height: var(--side-h, 0px);
+    padding-bottom: calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px));
+    align-items: center;
+  }
+  .game > :is(.picker, .game-result) {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    min-width: 0;
+  }
+  /* At the screen's foot, under the thumb, as on a phone upright. */
+  .game > .picker { align-self: end; }
+  .game > .picker:empty { display: none; }
+  /* What the hints found shares End game's row under the keys, so a clue
+     coming in never takes the board's or the guide's room. */
+  .picker.is-keyboard:has(.game-hints:not(:empty)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--spacing-xs) var(--spacing-sm);
+  }
+  .picker.is-keyboard:has(.game-hints:not(:empty)) .picker-choices {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .picker.is-keyboard .game-hints { padding-bottom: calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px)); }
+  .picker.is-keyboard .game-hints ~ .picker-foot .picker-end { padding-inline: var(--spacing-sm); }
+  /* The kanji guide over the keyboard, where it has the room (fitBoard()'s
+     data-apart). It goes with the keyboard: the result card, which takes
+     their place, shows the answer and its parts. */
+  .board[data-apart] .board-frames {
+    position: absolute;
+    top: calc(var(--side-head) - var(--side-top));    /* level with Reverse's meaning */
+    left: calc(100% + var(--spacing-lg));
+    width: var(--side-keys, 100%);
+    height: var(--side-free, auto);
+    margin: 0;
+    align-items: center;
+    transition: opacity var(--transition-base) var(--transition-ease);
+  }
+  .board[data-apart]:has(~ .picker.is-leaving) .board-frames { opacity: var(--opacity-hidden); }
+  .board[data-apart].is-held .board-frames { display: none; }
+  /* Messages float over the foot of the board, as they do upright. */
+  .picker.is-keyboard .picker-float {
+    left: auto;
+    right: calc(100% + var(--spacing-lg));
+    bottom: calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px));
+    width: var(--side-board, 100%);
+    margin-bottom: 0;
+  }
+  .row-error { max-width: var(--side-board, 50vw); }
+  /* A hint's card, over the board: closer together, its frames the guide's
+     size, so Done stays in sight. */
+  .game .hint-show { padding: var(--spacing-xs); }
+  .game .hint-show-card {
+    min-width: min(var(--layout-powerMin), 100%);
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+  }
+  .game .reveal-items .kanji-frame { --board-frame: var(--layout-frame); }
+  .game .reveal-items[data-count] {
+    --frame-1: var(--font-glyph-lg);
+    --frame-2: var(--font-glyph-md);
+    --frame-3: var(--font-glyph-xs);
+    --frame-cover: var(--font-glyph-2xl);
+    --frame-inner: var(--font-glyph-xs);
+    --frame-inset: var(--spacing-md);
+    --frame-solved: var(--font-glyph-2xl);
+  }
+  .game .reveal-items[data-count="4"] {
+    grid-template-columns: repeat(4, auto);
+    gap: var(--spacing-sm);
+  }
+  .game .reveal-item { gap: var(--spacing-xs); }
+}
+/* A short one: Reverse's meaning runs into its counts, a size down, so the
+   row being typed stays on the screen. */
+@media (orientation: landscape) and (max-height: 359px) and (min-width: 480px) {
+  .game .game-brief { display: block; padding-block: 0; line-height: var(--font-lineHeight-tight); }
+  .game .game-brief-meaning,
+  .game .game-brief-size { display: inline; margin-inline: var(--spacing-xs); }
+  .game .game-brief-meaning { font-size: var(--font-size-md); }
+}
+/* Its smallest: the result card's column is narrower than any phone upright. */
+@media (orientation: landscape) and (max-height: 479px) and (min-width: 480px) and (max-width: 699px) {
+  .game .result { padding: var(--spacing-md); }
+  .game .result-solution { margin: calc(var(--spacing-md) * -1) calc(var(--spacing-md) * -1) 0; }
+  .game .result-title { font-size: var(--font-size-lg); }
+  .game .answer { gap: var(--spacing-md); }
+  .game .answer-kanji { font-size: var(--font-size-3xl); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board[data-apart] .board-frames { transition: none; }
 }

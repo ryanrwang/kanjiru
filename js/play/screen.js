@@ -63,7 +63,7 @@
  */
 import { MODES, POWER, LEVEL, ECONOMY, RULES, ALBUM } from '../registry.js';
 import { t } from '../i18n.js';
-import { el } from '../dom.js';
+import { el, tileMark } from '../dom.js';
 import * as store from '../store.js';
 import { tilesForPlace, keyCorners } from '../engine/palette.js';
 import { MARKS } from '../engine/score.js';
@@ -385,7 +385,7 @@ export function openGame(root, ctx) {
   function tileNode(tile, i, way = null) {
     const node = el('span', { class: `tile is-cell is-${tile.mark}${way ? ' has-way' : ''}${marked(tile) ? ' has-part' : ''}`, lang: 'ja' },
       cellGlyph(tile.form), way ? el('span', { class: `tile-way is-${way}`, 'aria-hidden': 'true' }) : null,
-      marked(tile) ? el('span', { class: 'tile-part', 'aria-hidden': 'true' }) : null);
+      marked(tile) ? el('span', { class: 'tile-part', 'aria-hidden': 'true' }) : null, tileMark(tile.mark));
     node.style.setProperty('--i', i);
     return node;
   }
@@ -462,7 +462,8 @@ export function openGame(root, ctx) {
         'aria-label': t(label, { cell: cellName(i), part: id || (ghost && ghost.form) }),
         onclick: () => selectCell(i)
       }, id ? cellGlyph(known ? shown.get(i).form : id)
-        : ghost ? el('span', { class: 'cell-ghost', 'aria-hidden': 'true' }, cellGlyph(ghost.form)) : null);
+        : ghost ? el('span', { class: 'cell-ghost', 'aria-hidden': 'true' }, cellGlyph(ghost.form)) : null,
+      known ? tileMark('hit') : null);
     }));
     const timedRow = timed();
     return el('div', {
@@ -542,6 +543,24 @@ export function openGame(root, ctx) {
   // share of the screen's height.
   const ROWS_HEIGHT = 0.5;
 
+  // A phone on its side: the board left, the keyboard right (styles.css
+  // --game-side, step 9.3). Sets where the board's column starts and how
+  // tall it is, down to the screen's foot, and returns that height less the
+  // board's own foot, and the keyboard's; null in one column.
+  function sideRoom() {
+    const section = board.closest('.game');
+    if (!section || !cellMode() || getComputedStyle(section).getPropertyValue('--game-side').trim() !== '1') return null;
+    const head = section.getBoundingClientRect().top + window.scrollY;
+    const top = head + (brief.isConnected ? brief.offsetHeight : 0);
+    const height = Math.max(0, window.innerHeight - top);
+    section.style.setProperty('--side-head', `${head}px`);
+    section.style.setProperty('--side-top', `${top}px`);
+    section.style.setProperty('--side-h', `${height}px`);
+    section.style.setProperty('--side-board', `${board.offsetWidth}px`);
+    if (picker.offsetWidth) section.style.setProperty('--side-keys', `${picker.offsetWidth}px`);
+    return { board: height - (parseFloat(getComputedStyle(board).paddingBottom) || 0), keys: window.innerHeight - head };
+  }
+
   // The keyboard's columns: the fewest rows of keys at least keySm wide,
   // with room left at the end of the last row for Delete (one key wide) and
   // Guess (the rest, two keys or more), as in Wordle. Returns the rows.
@@ -578,7 +597,12 @@ export function openGame(root, ctx) {
   // wide, rows wrap between kanji (data-wrap).
   // Sizes are layout tokens; styles.css keys on the board's data-cell and
   // data-frame, and the keyboard's data-keys.
+  // On a phone's side the board and the keyboard each have a column
+  // (sideRoom()), so each fits the screen's height on its own, and the
+  // kanji guide goes in the room over the keyboard when it fits there
+  // (data-apart), so the cells can be bigger; else over the rows.
   function fitBoard() {
+    const side = sideRoom();
     const keyboard = picker.isConnected && picker.classList.contains('is-keyboard');
     // A game just over keeps the board as it was played (showResult): its
     // size, its height and the rows where they were, so nothing moves as
@@ -587,6 +611,7 @@ export function openGame(root, ctx) {
     // height).
     const held = cellMode() && !keyboard && ui.held && ui.held.width === window.innerWidth ? ui.held : null;
     board.classList.toggle('is-held', !!held);
+    board.toggleAttribute('data-apart', !!(held && side && held.apart));
     if (held) board.style.setProperty('--held-h', `${held.height}px`);
     else board.style.removeProperty('--held-h');
     if (!cellMode()) {
@@ -635,7 +660,9 @@ export function openGame(root, ctx) {
       const small = sizes.filter((x) => x.px <= c);
       return small.length ? small : sizes.slice(-1);
     };
-    const keysFor = (c) => (keyboard && c <= px(tk.layout.cell) ? keySizes : keySizes.slice(0, 1));
+    let sideKeys = null;
+    let free = 0;   // on its side: the room over the keyboard, for the guide
+    const keysFor = (c) => sideKeys || (keyboard && c <= px(tk.layout.cell) ? keySizes : keySizes.slice(0, 1));
     // Height: everything else on the screen while the keyboard is up (the
     // keys at a given height), plus the frames (with their count) and place
     // names; else a share of the screen. The clues count, since they stay
@@ -651,6 +678,16 @@ export function openGame(root, ctx) {
       const fixed = above + md + picker.offsetHeight
         + (pl ? px(tk.spacing.lg) + xs : 0) - keyRows * keyNow;
       others = (k) => fixed + keyRows * k;
+      if (side) {
+        const rest = picker.offsetHeight - keyRows * keyNow;
+        // The largest keys that leave the guide its room over them, shown
+        // yet or not, so the keys don't change size when it comes (Idioms
+        // seldom has one: only once it shows); else the largest that fit.
+        const over = (x) => side.keys - rest - keyRows * x.px;
+        const room = kanjiMode() && !guideShown(state()) ? 0 : px(tk.layout.frameSm) + xs + sm;
+        sideKeys = [keySizes.find((x) => over(x) >= room) || keySizes.find((x) => over(x) >= 0) || keySizes[keySizes.length - 1]];
+        free = over(sideKeys[0]);
+      }
     }
     // The kanji guide, when it shows: its frames, the stroke counts under
     // them once Stroke count is used, and the room under it (its margin).
@@ -661,7 +698,10 @@ export function openGame(root, ctx) {
     const frameOf = (c, f) => (kanjiMode() ? c : f);
     const framesHeight = (c, f) => (guide ? frameOf(c, f) + xs + strokesHeight + guideGap : 0);
     const rowsHeight = (c, lines) => rows * lines * c + (rows * lines - 1) * xs;
-    const fits = (c, f, k, lines) => (keyboard
+    const apart = (c, f) => guide && free > 0 && framesHeight(c, f) - guideGap + sm <= free;
+    const fits = (c, f, k, lines) => (side
+      ? (pl ? px(tk.spacing.lg) + xs : 0) + (apart(c, f) ? 0 : framesHeight(c, f)) + rowsHeight(c, lines) <= side.board
+      : keyboard
       ? others(k) + framesHeight(c, f) + rowsHeight(c, lines) <= window.innerHeight
       : rowsHeight(c, lines) <= window.innerHeight * ROWS_HEIGHT);
     // The largest frame, then keys, that fit with cells c; else null.
@@ -699,7 +739,7 @@ export function openGame(root, ctx) {
     // A desktop's sizes up (DESKTOP_SIZES), each kept only if everything
     // fits with the guide and a strokes line showing (the line is
     // spacing.lg high under the large frames, styles.css).
-    if (keyboard && !pick.wrap && withMouse()) {
+    if (keyboard && !side && !pick.wrap && withMouse()) {
       const lg = px(tk.spacing.lg);
       const margin = parseFloat(getComputedStyle(frames).marginBottom) || 0;
       // The guide's room as framesHeight() counts it, with a strokes line.
@@ -716,6 +756,16 @@ export function openGame(root, ctx) {
       if (kanjiCount * big + (kanjiCount - 1) * lg <= width && all(c, big, k, lg)) { pick.frame = frameId; f = big; line = lg; }
       const huge = px(tk.layout[cellKey]);
       if (rowWidth(huge) <= width && all(huge, f, k, line)) pick.cell = cellId;
+    }
+    if (side && keyboard) {
+      const c = px(tk.layout[sizeKey('cell', pick.cell)]);
+      if (apart(c, px(tk.layout[sizeKey('frame', pick.frame)]))) {
+        board.setAttribute('data-apart', '');
+        board.style.setProperty('--side-free', `${free}px`);
+        // No rows under them there, so the largest that fit.
+        const big = frameSizes.find((x) => kanjiCount * x.px + (kanjiCount - 1) * md <= picker.clientWidth && apart(c, x.px));
+        if (big) pick.frame = big.id;
+      }
     }
     board.dataset.cell = pick.cell;
     board.dataset.frame = pick.frame;
@@ -1238,7 +1288,8 @@ export function openGame(root, ctx) {
         cellGlyph(id),
         corner ? el('span', { class: 'palette-variant', 'aria-hidden': 'true' }, glyph(corner)) : null,
         cells ? el('span', { class: 'key-dots', 'aria-hidden': 'true' },
-          cells.map((n) => el('span', { class: 'key-dot' }, String(n)))) : null);
+          cells.map((n) => el('span', { class: 'key-dot' }, String(n)))) : null,
+        tileMark(mark));
     };
     return el('div', {
       class: 'palette', role: 'group', 'aria-label': label, 'aria-describedby': 'game-keys-help',
@@ -1503,7 +1554,7 @@ export function openGame(root, ctx) {
       const before = grid.getBoundingClientRect().top;
       ui.held = {
         cell: board.dataset.cell, frame: board.dataset.frame, wrap: board.hasAttribute('data-wrap'),
-        centred: board.hasAttribute('data-centred'),
+        centred: board.hasAttribute('data-centred'), apart: board.hasAttribute('data-apart'),
         height: board.getBoundingClientRect().height, width: window.innerWidth
       };
       renderHints();

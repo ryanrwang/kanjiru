@@ -20,6 +20,12 @@ export default {
     close: '閉じる'
   },
 
+  // マスの色の呼び方（{hit} など、js/i18n.js）。nearOf は「黄色の○○」の形
+  tileWords: {
+    plain: { hit: '緑', Hit: '緑', hits: '緑', Hits: '緑', near: '黄', Near: '黄', nearOf: '黄色の' },
+    colourBlind: { hit: 'オレンジ', Hit: 'オレンジ', hits: 'オレンジ', Hits: 'オレンジ', near: '青', Near: '青', nearOf: '青い' }
+  },
+
   currency: {
     name: '小判',
     amount: '{n}pt',
@@ -38,7 +44,7 @@ export default {
     // ミニゲームの下の説明（一段階ずつ）
     step: {
       type: 'パーツをタップして、書き順どおりに入れます',
-      colours: '緑は位置も正解、黄は位置ちがい、灰は答えにないパーツ',
+      colours: '{hit}は位置も正解、{near}は位置ちがい、灰は答えにないパーツ',
       use: '色を手がかりに、次の回答を考えます',
       closer: '3つ正解。残りの2つは位置がちがうだけ',
       split: '漢字の切れ目も考えよう',
@@ -84,7 +90,7 @@ export default {
     hard: {
       name: 'むずかしい',
       body: '実在する漢字だけで回答。見つけたパーツは必ず使う',
-      bodyKanji: '緑の漢字はそのまま。見つけた漢字は必ず使う'
+      bodyKanji: '{hit}の漢字はそのまま。見つけた漢字は必ず使う'
     },
     guided: {
       name: 'ガイド',
@@ -200,11 +206,11 @@ export default {
       left: '所持{n}個。使うと残り{left}個になります',
       used: '{name}を使いました',
       swept: '答えにないパーツを{n}個おそうじしました',
-      pointed: '黄色のマス{n}個に、パーツのある方向の矢印を出しました',
-      pointLater: 'これからは黄色のマスに、パーツのある方向の矢印が出ます',
+      pointed: '{nearOf}マス{n}個に、パーツのある方向の矢印を出しました',
+      pointLater: 'これからは{nearOf}マスに、パーツのある方向の矢印が出ます',
       sweptKanji: '答えにない漢字を{n}個おそうじしました',
-      pointedKanji: '黄色の漢字{n}個に、入るマスの方向の矢印を出しました',
-      pointLaterKanji: 'これからは黄色の漢字に、入るマスの方向の矢印が出ます',
+      pointedKanji: '{nearOf}漢字{n}個に、入るマスの方向の矢印を出しました',
+      pointLaterKanji: 'これからは{nearOf}漢字に、入るマスの方向の矢印が出ます',
       partShown: '{n}字目の漢字のパーツを1つ、上の枠に出しました',
       bought: '買いました（所持 {n}個）',
       why: {
@@ -441,6 +447,10 @@ export default {
       light: 'ライト',
       dark: 'ダーク',
       fixed: '{name}は配色が1つだけです'
+    },
+    colourBlind: {
+      name: '色覚サポート',
+      note: 'マスの緑と黄を、オレンジと青に変えて、それぞれに印を付けます'
     },
     hints: {
       title: 'ヒント',
@@ -697,11 +707,11 @@ export default {
   level: {
     easy: { name: 'かんたん', desc: 'パーツで作れる漢字の一覧から、漢字で答えます。（終了）' },
     normal: { name: 'ふつう', desc: 'ことばのパーツを書き順どおりにマスへ。漢字の切れ目も考えます' },
-    hard: { name: 'むずかしい', desc: '実在する漢字だけで回答。緑のパーツはそのまま、見つけたパーツは必ず使います' },
+    hard: { name: 'むずかしい', desc: '実在する漢字だけで回答。{hit}のパーツはそのまま、見つけたパーツは必ず使います' },
     guided: { name: 'ガイド', desc: '漢字ごとのマスと位置、見つけたパーツの入った漢字の枠を表示し、そのマスに入らないパーツを薄くします' },
     'guided-hard': { name: 'ガイド・むずかしい', desc: 'ガイドとむずかしいの両方' },
     kanji: { name: 'ふつう', desc: '漢字のキーから4字を選んで回答します' },
-    'kanji-hard': { name: 'むずかしい', desc: '緑の漢字はそのまま、見つけた漢字は必ず使います' }
+    'kanji-hard': { name: 'むずかしい', desc: '{hit}の漢字はそのまま、見つけた漢字は必ず使います' }
   },
 
   slot: {
@@ -995,7 +1005,7 @@ export default {
     },
     arrows: {
       name: '矢印',
-      desc: '黄色のマスに、パーツが左右どちらにあるかの矢印が出ます。ゲームの終わりまで有効です'
+      desc: '{nearOf}マスに、パーツが左右どちらにあるかの矢印が出ます。ゲームの終わりまで有効です'
     },
     sweep: {
       name: 'おそうじ',
@@ -1004,12 +1014,12 @@ export default {
     },
     'reveal-part': {
       name: 'パーツ公開',
-      desc: '答えのパーツを1つ、そのマスに緑で入れます。いつでも使えます',
+      desc: '答えのパーツを1つ、そのマスに{hit}で入れます。いつでも使えます',
       descKanji: 'まだ見つけていない漢字のパーツを1つ、マスの上の枠に出します。いつでも使えます'
     },
     'head-start': {
       name: 'スタートダッシュ',
-      desc: '最初の回答の前に、パーツを2つそのマスに緑で入れます'
+      desc: '最初の回答の前に、パーツを2つそのマスに{hit}で入れます'
     },
     'extra-guess': {
       name: 'もう一回',
@@ -1017,7 +1027,7 @@ export default {
     },
     'reveal-kanji': {
       name: '漢字公開',
-      desc: '熟語の漢字を1字まるごと緑で入れます'
+      desc: '熟語の漢字を1字まるごと{hit}で入れます'
     }
   },
 
