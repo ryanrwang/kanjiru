@@ -218,10 +218,11 @@ class PartsOnly(unittest.TestCase):
                        kanjivg_svg("明", [("日", "left", SUN), ("月", "right", MOON)]))
             for glyph, kind in SINGLES.items():  # stroke counts for the single-stroke tiles
                 z.writestr(f"kanji/{ord(glyph):05x}.svg", kanjivg_svg(glyph, [(None, None, [(kind, line(10, 10, 90, 90))])]))
-        ranges = "U+4E00-4E8F, U+65E5, U+6708"
-        (sources / bd.NOTO_CSS_FILE).write_text(
-            f"@font-face {{ font-family: 'Noto Sans JP'; unicode-range: {ranges}; }}\n"
-            f"@font-face {{ font-family: 'Noto Serif JP'; unicode-range: {ranges}; }}\n", encoding="utf-8")
+        ranges = "U+4E00-4E8F,U+65E5,U+6708"
+        self.fonts = self.dir / "fonts.css"   # as tools/make_fonts.py writes it
+        self.fonts.write_text(
+            f'@font-face{{font-family:"Kanjiru Sans";unicode-range:{ranges}}}\n'
+            f'@font-face{{font-family:"Kanjiru Serif";unicode-range:{ranges}}}\n', encoding="utf-8")
         self.sources_meta = {"KANJIDIC2": {"version": "kept as it was"}}
         candidates = {
             "meta": {"generated": "2000-01-01", "maxLength": 4, "maxJlpt": 3, "sources": self.sources_meta},
@@ -245,7 +246,7 @@ class PartsOnly(unittest.TestCase):
             PROJECT_DIR=self.dir, SOURCES_DIR=sources,
             OUTPUT_FILE=data / "candidates.json", PARTS_FILE=data / "parts.json",
             OVERRIDES_FILE=data / "parts-overrides.json", REVIEW_FILE=data / "review.json",
-            OUTLINES_FILE=data / "part-outlines.json",
+            FONTS_FILE=self.fonts,
             PALETTE="一 丨 丶 丿 乙 亅 日 月", VARIANT_FORMS={}, DRAWN_AS={}, COMPONENT_SPLITS={},
         )
         self.patches.start()
@@ -282,34 +283,16 @@ class PartsOnly(unittest.TestCase):
         with zipfile.ZipFile(bd.SOURCES_DIR / bd.KANJIVG_FILE, "a") as z:
             for glyph in "⺌龶":
                 z.writestr(f"kanji/{ord(glyph):05x}.svg", kanjivg_svg(glyph, [(None, None, [("㇑", line(50, 10, 50, 90))])]))
-        css = bd.SOURCES_DIR / bd.NOTO_CSS_FILE
-        css.write_text(css.read_text(encoding="utf-8").replace("U+6708", "U+6708, U+2E8C"), encoding="utf-8")
+        self.fonts.write_text(self.fonts.read_text(encoding="utf-8").replace("U+6708", "U+6708,U+2E8C"), encoding="utf-8")
         with mock.patch.object(bd, "PALETTE", "一 丨 丶 丿 乙 亅 日 月 ⺌ 龶"):
             self.run_parts_only()
         tiles = json.loads((self.dir / "data" / "parts.json").read_text(encoding="utf-8"))["tiles"]
         form = {f["glyph"]: f for t in tiles for f in t["forms"]}
         self.assertEqual(form["⺌"].get("jis"), False)
-        self.assertNotIn("svg", form["⺌"], "the game's Noto shows it")
+        self.assertNotIn("svg", form["⺌"], "the game's font shows it")
         self.assertEqual(form["龶"].get("font"), False)
         self.assertIn("svg", form["龶"])
         self.assertNotIn("svg", form["日"])
-        self.assertNotIn("outline", form["龶"], "no outline file")
-
-    def test_a_part_noto_lacks_takes_its_outline(self):
-        # tools/make_outlines.py cuts 龶 from Noto Serif JP; ⺌ is in Noto, so it stays text.
-        with zipfile.ZipFile(bd.SOURCES_DIR / bd.KANJIVG_FILE, "a") as z:
-            for glyph in "⺌龶":
-                z.writestr(f"kanji/{ord(glyph):05x}.svg", kanjivg_svg(glyph, [(None, None, [("㇑", line(50, 10, 50, 90))])]))
-        css = bd.SOURCES_DIR / bd.NOTO_CSS_FILE
-        css.write_text(css.read_text(encoding="utf-8").replace("U+6708", "U+6708, U+2E8C"), encoding="utf-8")
-        outline = {"from": "青", "weight": 700, "scale": 1, "viewBox": "0 0 1000 1000", "d": "M0 0H10V10Z"}
-        bd.OUTLINES_FILE.write_text(json.dumps({"outlines": {"龶": outline, "⺌": outline}}, ensure_ascii=False), encoding="utf-8")
-        with mock.patch.object(bd, "PALETTE", "一 丨 丶 丿 乙 亅 日 月 ⺌ 龶"):
-            self.run_parts_only()
-        tiles = json.loads((self.dir / "data" / "parts.json").read_text(encoding="utf-8"))["tiles"]
-        form = {f["glyph"]: f for t in tiles for f in t["forms"]}
-        self.assertEqual(form["龶"]["outline"], {"viewBox": "0 0 1000 1000", "d": "M0 0H10V10Z"})
-        self.assertNotIn("outline", form["⺌"], "the game's Noto shows it")
 
     def test_never_writes_the_review_file(self):
         self.run_parts_only()
@@ -361,17 +344,16 @@ class AddedLevels(unittest.TestCase):
         self.assertTrue(all(lv in bd.WALLER_KANJI_SNAPSHOTS for lv in added.values()))
 
 
-class RealOutlines(unittest.TestCase):
-    """The real data/parts.json: every part Noto lacks is drawn from its own outline."""
+class RealFonts(unittest.TestCase):
+    """The real data/parts.json and fonts/fonts.css: the game's fonts have every part."""
 
-    def test_every_part_noto_lacks_has_an_outline(self):
-        data = Path(__file__).resolve().parent.parent / "data"
-        tiles = json.loads((data / "parts.json").read_text(encoding="utf-8"))["tiles"]
-        lacking = [f["glyph"] for t in tiles for f in t["forms"] if f.get("font") is False and "outline" not in f]
-        self.assertEqual(lacking, [], "run tools/make_outlines.py (add the part to PARTS)")
-        outlines = json.loads((data / "part-outlines.json").read_text(encoding="utf-8"))["outlines"]
-        for f in (f for t in tiles for f in t["forms"] if "outline" in f):
-            self.assertEqual(f["outline"]["d"], outlines[f["glyph"]]["d"], f"{f['glyph']}: parts.json is behind")
+    def test_no_part_needs_a_drawing(self):
+        tiles = json.loads(bd.PARTS_FILE.read_text(encoding="utf-8"))["tiles"]
+        glyphs = {f["glyph"] for t in tiles for f in t["forms"]}
+        for family, covered in bd.read_font_ranges(bd.FONTS_FILE).items():
+            if family != "Kanjiru Brush":   # the album's words only
+                self.assertEqual([g for g in sorted(glyphs) if ord(g) not in covered], [], f"{family}: run tools/make_fonts.py")
+        self.assertEqual([f["glyph"] for t in tiles for f in t["forms"] if "svg" in f], [], "run build_data.py --parts-only")
 
 
 if __name__ == "__main__":

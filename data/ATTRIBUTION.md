@@ -18,7 +18,7 @@ Because they adapt CC BY-SA material, both files are shared under **CC BY-SA 4.0
 - **URL:** <https://github.com/KanjiVG/kanjivg/releases/download/r20260714/kanjivg-20260714-main.zip> (project: <https://kanjivg.tagaini.net>)
 - **Version:** release r20260714 (14 July 2026), the `main` zip (non-variant SVG files only)
 - **Licence:** Creative Commons Attribution-ShareAlike 3.0: <https://creativecommons.org/licenses/by-sa/3.0/>
-- **Used for:** each kanji's component tree (`kvg:element`, `kvg:position`, `kvg:part`, `kvg:number`) and its strokes (`kvg:type` and the paths), which give the `parts` and their positions. The stroke paths are also copied into `data/parts.json` as `svg`, to draw the parts that fonts may lack, and, for every answer kanji, into `data/strokes/` with KanjiVG's stroke numbers (`tools/build_strokes.py`, step 10.3), for the stroke order on the album's word cards. `data/strokes/` is shared under CC BY-SA 4.0 too.
+- **Used for:** each kanji's component tree (`kvg:element`, `kvg:position`, `kvg:part`, `kvg:number`) and its strokes (`kvg:type` and the paths), which give the `parts` and their positions. The stroke paths are also copied into `data/parts.json` as `svg`, to draw any part the game's fonts lack (none now), and, for every answer kanji, into `data/strokes/` with KanjiVG's stroke numbers (`tools/build_strokes.py`, step 10.3), for the stroke order on the album's word cards. `data/strokes/` is shared under CC BY-SA 4.0 too.
 
 ## JMdict (via jmdict-simplified)
 
@@ -57,12 +57,19 @@ Because they adapt CC BY-SA material, both files are shared under **CC BY-SA 4.0
 - **Used for:** each kanji's `jlpt` level, and so which kanji can be answers (N5 to N3) and which kanji a word may use.
 - **Gaps:** 14 grade 1–6 kanji are on none of his lists: 分 可 孝 無 畑 的 身 里 and the prefecture kanji 岡 埼 栃 茨 阜 阪. This is his data, not the snapshot or the parsing: every capture of the N5 page from 2012 to 2020, his `KanjiList.N5.pdf` and his Mnemosyne deck have the same 79 kanji without 分, and kanji-data (<https://github.com/davidluzgouveia/kanji-data>), which copies his levels, has the same counts and the same gaps. Eight of them get a level by hand (see "Hand edits" below).
 
-## Noto Sans JP and Noto Serif JP coverage (Google Fonts)
+## Fonts
 
-- **URL:** <https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400&family=Noto+Serif+JP:wght@700&display=swap>, fetched as a browser so it lists each font's `unicode-range`
-- **Used for:** knowing which palette glyphs those fonts can draw (`font: false` in `data/parts.json`). Nothing from it is copied into the data. The fonts themselves are SIL Open Font License 1.1, and the app loads them from Google Fonts.
-- **The coin:** the points' coin (`js/coin.js`) carries the outline of 金 from Noto Serif JP Black (weight 900, Google Fonts' v34), under the same SIL Open Font License 1.1, so it looks the same before the fonts load.
-- **The parts Noto lacks:** 龵 龶 㐄 业 𢆉 are cut from Noto Serif JP Bold kanji that have them (看 青 降 並 幸; 㐄 at weight 450, scaled up) by `tools/make_outlines.py`, and their outlines copied into `data/part-outlines.json` and `data/parts.json` (`outline`), under the same SIL Open Font License 1.1, so they match the font on the keys.
+The game's fonts (`fonts/`) are made from these by `tools/make_fonts.py`: cut to the characters the game can show, split into slices, and renamed, because "Noto" is a trademark of Google Inc. All are under the SIL Open Font License 1.1; the notices and the licence are in `fonts/OFL.txt`, and the copies are under the same licence.
+
+| Ours | Made from | By | Version |
+|---|---|---|---|
+| Kanjiru Serif | Noto Serif CJK JP, variable: <https://github.com/notofonts/noto-cjk> | Adobe | 2.003 (tag `Serif2.003`) |
+| Kanjiru Sans | Noto Sans CJK JP, variable: <https://github.com/notofonts/noto-cjk> | Adobe | 2.004 (tag `Sans2.004`) |
+| Kanjiru Brush | Yuji Syuku: <https://github.com/Kinutafontfactory/Yuji>, from <https://github.com/google/fonts> at commit f6a4e8a | The Yuji Project Authors | 3.002 |
+
+- **Used for:** all the text, and (Kanjiru Brush) the words on the album's scroll. `tools/build_data.py` also reads `fonts/fonts.css`, to know which palette glyphs the fonts can draw.
+- **Parts cut from kanji:** 龵 龶 㐄 业 𢆉 in our fonts are outlines of 看 青 降 並 幸 (㐄 from a lighter weight, scaled up), so they match the font on the keys.
+- **The coin:** the points' coin (`js/coin.js`) carries the outline of 金 from Noto Serif JP Black (weight 900, Google Fonts' v34), under the same licence, so it looks the same before the fonts load.
 
 ## Hand edits
 

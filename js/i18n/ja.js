@@ -619,7 +619,8 @@ export default {
       kanjidic: { name: 'KANJIDIC2', by: 'EDRDG', use: '各漢字の意味・読み・画数・使用頻度' },
       kanjivg: { name: 'KanjiVG', by: 'Ulrich Apelと協力者のみなさん', use: '各漢字のパーツと位置・書き順、一部のフォントにないパーツの字形、アルバムのカードの書き順' },
       waller: { name: 'JLPTリスト', by: 'Jonathan Waller（JLPT Resources）。JMdictとの対応：Stephen Kraus（yomitan-jlpt-vocab）', use: 'N5〜N3の漢字とことば。答えを学びやすい範囲にするため' },
-      noto: { name: 'Noto Sans JP・Noto Serif JP', by: 'Google', use: 'フォントと、ポイントのコインの「金」の字形' }
+      noto: { name: 'Noto Sans CJK JP・Noto Serif CJK JP', by: 'Adobe、Google', use: 'フォント（ゲームで使う文字だけにして改名）と、ポイントのコインの「金」の字形' },
+      yuji: { name: 'Yuji Syuku', by: 'The Yuji Project Authors（砧書体制作所）', use: 'アルバムのことばの筆文字（使う文字だけにして改名）' }
     },
     link: {
       project: 'プロジェクトページ',
@@ -628,7 +629,8 @@ export default {
       json: 'jmdict-simplified',
       site: 'tanos.co.uk（アーカイブ）',
       lists: 'yomitan-jlpt-vocab',
-      fonts: 'Google Fonts',
+      noto: 'noto-cjk',
+      yuji: 'Yuji',
       code: 'ソースコード'
     }
   },

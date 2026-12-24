@@ -261,7 +261,7 @@ export function openGame(root, ctx) {
   function kanjiMode() { return !!LEVEL[game.state.level].kanjiKeys; }
   // A board of cells and a keyboard: parts, or Idioms' whole kanji.
   const cellMode = () => partsMode() || kanjiMode();
-  // A cell's or key's glyph: a part's (glyph.js draws the few Noto lacks),
+  // A cell's or key's glyph: a part's (glyph.js dots 囗, and draws any the fonts lack),
   // or a whole kanji, as text.
   const cellGlyph = (text) => (kanjiMode() ? document.createTextNode(text) : glyph(text));
   const splitShown = () => partsMode() && level().showSplit;

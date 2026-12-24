@@ -40,8 +40,6 @@ export const ALBUM = {
   sizes: { head: 372, seg: 184, mark: 176, word: [52, 44, 36, 32], river: { wide: 28, core: 10, water: 26 }, roller: 28 },
   // The signs on the album's Shop and Top buttons.
   icons: { shop: '🧵', top: '↑' },
-  // The word's brush font (Google Fonts), loaded when the album opens.
-  font: 'Yuji Syuku',
   // The seasons, in turn, a chapter each: its kanji, the hat By season
   // wears, and its scenery pieces, which take turns down the scroll.
   seasons: [

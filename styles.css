@@ -1852,8 +1852,8 @@ a.btn { text-decoration: none; }
 
 .loading { color: var(--color-text-muted); }
 
-/* Glyphs the fonts lack, 1em square like text: Noto Serif JP's own outline,
-   filled (js/play/glyph.js), or KanjiVG's strokes where there's none. */
+/* A glyph the fonts lack, drawn from KanjiVG's strokes (js/play/glyph.js),
+   1em square like text. */
 .glyph-svg {
   width: 1em;
   height: 1em;
@@ -1889,11 +1889,6 @@ a.btn { text-decoration: none; }
   background: currentColor;
   opacity: var(--opacity-soft);
   pointer-events: none;
-}
-
-.glyph-svg.is-outline path {
-  fill: currentColor;
-  stroke: none;
 }
 
 /* ── Game screen ───────────────────────────────────────────────────── */
@@ -6256,7 +6251,6 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   --sc-summer: var(--color-scroll-summer);
   --sc-autumn: var(--color-scroll-autumn);
   --sc-winter: var(--color-scroll-winter);
-  --sc-font: "Yuji Syuku", var(--font-family-kanji);
   position: relative;
   width: 100%;
   max-width: var(--layout-scroll);
@@ -6368,7 +6362,7 @@ html[data-keys="tile"] .picker.is-keyboard .palette-tile:active:not(:disabled) {
   writing-mode: vertical-rl;
   text-orientation: upright;
   margin-bottom: -0.22em;
-  font-family: var(--sc-font);
+  font-family: var(--font-family-brush);
   font-weight: var(--font-weight-black);
   line-height: 1;
   letter-spacing: 0.22em;

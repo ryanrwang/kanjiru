@@ -2,7 +2,7 @@
 
 The big steps from here to launch, in order, each with a prompt to start its own thread in `D:\Dropbox\Clearful\apps\kanjiru`. Tick a step off here when it merges.
 
-Last updated: 2026-12-21 (10.5 merged).
+Last updated: 2026-12-24 (9.4 merged).
 
 ## Done
 
@@ -50,7 +50,7 @@ You: review words  (any time; the game only uses words marked Keep)
   3. Check the install on a real iPhone and Android phone once it's live.
   Tune the numbers (rows, keys, hint prices, points) after real play, not before.
 - **Next: step 10, shop, modes and album (agreed 2026-12-18).** Four bundles, planned below; 10.1 (2026-12-18), 10.2 and 10.4 (2026-12-19) are done; 10.4c (Idioms' harder keys and timer, from the first playtest) merged 2026-12-19 (PR #43); next is 10.3, the album: its concept changed to a picture scroll on 2026-12-19, its prototype (10.3p, `review/album.html`, PR #44) is done, and the scenery art (10.3b) merged 2026-12-20 (PR #45: the prompts, the cutter, the Art switch and the first set, `sumi-e-transparent`, all 46 pieces), and the album build (10.3) merged 2026-12-20 (PR #46; docs/DESIGN.md, "Built — The album"), so step 10 is done but for 10.4b, a future idea. 10.4b (Idioms with parts) is only a future idea now, not planned (2026-12-19). 10.3a is done (2026-12-18): the Daruma, ready for 10.3 (`review/mascot-art/`). 10.4a is done (2026-12-18): the 405 idioms Idioms plays.
-- **Now: step 9, the audit follow-ups (agreed 2026-11-11).** 9.0 (the audit of step 10), 9.1 (its fixes, and tests before every deploy), 9.2 (undo and toasts) and 9.3 (look) are done (2026-12-23). Next is 9.4, after asking the user about it. Planned in full below; 9.4 comes before kanji fonts.
+- **Done: step 9, the audit follow-ups (agreed 2026-11-11).** 9.0 (the audit of step 10), 9.1 (its fixes, and tests before every deploy), 9.2 (undo and toasts) and 9.3 (look) are done (2026-12-23). 9.4 (fonts and CSP) merged 2026-12-24, so step 9 is done. It came before kanji fonts (docs/DESIGN.md, "New look slots").
 - **No dailies (2026-11-09):** the user chose random puzzles only, as many as you like, so there's no launch date (docs/DESIGN.md, "No dailies").
 - **Words:** 448 answers from 598 Keep words (2026-12-18, after 10 came in with the added JLPT levels: 自分's 分, 無理's 無 …) are enough for launch. More can be added any time on the review page, then `tools/compile_game.py`. 114 Keep words with loose strokes come back as their kanji are fixed.
 
@@ -247,7 +247,7 @@ Done when the About screen credits every source, it passes the accessibility che
 
 ## 9. Audit follow-ups
 
-**Agreed with the user on 2026-11-11; on hold until their weekly usage resets.** The audit's fixes are live (Done, above). **Updated 2026-12-20 (the user agreed):** step 10 added the shrine, the mode cards, Idioms and its timer, the album with its shop and word cards, and the result card's Daruma, after this plan was made, so a fresh audit of them comes first (9.0), and its fixes join 9.1–9.4. Its report is a private artifact, https://claude.ai/artifact/4KrHMoktFtiApEfMzZjoaN (read it with the Artifact tool); everything needed to do the work is here. Four PRs, in order: 9.1, 9.2, 9.3, 9.4. Each starts from `main` after the one before it merges.
+**Agreed with the user on 2026-11-11; all done: 9.0 to 9.3 on 2026-12-23, 9.4 on 2026-12-24.** The audit's fixes are live (Done, above). **Updated 2026-12-20 (the user agreed):** step 10 added the shrine, the mode cards, Idioms and its timer, the album with its shop and word cards, and the result card's Daruma, after this plan was made, so a fresh audit of them comes first (9.0), and its fixes join 9.1–9.4. Its report is a private artifact, https://claude.ai/artifact/4KrHMoktFtiApEfMzZjoaN (read it with the Artifact tool); everything needed to do the work is here. Four PRs, in order: 9.1, 9.2, 9.3, 9.4. Each starts from `main` after the one before it merges.
 
 **Decided:**
 - Colour-blind mode: both colours and marks. Marks show only with the mode on, unless the user says otherwise.
@@ -304,7 +304,7 @@ The audit of 2026-11-11 again, over what step 10 added: the shrine (`#shrine`), 
 
 **Done.** The details are in docs/DESIGN.md ("Accessibility": colour-blind mode, a phone on its side, type sizes). The screenshots are on `review/look.html`; its pictures (`review/look-shots/`) stay out of Git. Checked in headless Chrome only: Safari, Firefox and a real iPhone are the user's to try.
 
-### 9.4 Fonts and CSP
+### 9.4 Fonts and CSP ✓ (2026-12-24)
 
 1. **The source fonts:** the full Noto Serif CJK JP and Noto Sans CJK JP from https://github.com/notofonts/noto-cjk (`Serif/OTF/Japanese/NotoSerifCJKjp-<Weight>.otf`, `Sans/OTF/Japanese/NotoSansCJKjp-<Weight>.otf`). Pin a release; downloads go to `tools/sources/`.
    - Static CFF fonts, one per weight. Build only the weights the app uses: Serif 700 and 900, and the Sans weights between 400 and 700 that `styles.css` uses.
@@ -319,6 +319,21 @@ The audit of 2026-11-11 again, over what step 10 added: the shrine (`#shrine`), 
    - `frame-ancestors 'none'` only works as a header: one line in `.htaccess`.
    - Why a meta tag: without a reporting endpoint, a report-only header only logs to visitors' own consoles. A meta tag also applies under `php -S`, which ignores `.htaccess`, so the user can test it locally.
 9. **Needs the user:** their site-root `.htaccess` (in the Clearful folder) before starting, since a CSP set there applies too and both must pass. Before merging, they test the play page, a game, Settings, Points and a transfer code in Safari and Firefox on the Mac under `php -S`, with the console open.
+
+**Done.** The details are in docs/DESIGN.md ("Part breakdowns", Fonts, and "Hosting"). What came out different from the plan:
+- **The sources are the variable fonts** (`Variable/TTF`, Serif 2.003 and Sans 2.004), not one static file per weight: a slice then holds every weight, so 111 files do, 2.25 MB in all.
+- **All five parts are cut from a kanji,** not only 𢆉: the full Noto has the other four, but its 㐄 leans and its 龶 sits high on a key. They look as they did.
+- **`@font-face` is in `fonts/fonts.css`,** which `tools/make_fonts.py` writes, not in `styles.css`.
+- **Lighter than Google's:** a first visit (the play page, then a game; Chrome at 390 × 844, three games each, the font stylesheet included) downloads:
+
+| | Google's | Ours |
+|---|---|---|
+| Classic, English | 1,411–1,502 KB | 237 KB |
+| Classic, Japanese | 1,764–1,903 KB | 327 KB |
+| Idioms, English | 801–904 KB | 418–446 KB |
+| Idioms, Japanese | 1,154–1,259 KB | 508–536 KB |
+
+- **Checked** in headless Chrome, in both languages: every page, a game in each mode, a transfer code sent and received, and offline play, with nothing blocked and no console errors; axe-core on 96 screens. Safari, Firefox, a real phone and the `.htaccess` lines on the live server are still to check.
 
 ```
 Kanjiru step 9.<n>: <title from docs/ROADMAP.md, step 9>.

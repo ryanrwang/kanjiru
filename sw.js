@@ -12,9 +12,9 @@
  * .php, and anything that isn't a GET. Those go to the network as if there
  * were no service worker, and are never kept.
  *
- * Fonts: Google's font files have versioned URLs that never change, so
- * they come from the copy when there is one; the font stylesheet is
- * network first, like the game's files.
+ * Fonts: the font files (fonts/*.woff2) have a hash of what's in them in
+ * their names, so they never change: they come from the copy when there is
+ * one. The stylesheet that names them is network first, like the rest.
  *
  * js/service-worker.js registers this file, and sends the files the first
  * visit loaded before this worker was running, so they're kept too.
@@ -23,13 +23,12 @@
  * Removing it: replace this file with one that calls
  * self.registration.unregister(); browsers check it on every visit.
  */
-const VERSION = 1;
+const VERSION = 2;
 const SCOPE = new URL('./', self.location).href;   // this folder: the app
 const PREFIX = `kanjiru:${SCOPE}:`;                  // worktrees on one server keep apart
 const CACHE = `${PREFIX}v${VERSION}`;
 const NEVER = ['api/', 'review/'];
-const FONT_CSS = 'fonts.googleapis.com';
-const FONT_FILES = 'fonts.gstatic.com';
+const FONT_FILES = /^fonts\/[\w.-]+\.woff2$/;   // in this folder
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -43,14 +42,10 @@ self.addEventListener('activate', (event) => {
 
 // How a URL is handled: 'network' first, 'cache' first, or null (left alone).
 function strategy(url) {
-  if (url.origin === self.location.origin) {
-    if (/\.php$/i.test(url.pathname)) return null;
-    if (url.href.startsWith(SCOPE) && NEVER.some((p) => url.href.startsWith(SCOPE + p))) return null;
-    return 'network';
-  }
-  if (url.hostname === FONT_CSS) return 'network';
-  if (url.hostname === FONT_FILES) return 'cache';
-  return null;
+  if (url.origin !== self.location.origin || /\.php$/i.test(url.pathname)) return null;
+  const path = url.href.startsWith(SCOPE) ? url.href.slice(SCOPE.length) : '';
+  if (NEVER.some((p) => path.startsWith(p))) return null;
+  return FONT_FILES.test(path) ? 'cache' : 'network';
 }
 
 async function keep(cache, request, response) {
@@ -97,9 +92,7 @@ self.addEventListener('message', (event) => {
       try {
         const url = new URL(href, SCOPE);
         if (!strategy(url) || await cache.match(url.href)) return;
-        const cors = url.origin !== self.location.origin;
-        const response = await fetch(url.href, cors ? { mode: 'cors', credentials: 'omit' } : {});
-        await keep(cache, url.href, response);
+        await keep(cache, url.href, await fetch(url.href));
       } catch (e) { /* offline again, or not allowed: the next visit keeps it */ }
     }));
   })());

@@ -222,9 +222,9 @@ STROKE_PATTERNS = {
 CROSSING = 0.6  # share of the ㇒'s height that must reach below the ㇐ for ナ
 
 # Drawn from KanjiVG's strokes instead of shown as text: only glyphs the
-# game's own fonts lack. The game loads Noto Sans JP and Noto Serif JP from
-# Google Fonts on every device, so a glyph they have shows as text even on a
-# phone whose own fonts lack it. The user found the font looks much better
+# game's own fonts lack. The game loads them (fonts/, tools/make_fonts.py) on
+# every device, so a glyph they have shows as text even on a phone whose own
+# fonts lack it. The user found the font looks much better
 # than the drawing (2026-11-10). True draws glyphs outside JIS X 0213 too,
 # as before, for a phone's own fonts.
 DRAW_NON_JIS = False
@@ -286,20 +286,6 @@ WALLER_KANJI_SNAPSHOTS = {
 WALLER_KANJI_URL = "https://web.archive.org/web/{stamp}id_/http://www.tanos.co.uk/jlpt/jlpt{level}/kanji/"
 WALLER_KANJI_FILE = "waller-kanji-n{level}-{stamp}.html"
 
-# Google Fonts' stylesheet for the fonts the app loads, only to see which
-# palette glyphs Noto Sans JP and Noto Serif JP cover. Google sends the
-# per-range stylesheet only to browsers, hence a browser's User-Agent. It has
-# no version: delete the file to fetch the current one.
-NOTO_CSS_URL = (
-    "https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400"
-    "&family=Noto+Serif+JP:wght@700&display=swap"
-)
-NOTO_CSS_FILE = "google-fonts-noto-jp.css"
-BROWSER_USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
-)
-
 # --------------------------------------------------------------------------
 # Paths
 # --------------------------------------------------------------------------
@@ -310,7 +296,7 @@ OUTPUT_FILE = PROJECT_DIR / "data" / "candidates.json"
 PARTS_FILE = PROJECT_DIR / "data" / "parts.json"
 OVERRIDES_FILE = PROJECT_DIR / "data" / "parts-overrides.json"  # hand-edited
 ADDED_LEVELS_FILE = PROJECT_DIR / "data" / "jlpt-kanji-added.json"  # hand-edited
-OUTLINES_FILE = PROJECT_DIR / "data" / "part-outlines.json"     # tools/make_outlines.py
+FONTS_FILE = PROJECT_DIR / "fonts" / "fonts.css"  # tools/make_fonts.py: which glyphs the game's fonts have
 REVIEW_FILE = PROJECT_DIR / "data" / "review.json"              # the review page's; only read
 
 # The Waller levels the game accepts, easiest first: [5, 4, 3]
@@ -408,7 +394,6 @@ def download_sources() -> dict[str, Path]:
             WALLER_KANJI_URL.format(stamp=stamp, level=level),
             WALLER_KANJI_FILE.format(stamp=stamp, level=level),
         )
-    paths["noto_css"] = download(NOTO_CSS_URL, NOTO_CSS_FILE, BROWSER_USER_AGENT)
     return paths
 
 
@@ -1056,11 +1041,11 @@ def is_jis(glyph: str) -> bool:
 
 
 def read_font_ranges(path: Path) -> dict[str, set[int]]:
-    """{font family: code points} from a Google Fonts stylesheet's unicode-range lines."""
+    """{font family: code points} from a stylesheet's unicode-range lines."""
     families = {}
     for block in re.findall(r"@font-face\s*{([^}]*)}", path.read_text(encoding="utf-8")):
-        family = re.search(r"font-family:\s*'([^']+)'", block)
-        ranges = re.search(r"unicode-range:\s*([^;]+);", block)
+        family = re.search(r"""font-family:\s*['"]([^'"]+)""", block)
+        ranges = re.search(r"unicode-range:\s*([^;}]+)", block)
         if not family or not ranges:
             continue
         covered = families.setdefault(family.group(1), set())
@@ -1072,7 +1057,7 @@ def read_font_ranges(path: Path) -> dict[str, set[int]]:
             elif item:
                 covered.add(int(item, 16))
     if len(families) < 2:
-        raise SystemExit(f"{path.name} has no per-range font list; delete it and rerun")
+        raise SystemExit(f"{path.name} has no per-range font list; run tools/make_fonts.py")
     return families
 
 
@@ -1243,8 +1228,8 @@ def build_parts(trees: dict, others: dict, wanted: set, kanjidic: dict, fonts: d
             return len(others[glyph][1])
         raise SystemExit(f"No stroke count for palette glyph {glyph}")
 
-    sans = fonts.get("Noto Sans JP", set())
-    serif = fonts.get("Noto Serif JP", set())
+    sans = fonts.get("Kanjiru Sans", set())
+    serif = fonts.get("Kanjiru Serif", set())
     tile_uses = {tile: 0 for tile in tiles}
     form_uses = {}
     for parts in breakdowns.values():
@@ -1253,28 +1238,21 @@ def build_parts(trees: dict, others: dict, wanted: set, kanjidic: dict, fonts: d
         for form in {p["form"] for p in parts}:
             form_uses[form] = form_uses.get(form, 0) + 1
 
-    # Noto Serif JP's own outlines for parts Noto lacks (tools/make_outlines.py).
-    outlines = {}
-    if OUTLINES_FILE.exists():
-        outlines = json.loads(OUTLINES_FILE.read_text(encoding="utf-8"))["outlines"]
-
     palette = []
-    drawn, not_in_noto = [], []
+    drawn, not_in_fonts = [], []
     for tile in tiles:
         forms = []
         for glyph in [tile] + list(VARIANT_FORMS.get(tile, "")):
             form = {"glyph": glyph, "strokes": strokes_of(glyph), "uses": form_uses.get(glyph, 0)}
-            in_noto = ord(glyph) in sans and ord(glyph) in serif
+            in_fonts = ord(glyph) in sans and ord(glyph) in serif
             if not is_jis(glyph):
                 form["jis"] = False
-            if not in_noto:
+            if not in_fonts:
                 form["font"] = False
-                not_in_noto.append(glyph)
-            if not in_noto or (DRAW_NON_JIS and not is_jis(glyph)):
+                not_in_fonts.append(glyph)
+            if not in_fonts or (DRAW_NON_JIS and not is_jis(glyph)):
                 form["svg"] = fallback_drawing(glyph, occurrences.get(glyph, []), others)
                 drawn.append(glyph)
-            if not in_noto and glyph in outlines:
-                form["outline"] = {k: outlines[glyph][k] for k in ("viewBox", "d")}
             forms.append(form)
         palette.append({"id": tile, "strokes": forms[0]["strokes"], "uses": tile_uses[tile], "forms": forms})
     palette.sort(key=lambda entry: (entry["strokes"], -entry["uses"], entry["id"]))
@@ -1285,7 +1263,7 @@ def build_parts(trees: dict, others: dict, wanted: set, kanjidic: dict, fonts: d
         "unused_tiles": [tile for tile in tiles if tile_uses[tile] == 0],
         "unused_forms": [f["glyph"] for e in palette for f in e["forms"] if f["uses"] == 0 and f["glyph"] != e["id"]],
         "drawn": drawn,
-        "not_in_noto": not_in_noto,
+        "not_in_fonts": not_in_fonts,
         "form_to_tile": form_to_tile,
     }
     return breakdowns, palette, report
@@ -1311,8 +1289,10 @@ def report_parts(kanji: dict, palette: list, report: dict, atomic_answers: list)
         log(f"  WARNING tiles no kanji uses: {''.join(report['unused_tiles'])}")
     if report["unused_forms"]:
         log(f"  forms no kanji uses: {''.join(report['unused_forms'])}")
-    log(f"  drawn from KanjiVG (not in Noto JP): {''.join(report['drawn'])}")
-    log(f"  not in Noto Sans/Serif JP at all: {''.join(report['not_in_noto']) or 'none'}")
+    log(f"  drawn from KanjiVG (not in the fonts): {''.join(report['drawn'])}")
+    log(f"  not in the game's fonts: {''.join(report['not_in_fonts']) or 'none'}")
+    if report["not_in_fonts"]:
+        log("  Run tools/make_fonts.py to add them, then this again. It names any no Noto has: cut those (CUT).")
     counts = {}
     for v in joyo.values():
         counts[len(v["parts"])] = counts.get(len(v["parts"]), 0) + 1
@@ -1416,12 +1396,10 @@ def write_outputs(sources: dict, kanji: dict, words: list, palette: list) -> Non
             "about": "The parts palette: one tile per part players can tap. A tile's forms "
                      "are the glyphs it covers (氵 counts as 水). strokes and uses (joyo kanji "
                      "containing it) come from the part breakdowns in candidates.json.",
-            "fonts": "font: false = not in Noto Sans JP or Noto Serif JP, which the game loads, "
-                     "so outline holds the shape cut from a Noto Serif JP kanji that has it (fill it; "
-                     "tools/make_outlines.py), and svg KanjiVG's strokes (stroke them, no fill), "
-                     "drawn where there's no outline. "
+            "fonts": "font: false = not in the game's fonts (fonts/, tools/make_fonts.py), so svg "
+                     "holds KanjiVG's strokes to draw instead (stroke them, no fill). "
                      "jis: false = not in JIS X 0213, so a phone's own fonts may lack it; "
-                     "it shows as text in Noto all the same.",
+                     "it shows as text in the game's fonts all the same.",
             "positions": POSITIONS,
             "source": f"KanjiVG {KANJIVG_RELEASE} and data/parts-overrides.json",
             "licence": "CC BY-SA 4.0, adapted from KanjiVG (CC BY-SA 3.0, Ulrich Apel)",
@@ -1437,8 +1415,7 @@ def main_parts_only() -> None:
     """Recompute every kanji's parts and data/parts.json, and nothing else.
 
     Kanji info and words come from the data/candidates.json already there,
-    so only KanjiVG and the Noto stylesheet are needed (both on hosts that
-    are rarely blocked). Use it after changing PALETTE, VARIANT_FORMS,
+    so only KanjiVG is needed (on GitHub, which is rarely blocked). Use it after changing PALETTE, VARIANT_FORMS,
     POSITIONAL_FORMS, the splitting rules or data/parts-overrides.json.
     """
     started = time.perf_counter()
@@ -1448,7 +1425,6 @@ def main_parts_only() -> None:
     log("Sources (parts only):")
     paths = {
         "kanjivg": download(KANJIVG_URL, KANJIVG_FILE),
-        "noto_css": download(NOTO_CSS_URL, NOTO_CSS_FILE, BROWSER_USER_AGENT),
     }
     info = previous["kanji"]
     levels = {k: v["jlpt"] for k, v in info.items() if v.get("jlpt")}
@@ -1465,7 +1441,7 @@ def main_parts_only() -> None:
         raise SystemExit(f"Kanji not in KanjiVG: {''.join(missing_from_kanjivg)}")
 
     log("Splitting kanji into parts...")
-    fonts = read_font_ranges(paths["noto_css"])
+    fonts = read_font_ranges(FONTS_FILE)
     # Stroke counts for tile glyphs: KANJIDIC's for the joyo kanji (kept in
     # candidates.json), KanjiVG's drawings for the rest (隹, 亻).
     stroke_info = {k: {"strokes": v["strokes"]} for k, v in info.items()}
@@ -1489,7 +1465,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--parts-only", action="store_true",
         help="recompute parts and data/parts.json only, reading kanji info and words "
-             "from the existing data/candidates.json (needs only KanjiVG and the Noto CSS)")
+             "from the existing data/candidates.json (needs only KanjiVG)")
     args = parser.parse_args(argv)
     if args.parts_only:
         main_parts_only()
@@ -1531,7 +1507,7 @@ def main_full() -> None:
         raise SystemExit(f"Kanji not in KanjiVG: {''.join(missing_from_kanjivg)}")
 
     log("Splitting kanji into parts...")
-    fonts = read_font_ranges(paths["noto_css"])
+    fonts = read_font_ranges(FONTS_FILE)
     breakdowns, palette, parts_report = build_parts(trees, others, wanted, kanjidic, fonts)
     kanji = kanji_entries(wanted, kanjidic, kanji_levels, breakdowns, parts_report)
     words, atomic_answers = drop_atomic(words, kanji)
